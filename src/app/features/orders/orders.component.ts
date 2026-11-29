@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { DataService } from '../../core/data/data.service';
 import { BackendUserOption, Customer, Order, OrderItem, OrderStatus } from '../../core/models';
 import { AdminPhotoOrderService } from '../../core/services/admin-photo-order.service';
@@ -33,6 +33,7 @@ export class OrdersComponent implements OnInit {
   private readonly appState = inject(AppStateService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly basket = inject(BasketService);
   private readonly catalog = inject(CatalogService);
   private readonly toast = inject(ToastService);
@@ -47,6 +48,7 @@ export class OrdersComponent implements OnInit {
   readonly selected = signal<Order | null>(null);
   readonly statusDraft = signal<OrderStatus>('Confirmed');
   readonly savingStatus = signal(false);
+  readonly deletingOrderId = signal<number | null>(null);
   readonly statusError = signal<string | null>(null);
   readonly sizeDispositions = signal<Record<string, SizeDisposition>>({});
 
@@ -215,6 +217,12 @@ export class OrdersComponent implements OnInit {
       next: (orders) => {
         this.orders.set(orders);
         this.loading.set(false);
+        const orderId = Number(this.route.snapshot.queryParamMap.get('orderId'));
+        if (orderId > 0) {
+          const order = orders.find((item) => item.apiId === orderId);
+          if (order) this.open(order);
+          else this.toast.error('Could not find the requested order.');
+        }
       },
       error: () => {
         this.error.set('Could not load orders.');
@@ -225,6 +233,25 @@ export class OrdersComponent implements OnInit {
       next: (users) => this.backendUsers.set(users),
       // The orders list must still work when the user list is unavailable.
       error: () => undefined,
+    });
+  }
+
+  deleteOrder(order: Order): void {
+    if (!order.apiId || this.deletingOrderId() !== null) return;
+    if (!window.confirm(`Delete order ${order.id}?`)) return;
+    const id = order.apiId;
+    this.deletingOrderId.set(id);
+    this.data.deleteOrder(id).subscribe({
+      next: () => {
+        this.orders.update((orders) => orders.filter((item) => item.apiId !== id));
+        if (this.selected()?.apiId === id) this.selected.set(null);
+        this.deletingOrderId.set(null);
+        this.toast.success(`Order ${order.id} deleted.`);
+      },
+      error: (error: unknown) => {
+        this.deletingOrderId.set(null);
+        this.toast.error(error instanceof Error ? error.message : 'Could not delete the order.');
+      },
     });
   }
 

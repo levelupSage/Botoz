@@ -75,6 +75,7 @@ export abstract class DataService {
 
   // ---- Orders ---------------------------------------------------------
   abstract getOrders(): Observable<Order[]>;
+  abstract deleteOrder(id: number): Observable<void>;
   abstract createOrder(order: Order): Observable<Order>;
   abstract updateOrderStatus(orderId: string, status: OrderStatus): Observable<Order>;
 

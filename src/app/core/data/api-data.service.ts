@@ -475,6 +475,10 @@ export class ApiDataService extends DataService {
     return this.paged<Json>('/api/admin/orders').pipe(map((rows) => rows.map((row) => this.toOrder(row))));
   }
 
+  deleteOrder(id: number): Observable<void> {
+    return this.request<unknown>(this.http.delete(`${this.baseUrl}/api/admin/orders/${id}`)).pipe(map(() => undefined));
+  }
+
   createOrder(order: Order): Observable<Order> {
     if (order.items.some((item) => item.mode === 'carton' && !item.packingGroupId)) {
       return throwError(() => new Error('Carton order is missing the API packing-group ID. Please reopen the product and add it again.'));

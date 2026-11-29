@@ -59,7 +59,7 @@
             <td class="order-actions">
               <button class="btn small assign-action" disabled title="Picture requests are assigned in Picture Orders before their BT order is created."><span aria-hidden="true">☐</span> Assign</button>
               <button class="btn small" (click)="open(order)">Open order</button>
-              <button class="btn small danger" disabled title="Order deletion API is not available yet.">Delete</button>
+              <button class="btn small danger" [disabled]="!order.apiId || deletingOrderId() !== null" (click)="deleteOrder(order)">{{ deletingOrderId() === order.apiId ? 'Deleting…' : 'Delete' }}</button>
             </td>
           </tr>
         } @empty {

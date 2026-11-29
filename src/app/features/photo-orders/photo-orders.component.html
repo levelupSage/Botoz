@@ -58,11 +58,10 @@
           @if (canManage()) {
             <td class="pending-assignment">
               <div class="pending-assignment-controls">
-                <select [attr.aria-label]="'Backend User for picture order ' + request.id" [value]="pendingAssignees()[request.id] ?? 0" [disabled]="usersLoading() || usersError() || saving()" (change)="selectPendingAssignee(request.id, +$any($event.target).value)">
+                <select [attr.aria-label]="'Backend User for picture order ' + request.id" [value]="pendingAssignees()[request.id] ?? 0" [disabled]="usersLoading() || usersError() || saving()" (change)="selectPendingAssignee(request.id, +$any($event.target).value); openAssignment(request)">
                   <option value="0">{{ usersLoading() ? 'Loading Backend Users...' : 'Choose Backend User...' }}</option>
                   @for (user of backendUsers(); track user.id) { <option [value]="user.id">{{ user.fullName }} · {{ user.loginId }}</option> }
                 </select>
-                <button type="button" class="btn small primary" [disabled]="usersLoading() || usersError() || saving() || !pendingAssignees()[request.id]" (click)="openAssignment(request)">Assign</button>
                 <button type="button" class="btn small" (click)="openDetails(request)">Open</button>
               </div>
               @if (usersError()) { <small class="validation">Could not load Backend Users. <button type="button" class="btn small" (click)="loadBackendUsers()">Retry</button></small> }
@@ -120,6 +119,7 @@
             <strong>{{ photo.caption || 'No caption' }}</strong>
             <div class="review-photo-actions"><span class="pill blue">{{ photoStatusLabel(photo.status) }}</span>
               @if (photo.orderNumber || photo.orderId) { <span class="pill gold">Order {{ photo.orderNumber || ('#' + photo.orderId) }}</span> }
+              @if (photo.orderId) { <button type="button" class="btn small" (click)="openPhotoOrder(photo.orderId)">View order</button> }
               @if (pendingForPhoto(request, photo.id)) { <button type="button" class="btn small" (click)="openPendingFromProcessed(request, photo.id)">View pending</button> }
             </div>
           </div>
@@ -142,11 +142,11 @@
       </div>
       <div class="notice pending-detail-notice">Click any picture to enlarge it. Each photo and its caption is a separate work line.</div>
     } @else {
-      <div class="request-summary"><div><span>Request status</span><strong class="pill">{{ photoStatusLabel(request.status) }}</strong></div><div><span>Created</span><strong>{{ formatDate(request.createdAt) }}</strong></div><div><span>Reviewed</span><strong>{{ request.reviewedAt ? formatDate(request.reviewedAt) : 'Not reviewed' }}</strong></div><div><span>Released to</span><strong>{{ request.assignedToName || 'Not released' }}</strong></div>@if (request.orderNumber || request.orderId) { <div><span>Regular order</span><strong>{{ request.orderNumber || ('#' + request.orderId) }}</strong></div> }</div>
+      <div class="request-summary"><div><span>Request status</span><strong class="pill" [class.gold]="request.status === 'PROCESSED'">{{ photoStatusLabel(request.status) }}</strong></div><div><span>Created</span><strong>{{ formatDate(request.createdAt) }}</strong></div><div><span>Reviewed</span><strong>{{ request.reviewedAt ? formatDate(request.reviewedAt) : 'Not reviewed' }}</strong></div><div><span>Released to</span><strong>{{ request.assignedToName || 'Not released' }}</strong></div>@if (request.orderNumber || request.orderId) { <div><span>Regular order</span><strong>{{ request.orderNumber || ('#' + request.orderId) }}</strong></div> }</div>
     }
     <div class="detail-photo-list">
       @for (photo of request.photos; track photo.id) {
-        <article><button type="button" class="thumb large" (click)="openPreview(photo.imageUrl)" [attr.aria-label]="'Enlarge ' + (photo.caption || 'photo')"><img [src]="photo.imageUrl" [alt]="photo.caption || 'Picture order photo'" /></button><div><strong>{{ photo.caption || 'No caption' }}</strong><div class="detail-meta"><span class="pill">{{ photoStatusLabel(photo.status) }}</span>@if (photo.orderNumber || photo.orderId) { <span>Order {{ photo.orderNumber || ('#' + photo.orderId) }}</span> }@if (photo.createdAt) { <span>{{ formatDate(photo.createdAt) }}</span> }</div></div></article>
+        <article><button type="button" class="thumb large" (click)="openPreview(photo.imageUrl)" [attr.aria-label]="'Enlarge ' + (photo.caption || 'photo')"><img [src]="photo.imageUrl" [alt]="photo.caption || 'Picture order photo'" /></button><div><strong>{{ photo.caption || 'No caption' }}</strong><div class="detail-meta"><span class="pill" [class.blue]="photo.status === 'PENDING'" [class.gold]="photo.status === 'PROCESSED'">{{ photoStatusLabel(photo.status) }}</span>@if (photo.orderNumber || photo.orderId) { <span>Order {{ photo.orderNumber || ('#' + photo.orderId) }}</span> }@if (photo.createdAt) { <span>{{ formatDate(photo.createdAt) }}</span> }</div></div></article>
       } @empty { <div class="empty">No photos found for this request.</div> }
     </div>
     <footer class="modal-actions detail-footer"><button type="button" class="btn" (click)="closeDetails()">Close</button></footer>
@@ -171,8 +171,13 @@
           <div class="review-photo-content">
             <strong>{{ photo.caption || 'No caption' }}</strong>
             <div class="review-photo-actions" role="group" [attr.aria-label]="'Action for ' + (photo.caption || 'photo')">
-              <button type="button" class="btn small primary" [attr.aria-pressed]="decisions()[photo.id] === 'GREEN'" [disabled]="saving()" (click)="openPhotoComposer(photo.id)">{{ photoDraftLines()[photo.id] ? 'Edit product' : 'Create order' }}</button>
-              <button type="button" class="btn small" [class.info-blue]="decisions()[photo.id] === 'RED'" [attr.aria-pressed]="decisions()[photo.id] === 'RED'" [disabled]="saving()" (click)="setDecision(photo.id, 'RED')">Pending order</button>
+              @if (decisions()[photo.id] === 'RED') {
+                <span class="pill blue">Pending order</span>
+                <button type="button" class="btn small danger" [disabled]="saving()" (click)="undoPending(photo.id)">Undo pending</button>
+              } @else {
+                <button type="button" class="btn small primary" [attr.aria-pressed]="decisions()[photo.id] === 'GREEN'" [disabled]="saving()" (click)="openPhotoComposer(photo.id)">{{ photoDraftLines()[photo.id] ? 'Edit product' : 'Create order' }}</button>
+                <button type="button" class="btn small" [disabled]="saving()" (click)="setDecision(photo.id, 'RED')">Pending order</button>
+              }
             </div>
             @if (reviewSubmitted() && !decisions()[photo.id]) { <small class="validation">Choose an action for this photo.</small> }
             @if (decisions()[photo.id] === 'GREEN') {
@@ -261,7 +266,7 @@
   <div class="modal-backdrop" (click)="!saving() && assignRequest.set(null)"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="release-picture-title" (click)="$event.stopPropagation()">
     <header class="modal-head"><div><h2 id="release-picture-title">Release Picture Order #{{ request.id }}</h2><div class="muted">{{ request.customerName }} · {{ request.customerCode }}</div></div><button class="icon-btn" [disabled]="saving()" (click)="assignRequest.set(null)" aria-label="Close">×</button></header>
     <div class="notice">Release sends this request to the selected Backend User. The API must create/link the final regular order using the same normal-order transaction, so the photo request and order cannot become inconsistent.</div>
-    <label class="field"><span>Backend User *</span><select [value]="assigneeId()" [disabled]="usersLoading() || saving()" (change)="assigneeId.set(+$any($event.target).value)"><option value="0">{{ usersLoading() ? 'Loading Backend Users...' : 'Choose active Backend User' }}</option>@for (user of backendUsers(); track user.id) { <option [value]="user.id">{{ user.fullName }} · {{ user.loginId }}</option> }</select></label>
+    <label class="field"><span>Backend User *</span><select [disabled]="usersLoading() || saving()" (change)="assigneeId.set(+$any($event.target).value)"><option value="0" [selected]="!assigneeId()">{{ usersLoading() ? 'Loading Backend Users...' : 'Choose active Backend User' }}</option>@for (user of backendUsers(); track user.id) { <option [value]="user.id" [selected]="user.id === assigneeId()">{{ user.fullName }} · {{ user.loginId }}</option> }</select></label>
     @if (usersError()) { <small class="validation">Could not load Backend Users. <button type="button" class="btn small" (click)="loadBackendUsers()">Retry</button></small> } @else if (assignmentSubmitted() && !assigneeId()) { <small class="validation">Choose a Backend User.</small> }
     <div class="picture-review-list">
       @for (photo of request.photos; track photo.id) {

@@ -100,6 +100,7 @@ export class PhotoOrdersComponent {
 
   startPhotoOrder(): void { this.router.navigate(['/app/products'], { queryParams: { photoOrder: '1' } }); }
   openOrders(): void { this.router.navigate(['/app/new-orders']); }
+  openPhotoOrder(orderId: number): void { this.router.navigate(['/app/new-orders'], { queryParams: { orderId } }); }
   retryComposerCustomers(): void { this.catalog.loadCustomers(true); }
   retryComposerProducts(): void { this.catalog.loadProducts(true); }
   openPreview(src: string): void { this.previewSrc.set(src); }
@@ -146,6 +147,11 @@ export class PhotoOrdersComponent {
 
   setDecision(photoId: number, action: 'GREEN' | 'RED'): void {
     this.decisions.update((all) => ({ ...all, [photoId]: action }));
+  }
+
+  undoPending(photoId: number): void {
+    if (this.saving() || this.decisions()[photoId] !== 'RED') return;
+    this.decisions.update((all) => { const updated = { ...all }; delete updated[photoId]; return updated; });
   }
 
   openPhotoComposer(photoId: number): void {
