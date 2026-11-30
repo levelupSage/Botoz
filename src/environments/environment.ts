@@ -1,3 +1,3 @@
 export const environment = {
-  apiBaseUrl: 'https://botoz.onrender.com',
+  apiBaseUrl: 'https://botoz-o7mu.onrender.com',
 };
