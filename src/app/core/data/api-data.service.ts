@@ -439,6 +439,8 @@ export class ApiDataService extends DataService {
         email: this.text(row['email']),
         role: this.mapRole(this.text(row['role'])),
         permissions: this.stringArray(row['allowedFeatures']),
+        ...(Array.isArray(row['menuIds']) ? { menuIds: row['menuIds'].map((id: unknown) => this.number(id)).filter((id: number) => id > 0) } : {}),
+        ...(Array.isArray(row['orderTabIds']) ? { orderTabIds: row['orderTabIds'].map((id: unknown) => this.number(id)).filter((id: number) => id > 0) } : {}),
         active: this.text(row['status']).toUpperCase() === 'ACTIVE',
       }))),
     );
@@ -453,6 +455,9 @@ export class ApiDataService extends DataService {
         loginId: staff.loginId,
         password,
         status: staff.active ? 'ACTIVE' : 'INACTIVE',
+        role: staff.role === 'Super Admin' ? 'SUPER_ADMIN' : staff.role === 'Admin' ? 'ADMIN' : 'BACKEND_USER',
+        menus: staff.menuIds,
+        orderTabs: staff.orderTabIds,
       },
     )).pipe(map((row) => {
       const result = this.asJson(row);
@@ -464,6 +469,8 @@ export class ApiDataService extends DataService {
         role: this.mapRole(this.text(result['role']) || staff.role),
         permissions: this.stringArray(result['allowedFeatures']).length
           ? this.stringArray(result['allowedFeatures']) : staff.permissions,
+        menuIds: Array.isArray(result['menuIds']) ? result['menuIds'].map((id: unknown) => this.number(id)).filter((id: number) => id > 0) : staff.menuIds,
+        orderTabIds: Array.isArray(result['orderTabIds']) ? result['orderTabIds'].map((id: unknown) => this.number(id)).filter((id: number) => id > 0) : staff.orderTabIds,
         active: this.text(result['status'])
           ? this.text(result['status']).toUpperCase() === 'ACTIVE' : staff.active,
       };
@@ -473,6 +480,10 @@ export class ApiDataService extends DataService {
   // ---- Orders ---------------------------------------------------------
   getOrders(): Observable<Order[]> {
     return this.paged<Json>('/api/admin/orders').pipe(map((rows) => rows.map((row) => this.toOrder(row))));
+  }
+
+  getOrder(id: number): Observable<Order> {
+    return this.request<Json>(this.http.get(`${this.baseUrl}/api/admin/orders/${id}`)).pipe(map((row) => this.toOrder(row)));
   }
 
   deleteOrder(id: number): Observable<void> {
@@ -1026,7 +1037,7 @@ export class ApiDataService extends DataService {
       const sizes = Array.isArray(line['sizes']) ? line['sizes'] : [];
       const rows = sizes.map((size) => {
         const s = this.asJson(size);
-        return { size: Number(s['size']), qty: this.number(s['quantityPairs']) };
+        return { size: Number(s['size']), qty: this.number(s['quantityPairs']), ...(s['pairsPerCarton'] != null ? { pairsPerCarton: this.number(s['pairsPerCarton']) } : {}) };
       }).filter((s) => Number.isFinite(s.size));
       return {
         productId: this.number(line['productId']),
@@ -1056,6 +1067,7 @@ export class ApiDataService extends DataService {
       status: this.orderStatus(rawWorkStatus || rawBookingStatus),
       bookingStatus: rawBookingStatus || undefined,
       workStatus: rawWorkStatus ? this.orderStatus(rawWorkStatus) : undefined,
+      rawWorkStatus: rawWorkStatus || undefined,
       assignedUserId: this.number(row['assignedUserId']) || undefined,
       createdBy: fallback?.createdBy || 'API',
       items: items.length ? items : fallback?.items || [],

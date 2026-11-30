@@ -46,6 +46,11 @@ export class OrdersComponent implements OnInit {
   readonly categoryFilter = signal<'All' | 'A' | 'B' | 'C'>('All');
   readonly queueTab = signal<QueueTab>('new');
   readonly selected = signal<Order | null>(null);
+  readonly previewImage = signal<{ src: string; alt: string } | null>(null);
+  readonly showBill = signal(false);
+  readonly detailLoading = signal(false);
+  readonly detailError = signal('');
+  private detailSession = 0;
   readonly statusDraft = signal<OrderStatus>('Confirmed');
   readonly savingStatus = signal(false);
   readonly deletingOrderId = signal<number | null>(null);
@@ -117,6 +122,13 @@ export class OrdersComponent implements OnInit {
       if (!term) return true;
       const items = order.items.map((item) => `${item.productName} ${item.code}`).join(' ');
       return `${order.id} ${order.customer} ${order.date} ${items}`.toLowerCase().includes(term);
+    }).sort((a, b) => {
+      const rank = (order: Order): number => {
+        const category = this.catalog.customerById(order.customerId)?.category;
+        return category === 'A' ? 0 : category === 'B' ? 1 : category === 'C' ? 2 : 3;
+      };
+      const completed = (order: Order): number => ['Dispatched', 'Delivered'].includes(order.status) ? 1 : 0;
+      return completed(a) - completed(b) || rank(a) - rank(b);
     });
   });
 
@@ -154,11 +166,12 @@ export class OrdersComponent implements OnInit {
   }
 
   workLabel(order: Order): string {
-    return `Work: ${order.workStatus ?? order.status}`;
+    return `Work: ${this.workStatusLabel(order)}`;
   }
 
   workStatusLabel(order: Order): string {
-    return order.workStatus ?? order.status;
+    const status = order.rawWorkStatus;
+    return status ? status.toLowerCase().replace(/(^|[_\s-])\w/g, (letter) => letter.toUpperCase().replace(/[_-]/, ' ')) : 'Unavailable';
   }
 
   productBrand(item: OrderItem): string {
@@ -176,6 +189,10 @@ export class OrdersComponent implements OnInit {
     return this.sizeDispositions()[this.sizeDispositionKey(order, lineIndex, size)] === 'ready';
   }
 
+  isSizePending(order: Order, lineIndex: number, size: number): boolean {
+    return this.sizeDispositions()[this.sizeDispositionKey(order, lineIndex, size)] === 'pending';
+  }
+
   setSizeDisposition(order: Order, lineIndex: number, size: number, disposition: SizeDisposition): void {
     const key = this.sizeDispositionKey(order, lineIndex, size);
     this.sizeDispositions.update((current) => ({ ...current, [key]: disposition }));
@@ -188,9 +205,26 @@ export class OrdersComponent implements OnInit {
     );
   }
 
+  billRows(order: Order): { item: OrderItem; sizes: { size: number; qty: number }[]; pairs: number }[] {
+    return order.items.map((item, index) => {
+      const sizes = item.rows.filter((row) => this.isSizeReady(order, index, row.size));
+      return { item, sizes, pairs: sizes.reduce((sum, row) => sum + row.qty, 0) };
+    }).filter((line) => line.sizes.length > 0);
+  }
+
+  billTotal(order: Order): number { return this.billRows(order).reduce((total, line) => total + line.pairs, 0); }
+  billPages(order: Order): ReturnType<OrdersComponent['billRows']>[] {
+    const rows = this.billRows(order);
+    return Array.from({ length: Math.ceil(rows.length / 20) }, (_, index) => rows.slice(index * 20, index * 20 + 20));
+  }
+  billPageTotal(page: ReturnType<OrdersComponent['billRows']>): number { return page.reduce((total, line) => total + line.pairs, 0); }
+  billMrp(item: OrderItem): number | undefined { return this.catalog.productById(item.productId)?.mrp; }
+  printBill(): void { window.print(); }
+
   lineWorkStatus(order: Order, item: OrderItem, lineIndex: number): string {
     const ready = this.readyPairs(order, item, lineIndex);
-    if (ready === 0) return 'Pending';
+    if (!item.rows.some((row) => this.sizeDispositions()[this.sizeDispositionKey(order, lineIndex, row.size)])) return 'Open';
+    if (ready === 0) return 'In progress';
     if (ready < item.total) return 'In progress';
     return 'Ready';
   }
@@ -205,10 +239,12 @@ export class OrdersComponent implements OnInit {
 
   private inQueue(order: Order, tab: QueueTab): boolean {
     if (tab === 'basket') return false;
-    if (tab === 'new') return !['Processing', 'Dispatched', 'Delivered'].includes(order.status);
-    if (tab === 'not-billed') return order.status === 'Processing';
-    if (tab === 'dispatched') return ['Dispatched', 'Delivered'].includes(order.status);
-    return order.status === 'Pending';
+    const dispatched = ['Dispatched', 'Delivered'].includes(order.status) || /DISPATCH|DELIVER/.test(order.bookingStatus ?? '');
+    const done = order.rawWorkStatus === 'DONE';
+    if (tab === 'new') return !dispatched && !done && order.status !== 'Processing';
+    if (tab === 'not-billed') return !dispatched && (done || order.status === 'Processing');
+    if (tab === 'dispatched') return dispatched;
+    return !done && !dispatched && order.status === 'Pending';
   }
 
   ngOnInit(): void {
@@ -237,7 +273,7 @@ export class OrdersComponent implements OnInit {
   }
 
   deleteOrder(order: Order): void {
-    if (!order.apiId || this.deletingOrderId() !== null) return;
+    if (!this.canViewAdminRate() || this.queueTab() !== 'new' || !order.apiId || this.deletingOrderId() !== null) return;
     if (!window.confirm(`Delete order ${order.id}?`)) return;
     const id = order.apiId;
     this.deletingOrderId.set(id);
@@ -279,13 +315,33 @@ export class OrdersComponent implements OnInit {
   }
 
   open(order: Order): void {
+    const session = ++this.detailSession;
     this.selected.set(order);
+    this.detailError.set('');
+    this.detailLoading.set(false);
     this.sizeDispositions.set({});
     this.statusDraft.set(order.status);
     this.statusError.set(null);
+    if (!order.apiId || this.isCustomer()) return;
+    this.detailLoading.set(true);
+    this.data.getOrder(order.apiId).subscribe({
+      next: (details) => {
+        if (session !== this.detailSession) return;
+        this.selected.set(details);
+        this.detailLoading.set(false);
+      },
+      error: () => {
+        if (session !== this.detailSession) return;
+        this.detailLoading.set(false);
+        this.detailError.set('Could not load full order details. Please reopen the order to retry.');
+      },
+    });
   }
 
   close(): void {
+    this.detailSession++;
+    this.detailLoading.set(false);
+    this.showBill.set(false);
     this.selected.set(null);
   }
 

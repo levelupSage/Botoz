@@ -738,3 +738,11 @@ button.card:hover {
   background: linear-gradient(145deg, #f7f9fb, var(--panel));
   box-shadow: 0 28px 80px rgb(14 38 68 / 42%), 0 0 0 1px rgb(255 255 255 / 45%);
 }
+
+@media print {
+  body:has(.order-bill-print) * { visibility: hidden !important; }
+  body:has(.order-bill-print) .order-bill-print,
+  body:has(.order-bill-print) .order-bill-print * { visibility: visible !important; }
+  body:has(.order-bill-print) .order-bill-print { position: absolute; top: 0; left: 0; width: 100%; box-sizing: border-box; }
+  body:has(.order-bill-print) .bill-backdrop, body:has(.order-bill-print) .bill-dialog { position: static; display: block; width: auto; height: auto !important; max-height: none !important; overflow: visible !important; padding: 0; background: none; box-shadow: none; }
+}

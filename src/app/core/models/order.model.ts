@@ -3,6 +3,7 @@ import { OrderMode, OrderStatus } from './enums';
 export interface OrderRow {
   size: number;
   qty: number;
+  pairsPerCarton?: number;
 }
 
 export interface OrderItem {
@@ -34,6 +35,8 @@ export interface Order {
   bookingStatus?: string;
   /** The API fulfilment state, when returned. */
   workStatus?: OrderStatus;
+  /** Original work status returned by the API. */
+  rawWorkStatus?: string;
   /** API id of the Backend User assigned to this order, when assigned. */
   assignedUserId?: number;
   createdBy: string;

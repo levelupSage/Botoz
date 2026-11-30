@@ -50,16 +50,15 @@
             <td>{{ order.date }}</td>
             <td><span class="booking-pill">{{ bookingLabel(order) }}</span><div class="muted queue-hint">{{ workLabel(order) }}</div></td>
             <td>
-              <select class="assignment-control" [value]="order.assignedUserId ?? 0" title="Available Backend Users are loaded from the API.">
+              <select class="assignment-control" disabled title="Order assignment API is not available yet.">
                 <option value="0">{{ order.assignedUserId ? assignmentLabel(order) : 'Unassigned' }}</option>
-                @for (user of backendUsers(); track user.id) { <option [value]="user.id">{{ user.fullName }} · {{ user.loginId }}</option> }
               </select>
             </td>
             <td>{{ order.items.length }}</td>
             <td class="order-actions">
               <button class="btn small assign-action" disabled title="Picture requests are assigned in Picture Orders before their BT order is created."><span aria-hidden="true">☐</span> Assign</button>
               <button class="btn small" (click)="open(order)">Open order</button>
-              <button class="btn small danger" [disabled]="!order.apiId || deletingOrderId() !== null" (click)="deleteOrder(order)">{{ deletingOrderId() === order.apiId ? 'Deleting…' : 'Delete' }}</button>
+              @if (canViewAdminRate() && queueTab() === 'new') { <button class="btn small danger" [disabled]="!order.apiId || deletingOrderId() !== null" (click)="deleteOrder(order)">{{ deletingOrderId() === order.apiId ? 'Deleting…' : 'Delete' }}</button> }
             </td>
           </tr>
         } @empty {
@@ -77,7 +76,7 @@
 }
 
 @if (selected(); as order) {
-  <div class="modal-backdrop" (click)="close()"><div class="modal order-detail-modal" (click)="$event.stopPropagation()">
+  <div class="modal-backdrop" (click)="close()"><div class="modal order-detail-modal" role="dialog" aria-modal="true" aria-label="Order details" (keydown.escape)="close()" (click)="$event.stopPropagation()">
     <div class="modal-head"><h2>Order {{ order.id }}</h2><button class="icon-btn" (click)="close()" aria-label="Close">×</button></div>
 
     <div class="prototype-order-summary">
@@ -86,27 +85,53 @@
     </div>
 
     @if (order.assignedUserId) {
-      <div class="assignment-notice"><span aria-hidden="true">&#128274;</span> Assigned to {{ assignmentLabel(order) }}. New Order sizes are frozen while packaging work is assigned.</div>
+      <div class="assignment-notice">Assigned to {{ assignmentLabel(order) }}.</div>
     } @else {
       <div class="assignment-notice neutral">No Backend User is assigned to this order yet.</div>
     }
 
-    <div class="table-wrap detail-table"><table class="detail-order-table"><colgroup><col class="detail-product-col" />@if (canViewAdminRate()) { <col class="detail-rate-col" /> }<col class="detail-brand-col" /><col class="detail-type-col" /><col class="detail-size-col" /><col class="detail-ready-col" /><col class="detail-work-col" /><col class="detail-done-col" /></colgroup><thead><tr><th>PRODUCT LINE</th>@if (canViewAdminRate()) { <th>ADMIN RATE / PAIR</th> }<th>BRAND</th><th>ORDER TYPE</th><th>SIZE / CARTON</th><th>READY PAIRS</th><th>WORK STATUS</th><th>DONE</th></tr></thead><tbody>
+    @if (detailLoading()) { <p class="muted" role="status">Loading full order details…</p> }
+    @if (detailError()) { <div class="notice error" role="alert">{{ detailError() }}</div> }
+    <div class="table-wrap detail-table" tabindex="0" aria-label="Order product lines; scroll horizontally to see all columns"><table class="detail-order-table"><thead><tr><th>PRODUCT LINE</th>@if (canViewAdminRate()) { <th>ADMIN RATE / PAIR</th> }<th>BRAND</th><th>ORDER TYPE</th><th>SIZE / CARTON</th><th>READY PAIRS</th><th>WORK STATUS</th><th>DONE</th></tr></thead><tbody>
       @for (item of order.items; track $index; let lineIndex = $index) {
         <tr>
-          <td><div class="detail-product-line"><div class="line-photo">@if (productImage(item); as image) { <img [src]="image" [alt]="item.productName" /> } @else { <span aria-hidden="true">&#128094;</span> }</div><div><strong>{{ item.productName }}</strong><div class="muted">{{ item.code }}</div></div></div></td>
-          @if (canViewAdminRate()) { <td class="rate-cell">{{ item.adminRatePerPair ? '₹' + item.adminRatePerPair : '—' }}</td> }
+          <td><div class="detail-product-line">@if (productImage(item); as image) { <button type="button" class="line-photo" (click)="previewImage.set({ src: image, alt: item.productName })" [attr.aria-label]="'Enlarge ' + item.productName"><img [src]="image" [alt]="item.productName" /></button> } @else { <span class="line-photo" aria-hidden="true">&#128094;</span> }<div><strong>{{ item.productName }}</strong><div class="muted">{{ item.code }}</div></div></div></td>
+          @if (canViewAdminRate()) { <td class="rate-cell">{{ item.adminRatePerPair != null ? '₹' + item.adminRatePerPair : '—' }}</td> }
           <td><span class="brand-pill">{{ productBrand(item) }}</span></td>
           <td>{{ typeLabel(item) }}</td>
-          <td><div class="size-readout">@for (row of item.rows; track row.size) { <div class="size-card"><strong>Size {{ row.size }}:</strong><span class="size-qty">{{ row.qty }}</span><div class="size-markers"><label class="size-choice ready" title="Mark {{ row.qty }} pair(s) ready"><input type="radio" [name]="'size-disposition-' + order.id + '-' + lineIndex + '-' + row.size" [checked]="isSizeReady(order, lineIndex, row.size)" (change)="setSizeDisposition(order, lineIndex, row.size, 'ready')" /><span class="size-marker" aria-hidden="true"></span><span class="sr-only">Ready</span></label><label class="size-choice pending" title="Keep {{ row.qty }} pair(s) pending"><input type="radio" [name]="'size-disposition-' + order.id + '-' + lineIndex + '-' + row.size" [checked]="!isSizeReady(order, lineIndex, row.size)" (change)="setSizeDisposition(order, lineIndex, row.size, 'pending')" /><span class="size-marker" aria-hidden="true"></span><span class="sr-only">Pending</span></label></div></div> } @empty { <span class="size-empty">{{ distribution(item) || '—' }}</span> }</div></td>
+          <td><div class="size-readout">@for (row of item.rows; track row.size) { <div class="size-card"><strong>Size {{ row.size }}:</strong><span class="size-qty">{{ row.qty }}</span>@if (item.mode === 'carton' && row.pairsPerCarton != null) { <small class="muted">{{ row.pairsPerCarton }} / carton</small> }<div class="size-markers"><label class="size-choice ready" title="Mark ready"><input type="radio" [name]="'size-' + order.id + '-' + lineIndex + '-' + row.size" [checked]="isSizeReady(order, lineIndex, row.size)" (change)="setSizeDisposition(order, lineIndex, row.size, 'ready')" /><span class="size-marker" aria-hidden="true"></span><span class="sr-only">Size {{ row.size }} ready</span></label><label class="size-choice pending" title="Mark pending"><input type="radio" [name]="'size-' + order.id + '-' + lineIndex + '-' + row.size" [checked]="isSizePending(order, lineIndex, row.size)" (change)="setSizeDisposition(order, lineIndex, row.size, 'pending')" /><span class="size-marker" aria-hidden="true"></span><span class="sr-only">Size {{ row.size }} pending</span></label></div></div> } @empty { <span class="size-empty">{{ distribution(item) || '—' }}</span> }</div></td>
           <td class="ready-pairs">{{ readyPairs(order, item, lineIndex) }}</td>
-          <td><span class="pill" [class]="'pill ' + lineWorkStatusClass(order, item, lineIndex)">{{ lineWorkStatus(order, item, lineIndex) }}</span></td>
+          <td><span class="pill blue">{{ lineWorkStatus(order, item, lineIndex) }}</span></td>
           <td><button class="btn small primary" disabled title="The order work-status update API is not available yet.">Done</button></td>
         </tr>
       }
     </tbody></table></div>
 
-    <div class="notice order-readonly-note">Line status follows fulfilment: Booked when received, Not dispatched while work is in progress, and Dispatched after the line is Done. Size status and Done will become live when the backend exposes the required order work APIs.</div>
-    <div class="modal-actions"><button class="btn primary" disabled title="Bill API is not available yet."><span aria-hidden="true">&#128438;</span> View Bill</button><button class="btn" (click)="close()">Close</button></div>
+    <div class="notice order-readonly-note">Size selections are a temporary preview and are not saved. Done and pending-order creation require backend support.</div>
+    <div class="modal-actions"><button class="btn primary" [disabled]="!billRows(order).length" (click)="showBill.set(true)"><span aria-hidden="true">&#128438;</span> View Bill</button><button class="btn" (click)="close()">Close</button></div>
   </div></div>
+}
+
+@if (previewImage(); as image) {
+  <div class="modal-backdrop preview-backdrop" (click)="previewImage.set(null)"><div class="preview-modal" role="dialog" aria-modal="true" aria-label="Product image preview" (click)="$event.stopPropagation()" (keydown.escape)="previewImage.set(null); $event.stopPropagation()"><button type="button" class="icon-btn preview-close" (click)="previewImage.set(null)" aria-label="Close image preview">×</button><img [src]="image.src" [alt]="image.alt" /></div></div>
+}
+
+@if (showBill()) {
+  @if (selected(); as order) {
+    <div class="modal-backdrop bill-backdrop" (click)="showBill.set(false)"><section class="bill-dialog" role="dialog" aria-modal="true" aria-label="Bill preview" (click)="$event.stopPropagation()" (keydown.escape)="showBill.set(false); $event.stopPropagation()">
+      <div class="bill-controls"><strong>Bill Preview · {{ order.id }}</strong><button type="button" class="icon-btn" (click)="showBill.set(false)" aria-label="Close">×</button></div>
+      <p class="bill-intro">Review the bill below. A5 portrait · up to 20 product lines per page. Print or save as PDF from your browser.</p>
+      <article class="order-bill-print">
+        @for (page of billPages(order); track $index; let pageIndex = $index) {
+          <section class="bill-page"><header class="bill-heading"><div><span>CUSTOMER NAME</span><strong>{{ customerLabel(order) }}</strong></div><div><span>ORDER ID</span><strong>{{ order.id }}</strong></div><div><span>ORDER DATE</span><strong>{{ order.date }}</strong></div></header>
+            <table class="bill-table"><thead><tr><th>S. NO.</th><th>PRODUCT NAME / SIZE : QTY</th><th>PRODUCT MRP</th><th>PAIRS</th>@if (canViewAdminRate()) { <th>ADMIN RATE / PAIR</th> }</tr></thead><tbody>
+              @for (line of page; track $index; let lineIndex = $index) { <tr><td>{{ pageIndex * 20 + lineIndex + 1 }}</td><td><strong>{{ line.item.productName }}</strong> · @for (size of line.sizes; track size.size; let last = $last) { {{ size.size }}: {{ size.qty }}{{ last ? '' : ' · ' }} }</td><td>{{ billMrp(line.item) != null ? '₹' + billMrp(line.item) : '—' }}</td><td>{{ line.pairs }}</td>@if (canViewAdminRate()) { <td>{{ line.item.adminRatePerPair != null ? '₹' + line.item.adminRatePerPair : '—' }}</td> }</tr> }
+            </tbody><tfoot><tr><td colspan="3">TOTAL PAIRS</td><td>{{ billPageTotal(page) }}</td>@if (canViewAdminRate()) { <td></td> }</tr></tfoot></table>
+            <div class="bill-page-footer"><span>Preview · selections not saved</span><span>Page {{ pageIndex + 1 }} of {{ billPages(order).length }}</span></div>
+          </section>
+        }
+      </article>
+      <div class="bill-actions"><button type="button" class="btn" (click)="showBill.set(false)">Back to order</button><button type="button" class="btn primary" (click)="printBill()">Print / Save PDF</button></div>
+    </section></div>
+  }
 }

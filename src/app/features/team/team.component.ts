@@ -233,6 +233,11 @@ export class TeamComponent implements OnInit {
     const password = value.password;
     const current = this.editing();
 
+    if (current && (!current.menuIds || !current.orderTabIds)) {
+      this.toast.error('Staff permissions are missing from the API response. Reload after the staff API is updated.');
+      return;
+    }
+
     if (!current && this.selectedMenuIds().length === 0) {
       this.permissionError.set(true);
       this.toast.error('Select at least one allowed feature for this account.');
@@ -247,6 +252,8 @@ export class TeamComponent implements OnInit {
         loginId: value.loginId.trim(),
         email: value.email.trim(),
         active: value.active,
+        menuIds: this.selectedMenuIds(),
+        orderTabIds: this.selectedTabIds(),
       };
       this.data.updateStaffAccount(updated, password).pipe(finalize(() => this.saving.set(false))).subscribe({
         next: (saved) => {
@@ -294,6 +301,11 @@ export class TeamComponent implements OnInit {
 
   private setEditMenuSelection(staff: Staff): void {
     if (!this.menuOptions().length) return;
+    if (staff.menuIds && staff.orderTabIds) {
+      this.selectedMenuIds.set([...staff.menuIds]);
+      this.selectedTabIds.set([...staff.orderTabIds]);
+      return;
+    }
     if (staff.role === 'Super Admin') {
       this.selectedMenuIds.set(this.menuOptions().map((menu) => menu.id));
       this.selectedTabIds.set(this.orderTabs().map((tab) => tab.id));
