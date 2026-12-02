@@ -1,3 +1,3 @@
 export const environment = {
-  apiBaseUrl: 'http://3.107.78.33:10000',
+  apiBaseUrl: 'https://fine-beast-ebook-fact.trycloudflare.com',
 };
