@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DataService } from '../../core/data/data.service';
-import { BackendUserOption, Customer, Order, OrderItem, OrderStatus } from '../../core/models';
+import { BackendUserOption, Customer, Order, OrderItem, OrderPackingResult, OrderStatus } from '../../core/models';
 import { AdminPhotoOrderService } from '../../core/services/admin-photo-order.service';
 import { AppStateService } from '../../core/services/app-state.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -56,9 +56,16 @@ export class OrdersComponent implements OnInit {
   readonly deletingOrderId = signal<number | null>(null);
   readonly statusError = signal<string | null>(null);
   readonly sizeDispositions = signal<Record<string, SizeDisposition>>({});
+  readonly packingResults = signal<Record<string, OrderPackingResult>>({});
+  readonly savingPackingLineId = signal<number | null>(null);
 
   private readonly orders = signal<Order[]>([]);
   readonly backendUsers = signal<BackendUserOption[]>([]);
+  readonly backendUsersError = signal(false);
+  readonly backendUsersLoading = signal(false);
+  readonly supportsExistingOrderAssignment = this.data.supportsExistingOrderAssignment;
+  readonly assigningOrderId = signal<number | null>(null);
+  readonly assignmentDrafts = signal<Record<string, number>>({});
 
   readonly isCustomer = computed(() => this.appState.role() === 'Customer');
   readonly canViewAdminRate = computed(() => ['Admin', 'Super Admin'].includes(this.appState.role()));
@@ -159,6 +166,51 @@ export class OrdersComponent implements OnInit {
     return order.createdBy && order.createdBy !== 'API' ? order.createdBy : 'Unassigned';
   }
 
+  assignmentSelection(order: Order): number {
+    return this.assignmentDrafts()[order.id] ?? order.assignedUserId ?? 0;
+  }
+
+  isBackendUserListed(id: number): boolean { return this.backendUsers().some((user) => user.id === id); }
+
+  setAssignmentSelection(order: Order, userId: number): void {
+    if (!this.canViewAdminRate()) return;
+    this.assignmentDrafts.update((drafts) => ({ ...drafts, [order.id]: userId }));
+    if (userId !== (order.assignedUserId ?? 0)) this.saveAssignment(order);
+  }
+
+  saveAssignment(order: Order): void {
+    const id = order.apiId;
+    const userId = this.assignmentSelection(order);
+    if (!this.canViewAdminRate() || !this.supportsExistingOrderAssignment || !id || this.assigningOrderId() !== null) return;
+    this.assigningOrderId.set(id);
+    this.data.assignExistingOrder(id, userId).subscribe({
+      next: () => this.data.getOrder(id).subscribe({
+        next: (updated) => {
+          this.assigningOrderId.set(null);
+          this.orders.update((orders) => orders.map((item) => item.apiId === id ? updated : item));
+          if ((updated.assignedUserId ?? 0) !== userId) {
+            this.toast.error('The API did not confirm the selected assignment.');
+            return;
+          }
+          this.assignmentDrafts.update((drafts) => { const next = { ...drafts }; delete next[order.id]; return next; });
+          this.toast.success(userId ? 'Order assigned.' : 'Order unassigned.');
+        },
+        error: () => { this.assigningOrderId.set(null); this.toast.error('Could not verify the assignment. Refresh the order before retrying.'); },
+      }),
+      error: (error: unknown) => { this.assigningOrderId.set(null); this.toast.error(error instanceof Error ? error.message : 'Could not update the assignment.'); },
+    });
+  }
+
+  loadBackendUsers(): void {
+    if (this.backendUsersLoading()) return;
+    this.backendUsersLoading.set(true);
+    this.backendUsersError.set(false);
+    this.photoOrders.backendUsers().subscribe({
+      next: (users) => { this.backendUsers.set(users); this.backendUsersLoading.set(false); },
+      error: () => { this.backendUsersError.set(true); this.backendUsersLoading.set(false); },
+    });
+  }
+
   bookingLabel(order: Order): string {
     const value = order.bookingStatus?.trim();
     if (!value) return order.status;
@@ -186,11 +238,59 @@ export class OrdersComponent implements OnInit {
   }
 
   isSizeReady(order: Order, lineIndex: number, size: number): boolean {
-    return this.sizeDispositions()[this.sizeDispositionKey(order, lineIndex, size)] === 'ready';
+    return this.sizeChoice(order, lineIndex, size) === 'ready';
   }
 
   isSizePending(order: Order, lineIndex: number, size: number): boolean {
-    return this.sizeDispositions()[this.sizeDispositionKey(order, lineIndex, size)] === 'pending';
+    return this.sizeChoice(order, lineIndex, size) === 'pending';
+  }
+
+  private sizeChoice(order: Order, lineIndex: number, size: number): SizeDisposition | undefined {
+    const draft = this.sizeDispositions()[this.sizeDispositionKey(order, lineIndex, size)];
+    if (draft) return draft;
+    const item = order.items[lineIndex];
+    const saved = item?.apiId ? this.packingResults()[`${order.apiId}:${item.apiId}`]?.sizes.find((row) => row.size === String(size)) : undefined;
+    return saved ? (saved.ready ? 'ready' : 'pending') : undefined;
+  }
+
+  canEditPacking(order: Order, item: OrderItem): boolean {
+    const roleAllowed = this.appState.role() === 'Backend User' && order.assignedUserId === this.auth.user()?.id;
+    return roleAllowed && !!order.apiId && !!item.apiId && !['DONE', 'COMPLETED', 'NOT_BOLLED', 'NOT_BILLED', 'DISPATCHED'].includes(order.rawWorkStatus ?? '') && !this.detailLoading() && !this.detailError();
+  }
+
+  hasPackingChoices(order: Order, item: OrderItem, lineIndex: number): boolean {
+    return item.rows.some((row) => !!this.sizeChoice(order, lineIndex, row.size));
+  }
+
+  lineChoicesComplete(order: Order, item: OrderItem, lineIndex: number): boolean {
+    return item.rows.length > 0 && item.rows.every((row) => !!this.sizeChoice(order, lineIndex, row.size));
+  }
+
+  linePackingResult(order: Order, item: OrderItem): OrderPackingResult | undefined {
+    return order.apiId && item.apiId ? this.packingResults()[`${order.apiId}:${item.apiId}`] : undefined;
+  }
+
+  finishPacking(order: Order, item: OrderItem, lineIndex: number): void {
+    const orderId = order.apiId; const lineId = item.apiId;
+    if (!orderId || !lineId || !this.canEditPacking(order, item) || !this.lineChoicesComplete(order, item, lineIndex) || this.savingPackingLineId() !== null) return;
+    const sizes = item.rows.map((row) => ({ size: String(row.size), ready: this.isSizeReady(order, lineIndex, row.size) }));
+    this.savingPackingLineId.set(lineId);
+    this.data.updateOrderPacking(orderId, lineId, sizes, true).subscribe({
+      next: (result) => {
+        this.savingPackingLineId.set(null);
+        this.packingResults.update((all) => ({ ...all, [`${orderId}:${lineId}`]: result }));
+        this.sizeDispositions.update((all) => {
+          const next = { ...all };
+          for (const row of item.rows) delete next[this.sizeDispositionKey(order, lineIndex, row.size)];
+          return next;
+        });
+        const update = (current: Order): Order => ({ ...current, bookingStatus: result.orderStatus || current.bookingStatus, rawWorkStatus: result.orderWorkStatus || current.rawWorkStatus });
+        this.orders.update((orders) => orders.map((current) => current.apiId === orderId ? update(current) : current));
+        if (this.selected()?.apiId === orderId) this.selected.update((current) => current ? update(current) : current);
+        this.toast.success('Packing decisions saved.');
+      },
+      error: (error: unknown) => { this.savingPackingLineId.set(null); this.toast.error(error instanceof Error ? error.message : 'Could not save packing decisions.'); },
+    });
   }
 
   setSizeDisposition(order: Order, lineIndex: number, size: number, disposition: SizeDisposition): void {
@@ -223,7 +323,7 @@ export class OrdersComponent implements OnInit {
 
   lineWorkStatus(order: Order, item: OrderItem, lineIndex: number): string {
     const ready = this.readyPairs(order, item, lineIndex);
-    if (!item.rows.some((row) => this.sizeDispositions()[this.sizeDispositionKey(order, lineIndex, row.size)])) return 'Open';
+    if (!this.hasPackingChoices(order, item, lineIndex)) return 'Unavailable';
     if (ready === 0) return 'In progress';
     if (ready < item.total) return 'In progress';
     return 'Ready';
@@ -239,8 +339,8 @@ export class OrdersComponent implements OnInit {
 
   private inQueue(order: Order, tab: QueueTab): boolean {
     if (tab === 'basket') return false;
-    const dispatched = ['Dispatched', 'Delivered'].includes(order.status) || /DISPATCH|DELIVER/.test(order.bookingStatus ?? '');
-    const done = order.rawWorkStatus === 'DONE';
+    const dispatched = ['Dispatched', 'Delivered'].includes(order.status) || /DISPATCH|DELIVER/.test(order.bookingStatus ?? '') || order.rawWorkStatus === 'DISPATCHED';
+    const done = ['DONE', 'COMPLETED', 'NOT_BOLLED', 'NOT_BILLED'].includes(order.rawWorkStatus ?? '');
     if (tab === 'new') return !dispatched && !done && order.status !== 'Processing';
     if (tab === 'not-billed') return !dispatched && (done || order.status === 'Processing');
     if (tab === 'dispatched') return dispatched;
@@ -265,11 +365,7 @@ export class OrdersComponent implements OnInit {
         this.loading.set(false);
       },
     });
-    this.photoOrders.backendUsers().subscribe({
-      next: (users) => this.backendUsers.set(users),
-      // The orders list must still work when the user list is unavailable.
-      error: () => undefined,
-    });
+    this.loadBackendUsers();
   }
 
   deleteOrder(order: Order): void {

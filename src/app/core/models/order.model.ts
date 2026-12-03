@@ -7,6 +7,7 @@ export interface OrderRow {
 }
 
 export interface OrderItem {
+  apiId?: number;
   productId: number;
   productName: string;
   code: string;
@@ -21,6 +22,17 @@ export interface OrderItem {
   priceSnapshot?: number;
   /** Internal staff-only rate saved per pair with this order line. */
   adminRatePerPair?: number;
+}
+
+export interface OrderPackingResult {
+  orderId: number;
+  lineId: number;
+  orderStatus: string;
+  orderWorkStatus: string;
+  lineStatus: string;
+  lineWorkStatus: string;
+  readyPairs: number;
+  sizes: { size: string; ready: boolean }[];
 }
 
 export interface Order {

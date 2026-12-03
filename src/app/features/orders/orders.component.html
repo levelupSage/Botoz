@@ -50,13 +50,18 @@
             <td>{{ order.date }}</td>
             <td><span class="booking-pill">{{ bookingLabel(order) }}</span><div class="muted queue-hint">{{ workLabel(order) }}</div></td>
             <td>
-              <select class="assignment-control" disabled title="Order assignment API is not available yet.">
-                <option value="0">{{ order.assignedUserId ? assignmentLabel(order) : 'Unassigned' }}</option>
+              <select class="assignment-control" [disabled]="!canViewAdminRate() || backendUsersLoading() || backendUsersError() || assigningOrderId() !== null" [attr.aria-label]="'Backend User for order ' + order.id" (change)="setAssignmentSelection(order, +$any($event.target).value)">
+                <option value="0" [selected]="assignmentSelection(order) === 0">Unassigned</option>
+                @if (order.assignedUserId && !isBackendUserListed(order.assignedUserId)) { <option [value]="order.assignedUserId" [selected]="assignmentSelection(order) === order.assignedUserId">{{ assignmentLabel(order) }}</option> }
+                @for (user of backendUsers(); track user.id) { <option [value]="user.id" [selected]="assignmentSelection(order) === user.id">{{ user.fullName }} · {{ user.loginId }}</option> }
               </select>
+              @if (assignmentSelection(order) !== (order.assignedUserId ?? 0)) { <small class="assignment-feedback unsaved">Selection not saved</small> }
+              @else if (order.assignedUserId) { <small class="assignment-feedback saved">Assignment saved</small> }
+              @if (backendUsersError()) { <small class="muted">Could not load Backend Users. <button type="button" class="btn small" (click)="loadBackendUsers()">Retry</button></small> }
             </td>
             <td>{{ order.items.length }}</td>
             <td class="order-actions">
-              <button class="btn small assign-action" disabled title="Picture requests are assigned in Picture Orders before their BT order is created."><span aria-hidden="true">☐</span> Assign</button>
+              <button class="btn small assign-action" [class.assigned]="!!order.assignedUserId && assignmentSelection(order) === order.assignedUserId" [class.unassigned]="!assignmentSelection(order)" [disabled]="!canViewAdminRate() || !supportsExistingOrderAssignment || !order.apiId || assigningOrderId() !== null || assignmentSelection(order) === (order.assignedUserId ?? 0)" title="Save the selected assignment" (click)="saveAssignment(order)"><span aria-hidden="true">{{ order.assignedUserId ? '☑' : '☐' }}</span> {{ assigningOrderId() === order.apiId ? 'Saving…' : 'Assign' }}</button>
               <button class="btn small" (click)="open(order)">Open order</button>
               @if (canViewAdminRate() && queueTab() === 'new') { <button class="btn small danger" [disabled]="!order.apiId || deletingOrderId() !== null" (click)="deleteOrder(order)">{{ deletingOrderId() === order.apiId ? 'Deleting…' : 'Delete' }}</button> }
             </td>
@@ -99,15 +104,15 @@
           @if (canViewAdminRate()) { <td class="rate-cell">{{ item.adminRatePerPair != null ? '₹' + item.adminRatePerPair : '—' }}</td> }
           <td><span class="brand-pill">{{ productBrand(item) }}</span></td>
           <td>{{ typeLabel(item) }}</td>
-          <td><div class="size-readout">@for (row of item.rows; track row.size) { <div class="size-card"><strong>Size {{ row.size }}:</strong><span class="size-qty">{{ row.qty }}</span>@if (item.mode === 'carton' && row.pairsPerCarton != null) { <small class="muted">{{ row.pairsPerCarton }} / carton</small> }<div class="size-markers"><label class="size-choice ready" title="Mark ready"><input type="radio" [name]="'size-' + order.id + '-' + lineIndex + '-' + row.size" [checked]="isSizeReady(order, lineIndex, row.size)" (change)="setSizeDisposition(order, lineIndex, row.size, 'ready')" /><span class="size-marker" aria-hidden="true"></span><span class="sr-only">Size {{ row.size }} ready</span></label><label class="size-choice pending" title="Mark pending"><input type="radio" [name]="'size-' + order.id + '-' + lineIndex + '-' + row.size" [checked]="isSizePending(order, lineIndex, row.size)" (change)="setSizeDisposition(order, lineIndex, row.size, 'pending')" /><span class="size-marker" aria-hidden="true"></span><span class="sr-only">Size {{ row.size }} pending</span></label></div></div> } @empty { <span class="size-empty">{{ distribution(item) || '—' }}</span> }</div></td>
-          <td class="ready-pairs">{{ readyPairs(order, item, lineIndex) }}</td>
-          <td><span class="pill blue">{{ lineWorkStatus(order, item, lineIndex) }}</span></td>
-          <td><button class="btn small primary" disabled title="The order work-status update API is not available yet.">Done</button></td>
+          <td><div class="size-readout">@for (row of item.rows; track row.size) { <div class="size-card"><strong>Size {{ row.size }}:</strong><span class="size-qty">{{ row.qty }}</span>@if (item.mode === 'carton' && row.pairsPerCarton != null) { <small class="muted">{{ row.pairsPerCarton }} / carton</small> }<div class="size-markers"><label class="size-choice ready" title="Mark ready"><input type="radio" [name]="'size-' + order.id + '-' + lineIndex + '-' + row.size" [checked]="isSizeReady(order, lineIndex, row.size)" [disabled]="!canEditPacking(order, item) || savingPackingLineId() !== null || !!linePackingResult(order, item)" (change)="setSizeDisposition(order, lineIndex, row.size, 'ready')" /><span class="size-marker" aria-hidden="true"></span><span class="sr-only">Size {{ row.size }} ready</span></label><label class="size-choice pending" title="Mark pending"><input type="radio" [name]="'size-' + order.id + '-' + lineIndex + '-' + row.size" [checked]="isSizePending(order, lineIndex, row.size)" [disabled]="!canEditPacking(order, item) || savingPackingLineId() !== null || !!linePackingResult(order, item)" (change)="setSizeDisposition(order, lineIndex, row.size, 'pending')" /><span class="size-marker" aria-hidden="true"></span><span class="sr-only">Size {{ row.size }} pending</span></label></div></div> } @empty { <span class="size-empty">{{ distribution(item) || '—' }}</span> }</div></td>
+          <td class="ready-pairs">{{ linePackingResult(order, item)?.readyPairs ?? (hasPackingChoices(order, item, lineIndex) ? readyPairs(order, item, lineIndex) : '—') }}</td>
+          <td><span class="pill blue">{{ linePackingResult(order, item)?.lineWorkStatus || lineWorkStatus(order, item, lineIndex) }}</span></td>
+          <td><button class="btn small primary" [disabled]="!canEditPacking(order, item) || !lineChoicesComplete(order, item, lineIndex) || savingPackingLineId() !== null || !!linePackingResult(order, item)" (click)="finishPacking(order, item, lineIndex)">{{ savingPackingLineId() === item.apiId ? 'Saving…' : 'Done' }}</button></td>
         </tr>
       }
     </tbody></table></div>
 
-    <div class="notice order-readonly-note">Size selections are a temporary preview and are not saved. Done and pending-order creation require backend support.</div>
+    <div class="notice order-readonly-note">The assigned Backend User can choose Ready or Pending for every size, then press Done to save. Admins can view order details. Saved size choices may not reappear after a reload until the order details API returns them.</div>
     <div class="modal-actions"><button class="btn primary" [disabled]="!billRows(order).length" (click)="showBill.set(true)"><span aria-hidden="true">&#128438;</span> View Bill</button><button class="btn" (click)="close()">Close</button></div>
   </div></div>
 }
@@ -120,7 +125,7 @@
   @if (selected(); as order) {
     <div class="modal-backdrop bill-backdrop" (click)="showBill.set(false)"><section class="bill-dialog" role="dialog" aria-modal="true" aria-label="Bill preview" (click)="$event.stopPropagation()" (keydown.escape)="showBill.set(false); $event.stopPropagation()">
       <div class="bill-controls"><strong>Bill Preview · {{ order.id }}</strong><button type="button" class="icon-btn" (click)="showBill.set(false)" aria-label="Close">×</button></div>
-      <p class="bill-intro">Review the bill below. A5 portrait · up to 20 product lines per page. Print or save as PDF from your browser.</p>
+      <p class="bill-intro">Review the A4 portrait bill below. Up to 20 product lines per page. Print or save as PDF from your browser.</p>
       <article class="order-bill-print">
         @for (page of billPages(order); track $index; let pageIndex = $index) {
           <section class="bill-page"><header class="bill-heading"><div><span>CUSTOMER NAME</span><strong>{{ customerLabel(order) }}</strong></div><div><span>ORDER ID</span><strong>{{ order.id }}</strong></div><div><span>ORDER DATE</span><strong>{{ order.date }}</strong></div></header>

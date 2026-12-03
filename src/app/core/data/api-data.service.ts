@@ -26,6 +26,7 @@ import {
   RegistrationMenuOption,
   Order,
   OrderItem,
+  OrderPackingResult,
   OrderStatus,
   Packing,
   Product,
@@ -68,6 +69,7 @@ interface ApiEnvelope<T> {
 @Injectable()
 export class ApiDataService extends DataService {
   readonly supportsOrderStatusUpdate = false;
+  readonly supportsExistingOrderAssignment = true;
   readonly supportsProductPriceOverrides = false;
   readonly supportsPhotoArchive = false;
 
@@ -484,6 +486,15 @@ export class ApiDataService extends DataService {
 
   getOrder(id: number): Observable<Order> {
     return this.request<Json>(this.http.get(`${this.baseUrl}/api/admin/orders/${id}`)).pipe(map((row) => this.toOrder(row)));
+  }
+
+  assignExistingOrder(id: number, backendUserId: number): Observable<void> {
+    if (!this.supportsExistingOrderAssignment) return throwError(() => new Error('Existing order assignment is not enabled on the backend.'));
+    return this.request<unknown>(this.http.patch(`${this.baseUrl}/api/admin/orders/${id}/assignment`, backendUserId ? { backendUserId } : {})).pipe(map(() => undefined));
+  }
+
+  updateOrderPacking(orderId: number, lineId: number, sizes: { size: string; ready: boolean }[], done: boolean): Observable<OrderPackingResult> {
+    return this.request<OrderPackingResult>(this.http.patch(`${this.baseUrl}/api/backend/orders/${orderId}/lines/${lineId}/packing`, { sizes, done }));
   }
 
   deleteOrder(id: number): Observable<void> {
@@ -1040,6 +1051,7 @@ export class ApiDataService extends DataService {
         return { size: Number(s['size']), qty: this.number(s['quantityPairs']), ...(s['pairsPerCarton'] != null ? { pairsPerCarton: this.number(s['pairsPerCarton']) } : {}) };
       }).filter((s) => Number.isFinite(s.size));
       return {
+        apiId: this.number(line['id']) || undefined,
         productId: this.number(line['productId']),
         productName: this.text(line['productName']),
         code: this.text(line['productCode']),
