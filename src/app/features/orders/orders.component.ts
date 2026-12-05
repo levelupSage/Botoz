@@ -161,11 +161,16 @@ export class OrdersComponent implements OnInit {
   }
 
   updateWorkStatus(order: Order, value: string): void {
-    if (!this.canViewAdminRate() || !order.apiId || this.workStatusSavingId() !== null || (value !== 'BILLED' && value !== 'DISPATCHED')) return;
-    if (!window.confirm(`Mark order ${order.id} as ${value.toLowerCase()}?`)) return;
+    if (!this.canViewAdminRate() || !order.apiId || this.workStatusSavingId() !== null || (value !== 'NOT_BOLLED' && value !== 'BILLED' && value !== 'DISPATCHED')) return;
+    if (order.rawWorkStatus === 'DISPATCHED' || order.status === 'Dispatched' || order.status === 'Delivered') {
+      this.toast.error('Dispatched orders cannot be changed.');
+      return;
+    }
+    if (value === order.rawWorkStatus) return;
+    if (!window.confirm(`Mark order ${order.id} as ${this.statusOptionLabel(value)}?`)) return;
     this.workStatusSavingId.set(order.apiId);
     this.data.updateOrderWorkStatus(order.apiId, value).subscribe({
-      next: (updated) => { this.orders.update((orders) => orders.map((item) => item.apiId === order.apiId ? updated : item)); this.workStatusSavingId.set(null); this.toast.success('Order status updated.'); },
+      next: (updated) => { this.orders.update((orders) => orders.map((item) => item.apiId === order.apiId ? updated : item)); if (this.selected()?.apiId === order.apiId) this.selected.set(updated); this.workStatusSavingId.set(null); this.toast.success('Order status updated.'); },
       error: (error: unknown) => { this.workStatusSavingId.set(null); this.toast.error(error instanceof Error ? error.message : 'Could not update order status.'); },
     });
   }
