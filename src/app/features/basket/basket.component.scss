@@ -10,6 +10,14 @@
   margin-bottom: 18px;
 }
 
+.basket-header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.modal-backdrop > .confirmation-modal { width: min(720px, calc(100vw - 32px)); }
+.confirmation-copy { padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); }
+.confirmation-copy p { margin: 10px 0 0; }
+.confirmation-summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 16px; }
+.confirmation-summary span, .confirmation-summary strong { display: block; }
+@media (max-width: 600px) { .page-head { flex-direction: column; } }
+
 .card-head {
   display: flex;
   justify-content: space-between;
@@ -69,6 +77,11 @@ tr:last-child td {
 
 .empty .sub {
   margin: 8px 0 17px;
+}
+
+.empty .btn {
+  width: auto;
+  align-self: center;
 }
 
 .confirm {

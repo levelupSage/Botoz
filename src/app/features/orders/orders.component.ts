@@ -58,6 +58,7 @@ export class OrdersComponent implements OnInit {
   private detailSession = 0;
   readonly statusDraft = signal<OrderStatus>('Confirmed');
   readonly savingStatus = signal(false);
+  readonly workStatusSavingId = signal<number | null>(null);
   readonly deletingOrderId = signal<number | null>(null);
   readonly statusError = signal<string | null>(null);
   readonly sizeDispositions = signal<Record<string, SizeDisposition>>({});
@@ -159,9 +160,24 @@ export class OrdersComponent implements OnInit {
     this.queueTab.set(tab);
   }
 
+  updateWorkStatus(order: Order, value: string): void {
+    if (!this.canViewAdminRate() || !order.apiId || this.workStatusSavingId() !== null || (value !== 'BILLED' && value !== 'DISPATCHED')) return;
+    if (!window.confirm(`Mark order ${order.id} as ${value.toLowerCase()}?`)) return;
+    this.workStatusSavingId.set(order.apiId);
+    this.data.updateOrderWorkStatus(order.apiId, value).subscribe({
+      next: (updated) => { this.orders.update((orders) => orders.map((item) => item.apiId === order.apiId ? updated : item)); this.workStatusSavingId.set(null); this.toast.success('Order status updated.'); },
+      error: (error: unknown) => { this.workStatusSavingId.set(null); this.toast.error(error instanceof Error ? error.message : 'Could not update order status.'); },
+    });
+  }
+
   statusOptionLabel(value: string): string {
     if (value === 'NOT_BOLLED') return 'Not Billed';
     return value.toLowerCase().replace(/(^|[_\s-])\w/g, (letter) => letter.toUpperCase().replace(/[_-]/, ' '));
+  }
+
+  notBilledStatusLabel(order: Order): string {
+    const status = order.rawWorkStatus;
+    return status ? this.statusOptionLabel(status) : 'Status unavailable';
   }
 
   loadStatusOptions(): void {
@@ -362,7 +378,7 @@ export class OrdersComponent implements OnInit {
   private inQueue(order: Order, tab: QueueTab): boolean {
     if (tab === 'basket') return false;
     const dispatched = ['Dispatched', 'Delivered'].includes(order.status) || /DISPATCH|DELIVER/.test(order.bookingStatus ?? '') || order.rawWorkStatus === 'DISPATCHED';
-    const done = ['DONE', 'COMPLETED', 'NOT_BOLLED', 'NOT_BILLED'].includes(order.rawWorkStatus ?? '');
+    const done = ['DONE', 'COMPLETED', 'NOT_BOLLED', 'NOT_BILLED', 'BILLED'].includes(order.rawWorkStatus ?? '');
     if (tab === 'new') return !dispatched && !done && order.status !== 'Processing';
     if (tab === 'not-billed') return !dispatched && (done || order.status === 'Processing');
     if (tab === 'dispatched') return dispatched;

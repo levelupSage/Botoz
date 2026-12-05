@@ -10,6 +10,16 @@
   margin-bottom: 22px;
 }
 
+.account-card { width: 100%; max-width: 900px; }
+.account-card h2 { margin: 0 0 18px; }
+.account-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.account-grid input { width: 100%; }
+.account-grid textarea { width: 100%; resize: vertical; }
+.account-full { grid-column: 1 / -1; }
+.help { margin: 16px 0 0; color: var(--muted); font-size: 12px; }
+.account-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+@media (max-width: 700px) { .account-grid { grid-template-columns: 1fr; } .account-full { grid-column: auto; } }
+
 .two {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }

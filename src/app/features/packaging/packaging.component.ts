@@ -35,6 +35,8 @@ export class PackagingComponent implements OnInit {
   readonly groupSizes = signal('');
   readonly selectedGroupId = signal<number | null>(null);
   readonly draftRows = signal<EditableRow[]>([]);
+  readonly allPairs = signal('');
+  readonly allPairsError = signal('');
 
   readonly selectedProduct = computed<Product | null>(() => {
     const id = this.selectedProductId();
@@ -285,6 +287,8 @@ export class PackagingComponent implements OnInit {
     this.groupName.set(group.name);
     this.groupSizes.set(group.sizes.join(', '));
     this.editingPackingId.set(id);
+    this.allPairs.set('');
+    this.allPairsError.set('');
     const packing = product.packings.find((item) => item.id === id);
     this.draftRows.set(group.sizes.map((size) => ({
       size,
@@ -297,6 +301,17 @@ export class PackagingComponent implements OnInit {
     this.draftRows.update((rows) => rows.map((row, rowIndex) =>
       rowIndex === index ? { ...row, pairs: Number.isFinite(pairs) ? pairs : 0 } : row,
     ));
+  }
+
+  applyAllPairs(): void {
+    const value = this.allPairs().trim();
+    const pairs = Number(value);
+    if (!/^\d+$/.test(value) || !Number.isSafeInteger(pairs)) {
+      this.allPairsError.set('Enter a whole number of pairs (0 or more).');
+      return;
+    }
+    this.allPairsError.set('');
+    this.draftRows.update((rows) => rows.map((row) => ({ ...row, pairs })));
   }
 
   draftRowsText(): string {

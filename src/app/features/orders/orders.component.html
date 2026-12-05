@@ -52,6 +52,16 @@
     <div class="card empty">Loading orders…</div>
   } @else if (error()) {
     <div class="notice error">{{ error() }}</div>
+  } @else if (queueTab() === 'not-billed') {
+    <section class="card queue-card">
+      <div class="queue-card-head"><div><h2>Not Billed</h2><div class="muted">Completed orders awaiting billing or dispatch. Update the work status to move an order to Dispatched.</div></div><span class="pill gold">{{ queueOrders().length }} order(s)</span></div>
+      <div class="table-wrap"><table class="queue-table assigned-table"><thead><tr><th>ORDER</th><th>CUSTOMER / ID</th><th>DATE</th><th>STATUS</th><th>LINES</th><th>ACTIONS</th></tr></thead><tbody>
+        @for (order of queueOrders(); track order.id) {
+          <tr><td><strong>{{ order.id }}</strong></td><td><strong>{{ customerLabel(order) }}</strong><div class="muted">{{ customerMeta(order) }}</div></td><td>{{ order.date }}</td><td>@if (canViewAdminRate()) { <select [attr.aria-label]="'Update status for order ' + order.id" [disabled]="!order.apiId || workStatusSavingId() !== null" [value]="''" (change)="updateWorkStatus(order, $any($event.target).value); $any($event.target).value = ''"><option value="">{{ notBilledStatusLabel(order) }}</option>@if (order.rawWorkStatus !== 'BILLED') { <option value="BILLED">Billed</option> }<option value="DISPATCHED">Dispatched</option></select> } @else { <span class="booking-pill">{{ workStatusLabel(order) }}</span> }<div class="muted queue-hint">{{ workStatusSavingId() === order.apiId ? 'Updating status…' : 'Order: ' + bookingLabel(order) }}</div></td><td>{{ order.items.length }}</td><td><button type="button" class="btn small" (click)="open(order)">Open order</button></td></tr>
+        } @empty { <tr><td colspan="6" class="empty">No orders awaiting billing or dispatch.</td></tr> }
+      </tbody></table></div>
+      <div class="notice">Orders awaiting billing or dispatch appear here. Use the status control to update an order.</div>
+    </section>
   } @else {
     <section class="card queue-card">
       <div class="queue-card-head"><div><h2>{{ queueTab() === 'new' ? 'New Orders' : queueTab() === 'not-billed' ? 'Not Billed' : queueTab() === 'dispatched' ? 'Dispatched' : 'Pending' }}</h2><div class="muted">Each row has a real order ID, assignment, booking/work status and order details.</div></div><span class="pill gold">{{ queueOrders().length }} order(s)</span></div>
@@ -108,6 +118,10 @@
       <div class="assignment-notice neutral">No Backend User is assigned to this order yet.</div>
     }
 
+    @if (isNewOrdersView() && queueTab() === 'not-billed') {
+      <div class="assignment-notice neutral">Review the product lines below. Update the order work status from the Not Billed list.</div>
+    }
+
     @if (detailLoading()) { <p class="muted" role="status">Loading full order details…</p> }
     @if (detailError()) { <div class="notice error" role="alert">{{ detailError() }}</div> }
     <div class="table-wrap detail-table" tabindex="0" aria-label="Order product lines; scroll horizontally to see all columns"><table class="detail-order-table"><thead><tr><th>PRODUCT LINE</th>@if (canViewAdminRate()) { <th>ADMIN RATE / PAIR</th> }<th>BRAND</th><th>ORDER TYPE</th><th>SIZE / CARTON</th><th>READY PAIRS</th><th>WORK STATUS</th><th>DONE</th></tr></thead><tbody>
@@ -125,7 +139,7 @@
       }
     </tbody></table></div>
 
-    <div class="notice order-readonly-note">The assigned Backend User can choose Ready or Pending for every size, then press Done to save. Admins can view order details. Saved size choices may not reappear after a reload until the order details API returns them.</div>
+    <div class="notice order-readonly-note">@if (isNewOrdersView() && queueTab() === 'not-billed') { Line quantities and ready confirmation are read-only until the backend provides the required update operations. } @else { The assigned Backend User can choose Ready or Pending for every size, then press Done to save. Admins can view order details. Saved size choices may not reappear after a reload until the order details API returns them. }</div>
     <div class="modal-actions"><button class="btn primary" [disabled]="!billRows(order).length" (click)="showBill.set(true)"><span aria-hidden="true">&#128438;</span> View Bill</button><button class="btn" (click)="close()">Close</button></div>
   </div></div>
 }

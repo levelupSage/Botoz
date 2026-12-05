@@ -64,6 +64,8 @@ export abstract class DataService {
 
   // ---- Customers ------------------------------------------------------
   abstract getCustomers(): Observable<Customer[]>;
+  abstract getCustomerProfileCandidates(): Observable<Customer[]>;
+  abstract updateCustomerContact(id: number, contact: { phone: string; whatsapp: string; email: string; address: string }): Observable<Customer>;
   abstract getCustomer(id: number): Observable<Customer>;
   abstract saveCustomer(customer: Customer): Observable<Customer>;
   abstract setCustomerActive(customer: Customer, active: boolean): Observable<Customer>;
@@ -78,6 +80,7 @@ export abstract class DataService {
   // ---- Orders ---------------------------------------------------------
   abstract getOrders(): Observable<Order[]>;
   abstract getAssignedOrders(): Observable<Order[]>;
+  abstract updateOrderWorkStatus(id: number, status: 'BILLED' | 'DISPATCHED'): Observable<Order>;
   abstract getOrderStatusOptions(): Observable<{ statuses: string[]; workStatuses: string[] }>;
   abstract getOrder(id: number): Observable<Order>;
   abstract assignExistingOrder(id: number, backendUserId: number): Observable<void>;

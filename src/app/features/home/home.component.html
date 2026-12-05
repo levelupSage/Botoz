@@ -20,10 +20,11 @@
     </section>
   }
 
+  @if (brandError()) { <div class="notice error" role="alert">{{ brandError() }} <button class="btn small" (click)="retryBrands()">Retry brands</button></div> }
   <div class="grid brand-grid">
     @for (tile of brandTiles(); track tile.name) {
       <button class="card brand-card" (click)="browseBrand(tile.name)">
-        <div class="brand-logo">{{ tile.name.charAt(0) }}</div>
+        <div class="brand-logo">@if (tile.logo) { <img [src]="tile.logo" [alt]="tile.name + ' logo'" /> } @else { {{ tile.name.charAt(0) }} }</div>
         <strong>{{ tile.name }}</strong>
         <div class="muted count">{{ tile.available }} products available</div>
       </button>
@@ -67,5 +68,14 @@
         }
       </div>
     }
+  </section>
+  <section class="card featured" aria-labelledby="supplier-orders-title">
+    <div class="card-head"><h2 id="supplier-orders-title">✦ New orders from your supplier</h2></div>
+    <p class="muted">Orders and picture requests entered by your supplier for this account.</p>
+    <div class="empty">Supplier order information is currently unavailable.</div>
+  </section>
+  <section class="card featured" aria-labelledby="dispatched-orders-title">
+    <div class="card-head"><div><h2 id="dispatched-orders-title">Dispatched orders</h2><span class="muted">Dispatched sizes and quantities for your orders</span></div></div>
+    <div class="empty">Dispatch information is currently unavailable.</div>
   </section>
 }

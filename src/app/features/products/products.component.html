@@ -132,7 +132,7 @@
 </div>
 
 @if (isCustomer()) {
-  <div class="notice" role="status">Products are available to browse. Customer pricing and ordering are unavailable until your account pricing is connected.</div>
+  <div class="notice customer-pricing-notice" role="status">Customer-specific prices are not available yet. You can add available products to your basket; order submission is currently unavailable.</div>
 }
 
 @if (!orderingMode() && !loading() && !error()) {

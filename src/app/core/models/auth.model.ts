@@ -5,6 +5,7 @@ export interface AuthUser {
   id: number;
   name: string;
   email: string;
+  loginId?: string;
   role: UserRole;
   /** Set when the logged-in user is a Customer. */
   customerId?: number;
