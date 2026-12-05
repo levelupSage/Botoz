@@ -57,6 +57,7 @@ export class ProductsComponent implements OnInit {
   readonly draftMinMrp = signal('');
   readonly draftMaxMrp = signal('');
   readonly draftSort = signal<ProductSort>('Relevance');
+  readonly filterError = signal('');
   readonly advancedOpen = signal(false);
   readonly imageSearchPreview = signal('');
   readonly imageSearchMessage = signal('');
@@ -181,7 +182,14 @@ export class ProductsComponent implements OnInit {
 
   /** Counts shown on the status tabs. */
   readonly counts = computed(() => {
-    const all = this.catalog.products();
+    const term = this.search().trim().toLowerCase();
+    const all = this.catalog.products().filter((p) =>
+      (this.brandFilter() === 'All' || p.brand === this.brandFilter()) &&
+      (this.sizeFilter() === 'All' || (p.sizes ?? []).includes(Number(this.sizeFilter()))) &&
+      (this.minMrp() === '' || p.mrp >= Number(this.minMrp())) &&
+      (this.maxMrp() === '' || p.mrp <= Number(this.maxMrp())) &&
+      `${p.name} ${p.code} ${p.brand}`.toLowerCase().includes(term),
+    );
     return {
       all: all.length,
       active: all.filter((p) => p.active && !p.archived).length,
@@ -203,7 +211,9 @@ export class ProductsComponent implements OnInit {
     return this.catalog.products().filter((p) => {
       // Ordering views only ever show orderable products.
       if (ordering) {
-        if (!isOrderableFor(p, customer)) {
+        if (this.isCustomer()) {
+          if (!p.active || p.archived) return false;
+        } else if (!isOrderableFor(p, customer)) {
           return false;
         }
       } else {
@@ -221,7 +231,7 @@ export class ProductsComponent implements OnInit {
       if (brand !== 'All' && p.brand !== brand) {
         return false;
       }
-      if (size !== 'All' && !p.sizes.includes(Number(size))) return false;
+      if (size !== 'All' && !(p.sizes ?? []).includes(Number(size))) return false;
       if (this.minMrp() !== '' && p.mrp < minimum) return false;
       if (this.maxMrp() !== '' && p.mrp > maximum) return false;
       const haystack = `${p.name} ${p.code} ${p.brand}`.toLowerCase();
@@ -253,8 +263,8 @@ export class ProductsComponent implements OnInit {
     this.catalog.loadProducts();
     // Admin/Super Admin can open the photo-order modal directly from this page.
     // Load its customer picker here as well, rather than relying on a prior route.
-    if (this.isCustomer() || this.isStaffOrdering() || this.canTakePhotoOrder()) this.catalog.loadCustomers();
-    this.brandService.load();
+    if (this.isStaffOrdering() || this.canTakePhotoOrder()) this.catalog.loadCustomers();
+    if (!this.isCustomer()) this.brandService.load();
     const query = this.route.snapshot.queryParamMap;
     const startPhotoOrder = query.get('photoOrder') === '1';
     const startCreateOrder = query.get('createOrder') === '1';
@@ -284,10 +294,22 @@ export class ProductsComponent implements OnInit {
 
   retryCatalogLoad(): void {
     this.catalog.loadProducts(true);
-    this.brandService.load(true);
+    if (!this.isCustomer()) this.brandService.load(true);
   }
 
   applyAdvancedSearch(): void {
+    const min = this.draftMinMrp().trim();
+    const max = this.draftMaxMrp().trim();
+    if ((min && (!Number.isFinite(Number(min)) || Number(min) < 0)) ||
+        (max && (!Number.isFinite(Number(max)) || Number(max) < 0))) {
+      this.filterError.set('Enter valid non-negative MRP values.');
+      return;
+    }
+    if (min && max && Number(min) > Number(max)) {
+      this.filterError.set('Minimum MRP cannot be greater than maximum MRP.');
+      return;
+    }
+    this.filterError.set('');
     this.brandFilter.set(this.draftBrandFilter());
     this.sizeFilter.set(this.draftSizeFilter());
     this.minMrp.set(this.draftMinMrp());
@@ -457,6 +479,7 @@ export class ProductsComponent implements OnInit {
 
   priceLabel(product: Product): string {
     if (this.orderingMode()) {
+      if (this.isCustomer()) return 'Customer price unavailable';
       const price = priceFor(product, this.activeCustomer());
       return price ? money(price) : 'Not assigned';
     }
@@ -474,7 +497,7 @@ export class ProductsComponent implements OnInit {
   }
 
   showOrderButton(): boolean {
-    return this.orderingMode() && (!this.isCustomer() || this.customerCanOrder());
+    return this.isStaffOrdering();
   }
 
   openOrder(product: Product): void {
@@ -721,6 +744,7 @@ export class ProductsComponent implements OnInit {
   }
 
   resetAdvancedSearch(): void {
+    this.filterError.set('');
     this.brandFilter.set('All');
     this.draftBrandFilter.set('All');
     this.sizeFilter.set('All');

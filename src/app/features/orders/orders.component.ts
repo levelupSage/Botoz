@@ -8,6 +8,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { BasketService } from '../../core/services/basket.service';
 import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
+import { assignedBookingLabel, filterAssignedOrders } from './assigned-orders.util';
 
 interface LiveBasket {
   customer: Customer;
@@ -72,6 +73,7 @@ export class OrdersComponent implements OnInit {
   readonly assignmentDrafts = signal<Record<string, number>>({});
 
   readonly isCustomer = computed(() => this.appState.role() === 'Customer');
+  readonly isBackendUser = computed(() => this.appState.role() === 'Backend User');
   readonly canViewAdminRate = computed(() => ['Admin', 'Super Admin'].includes(this.appState.role()));
 
   isNewOrdersView(): boolean {
@@ -121,6 +123,9 @@ export class OrdersComponent implements OnInit {
       return `${o.id} ${o.customer} ${o.date} ${items}`.toLowerCase().includes(term);
     });
   });
+
+  readonly assignedStatuses = computed(() => [...new Set(['Booked', 'Pending', 'In Progress', 'Completed', ...this.orders().map((order) => this.bookingLabel(order))])]);
+  readonly assignedOrders = computed(() => filterAssignedOrders(this.orders(), this.search(), this.statusFilter()));
 
   readonly queueOrders = computed<Order[]>(() => {
     const tab = this.queueTab();
@@ -231,9 +236,7 @@ export class OrdersComponent implements OnInit {
   }
 
   bookingLabel(order: Order): string {
-    const value = order.bookingStatus?.trim();
-    if (!value) return order.status;
-    return value.toLowerCase().replace(/(^|[_\s-])\w/g, (letter) => letter.toUpperCase().replace(/[_-]/, ' '));
+    return assignedBookingLabel(order);
   }
 
   workLabel(order: Order): string {
@@ -367,6 +370,10 @@ export class OrdersComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    if (this.isBackendUser()) {
+      this.loadAssignedOrders();
+      return;
+    }
     this.catalog.load();
     if (this.canViewAdminRate()) this.loadStatusOptions();
     this.data.getOrders().subscribe({
@@ -385,7 +392,16 @@ export class OrdersComponent implements OnInit {
         this.loading.set(false);
       },
     });
-    this.loadBackendUsers();
+    if (this.canViewAdminRate()) this.loadBackendUsers();
+  }
+
+  loadAssignedOrders(): void {
+    this.loading.set(true);
+    this.error.set(null);
+    this.data.getAssignedOrders().subscribe({
+      next: (orders) => { this.orders.set(orders); this.loading.set(false); },
+      error: () => { this.error.set('Could not load assigned orders. Please try again.'); this.loading.set(false); },
+    });
   }
 
   deleteOrder(order: Order): void {
@@ -438,7 +454,7 @@ export class OrdersComponent implements OnInit {
     this.sizeDispositions.set({});
     this.statusDraft.set(order.status);
     this.statusError.set(null);
-    if (!order.apiId || this.isCustomer()) return;
+    if (!order.apiId || this.isCustomer() || this.isBackendUser()) return;
     this.detailLoading.set(true);
     this.data.getOrder(order.apiId).subscribe({
       next: (details) => {

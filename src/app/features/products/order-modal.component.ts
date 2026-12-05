@@ -47,6 +47,8 @@ export class OrderModalComponent {
 
   /** Size -> pairs entered by the user (size-wise mode). */
   readonly sizeQty = signal<Record<number, number>>({});
+  readonly setQuantity = signal('');
+  readonly setQuantityError = signal('');
   readonly selectedSizeGroupId = signal<number | 'all'>('all');
   readonly adminRatePerPair = signal(0);
 
@@ -134,6 +136,21 @@ export class OrderModalComponent {
 
   setSizeGroup(groupId: number | 'all'): void {
     this.selectedSizeGroupId.set(groupId);
+  }
+
+  applySetQuantity(): void {
+    const value = this.setQuantity().trim();
+    const quantity = Number(value);
+    if (!/^\d+$/.test(value) || !Number.isSafeInteger(quantity)) {
+      this.setQuantityError.set('Enter a whole number of pairs (0 or more).');
+      return;
+    }
+    this.setQuantityError.set('');
+    this.sizeQty.update((current) => {
+      const next = { ...current };
+      for (const size of this.visibleSizes()) next[size] = quantity;
+      return next;
+    });
   }
 
   updateSize(size: number, value: string): void {

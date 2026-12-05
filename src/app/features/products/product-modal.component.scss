@@ -8,15 +8,17 @@
   z-index: 50;
 }
 
-.modal {
+.modal-backdrop > .modal {
   width: min(900px, 100%);
   max-height: min(92vh, 920px);
   max-height: min(92dvh, 920px);
-  overflow: auto;
+  overflow: hidden;
+  display: flex !important;
+  flex-direction: column;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 17px;
-  padding: 21px;
+  padding: 0;
   box-shadow: 0 25px 80px #0005;
 }
 
@@ -24,12 +26,23 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 17px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--line);
+  margin: 0;
+  flex: none;
   gap: 12px;
 }
 
 .modal-head h2 {
   font-size: 20px;
+  margin: 0;
+}
+
+form {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .icon-btn {
@@ -44,7 +57,8 @@
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 13px;
+  gap: 18px 16px;
+  padding: 24px;
 }
 
 .field.full {
@@ -67,7 +81,7 @@
 
 .price-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -151,14 +165,30 @@
   min-width: 0;
 }
 
+.photo-meta strong {
+  overflow-wrap: anywhere;
+}
+
 .modal-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 19px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
 }
 
 @media (max-width: 560px) {
+  .modal-backdrop { padding: 10px; }
+  .modal { max-height: calc(100dvh - 20px); }
+  .modal-head { padding: 16px; }
+  .form-grid { padding: 18px 16px; gap: 16px; }
+  .modal-actions { padding: 12px 16px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .modal-actions .btn { flex: 1; }
+  .photo-item { flex-wrap: wrap; }
   .form-grid,
   .price-grid {
     grid-template-columns: 1fr;
@@ -202,7 +232,7 @@
 }
 
 .packing-empty {
-  margin: 8px 0;
+  margin: 0;
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 10px;

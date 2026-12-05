@@ -1,4 +1,14 @@
-@if (isNewOrdersView() && !isCustomer()) {
+@if (isNewOrdersView() && isBackendUser()) {
+  <div class="page-head"><div><h1>My assigned orders</h1><div class="subtitle">Review and process orders assigned to you.</div></div><span class="pill gold">{{ assignedOrders().length }} order(s)</span></div>
+  <div class="priority-notice"><strong>Order processing:</strong> Open an order to review its product lines and mark sizes ready or pending.</div>
+  <div class="toolbar queue-toolbar"><input class="search" aria-label="Search assigned orders" placeholder="Search order, customer or product…" [value]="search()" (input)="search.set($any($event.target).value)" /><select aria-label="Filter assigned orders by status" [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)"><option value="">All statuses</option>@for (status of assignedStatuses(); track status) { <option [value]="status">{{ status }}</option> }</select><button class="btn" type="button" (click)="search.set(''); statusFilter.set('')">Reset</button></div>
+  @if (loading()) { <div class="card empty">Loading orders…</div> }
+  @else if (error()) { <div class="notice error" role="alert">{{ error() }} <button class="btn small" (click)="loadAssignedOrders()">Retry</button></div> }
+  @else { <section class="card queue-card"><div class="queue-card-head"><div><h2>Assigned orders</h2><div class="muted">Your current order list</div></div><span class="pill gold">{{ assignedOrders().length }} order(s)</span></div><div class="table-wrap"><table class="queue-table assigned-table"><thead><tr><th>ORDER</th><th>CUSTOMER</th><th>DATE</th><th>STATUS</th><th>LINES</th><th>ACTIONS</th></tr></thead><tbody>
+    @for (order of assignedOrders(); track order.id) { <tr><td><strong>{{ order.id }}</strong></td><td>{{ customerLabel(order) }}</td><td>{{ order.date }}</td><td><span class="booking-pill">{{ bookingLabel(order) }}</span><div class="muted queue-hint">{{ workLabel(order) }}</div></td><td>{{ order.items.length }}</td><td><button class="btn small" (click)="open(order)">Open order</button></td></tr> }
+    @empty { <tr><td colspan="6" class="empty">No assigned orders found.</td></tr> }
+  </tbody></table></div></section> }
+} @else if (isNewOrdersView() && !isCustomer()) {
   <div class="page-head">
     <div>
       <h1>New Orders</h1>

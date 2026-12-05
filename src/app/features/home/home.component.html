@@ -1,6 +1,6 @@
 <div class="page-head">
   <div>
-    <h1>Welcome, {{ customer()?.name }}</h1>
+    <h1>Welcome, {{ user()?.name || 'Customer' }}</h1>
     <div class="muted">Browse brands, choose products and place a wholesale order.</div>
   </div>
   <button class="btn primary" (click)="browseAll()">View all products</button>
@@ -8,6 +8,8 @@
 
 @if (loading()) {
   <div class="card empty">Loading…</div>
+} @else if (error()) {
+  <div class="notice error" role="alert">{{ error() }} <button class="btn small" (click)="retry()">Retry</button></div>
 } @else {
   @if (banners().length) {
     <section class="scheme-banners" aria-label="Current scheme banners">
@@ -19,10 +21,10 @@
   }
 
   <div class="grid brand-grid">
-    @for (tile of brandTiles(); track tile.brand.id) {
-      <button class="card brand-card" (click)="browseBrand(tile.brand)">
-        <div class="brand-logo">{{ tile.brand.name.charAt(0) }}</div>
-        <strong>{{ tile.brand.name }}</strong>
+    @for (tile of brandTiles(); track tile.name) {
+      <button class="card brand-card" (click)="browseBrand(tile.name)">
+        <div class="brand-logo">{{ tile.name.charAt(0) }}</div>
+        <strong>{{ tile.name }}</strong>
         <div class="muted count">{{ tile.available }} products available</div>
       </button>
     }
@@ -45,10 +47,25 @@
             <div class="feat-info">
               <strong>{{ p.name }}</strong>
               <div class="muted">{{ p.code }} · {{ p.brand }}</div>
+              <div>MRP {{ money(p.mrp) }}</div>
             </div>
           </button>
         }
       </div>
     }
   </div>
+  <section class="card featured">
+    <div class="card-head"><h2>✦ Latest footwear articles</h2><button class="btn small" (click)="browseAll()">See all products →</button></div>
+    <p class="muted">Browse active styles from your supplier.</p>
+    @if (!latest().length) { <div class="empty">No products available.</div> } @else {
+      <div class="grid feat-grid">
+        @for (p of latest(); track p.id) {
+          <button class="feat-item" (click)="browseAll()">
+            <div class="feat-art">@if (imageSrc(p)) { <img [src]="imageSrc(p)" [alt]="p.name" /> } @else { 👟 }</div>
+            <div class="feat-info"><strong>{{ p.name }}</strong><div class="muted">{{ p.code }} · {{ p.brand }}</div><div>MRP {{ money(p.mrp) }}</div></div>
+          </button>
+        }
+      </div>
+    }
+  </section>
 }
