@@ -28,6 +28,7 @@ export class BasketReviewModalComponent {
   readonly items = this.basket.currentItems;
   readonly submitting = signal(false);
   readonly confirmedId = signal<string | null>(null);
+  readonly basketLoadFailed = signal(false);
   readonly isCustomer = computed(() => this.appState.role() === 'Customer');
   readonly customer = computed<Customer | null>(() => {
     const id = this.appState.activeCustomerId();
@@ -35,8 +36,11 @@ export class BasketReviewModalComponent {
   });
 
   constructor() {
-    this.catalog.load();
-    this.basket.loadCurrent().subscribe({ error: () => this.toast.error('Could not load the saved basket.') });
+    if (!this.isCustomer()) this.catalog.load();
+    this.basket.loadCurrent().subscribe({ error: () => {
+      this.basketLoadFailed.set(true);
+      this.toast.error('Could not load the saved basket.');
+    } });
   }
 
   distribution(item: OrderItem): string {
@@ -62,6 +66,10 @@ export class BasketReviewModalComponent {
   }
 
   confirm(): void {
+    if (this.isCustomer()) {
+      this.toast.error('Customer order submission is not available yet.');
+      return;
+    }
     if (this.isCustomer() && !this.appState.customerCanOrder()) {
       this.toast.error('Ordering is disabled for this account. Contact your account manager.');
       return;
@@ -94,6 +102,7 @@ export class BasketReviewModalComponent {
   }
 
   private persistThen(next: () => void): void {
+    if (this.basketLoadFailed()) { next(); return; }
     this.submitting.set(true);
     this.basket.saveCurrent().subscribe({
       next: () => { this.submitting.set(false); next(); },

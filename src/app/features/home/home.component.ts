@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { Brand, Customer, Product } from '../../core/models';
-import { AppStateService } from '../../core/services/app-state.service';
-import { BrandService } from '../../core/services/brand.service';
+import { Product } from '../../core/models';
+import { AuthService } from '../../core/services/auth.service';
 import { CatalogService } from '../../core/services/catalog.service';
 import { ProductShowcaseService } from '../../core/services/product-showcase.service';
-import { isOrderableFor } from '../../core/utils/pricing.util';
+import { money } from '../../core/utils/pricing.util';
 
 /** Customer landing: welcome, brand tiles, and a few featured products. */
 @Component({
@@ -17,32 +16,25 @@ import { isOrderableFor } from '../../core/utils/pricing.util';
 })
 export class HomeComponent implements OnInit {
   private readonly catalog = inject(CatalogService);
-  private readonly brandService = inject(BrandService);
-  private readonly appState = inject(AppStateService);
+  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly showcase = inject(ProductShowcaseService);
 
-  readonly loading = this.catalog.loading;
+  readonly loading = this.catalog.productsLoading;
+  readonly error = this.catalog.productsError;
+  readonly user = this.auth.user;
+  readonly money = money;
   readonly banners = this.showcase.banners;
   readonly schemeMessage = this.showcase.message;
 
-  readonly customer = computed<Customer | null>(() => {
-    const id = this.appState.activeCustomerId();
-    return id ? (this.catalog.customerById(id) ?? null) : null;
-  });
-
-  readonly brandTiles = computed(() =>
-    this.brandService.activeBrands().map((brand) => ({
-      brand,
-      available: this.catalog
-        .products()
-        .filter((p) => p.brand === brand.name && isOrderableFor(p, this.customer())).length,
-    })),
-  );
+  readonly available = computed(() => this.catalog.products().filter((p) => p.active && !p.archived));
+  readonly brandTiles = computed(() => [...new Set(this.available().map((p) => p.brand).filter(Boolean))]
+    .map((name) => ({ name, available: this.available().filter((p) => p.brand === name).length })));
+  readonly latest = computed(() => this.available().slice(0, 6));
 
   /** Admin-picked fast sellers, falling back to the first available products. */
   readonly featured = computed<Product[]>(() => {
-    const available = this.catalog.products().filter((product) => isOrderableFor(product, this.customer()));
+    const available = this.available();
     const ids = this.showcase.featuredProductIds();
     return ids.length
       ? ids.map((id) => available.find((product) => product.id === id)).filter((product): product is Product => !!product)
@@ -50,13 +42,14 @@ export class HomeComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.catalog.load();
-    this.brandService.load();
+    this.catalog.loadProducts();
   }
 
-  browseBrand(brand: Brand): void {
-    this.router.navigate(['/app', 'products'], { queryParams: { brand: brand.name } });
+  browseBrand(brand: string): void {
+    this.router.navigate(['/app', 'products'], { queryParams: { brand } });
   }
+
+  retry(): void { this.catalog.loadProducts(true); }
 
   browseAll(): void {
     this.router.navigate(['/app', 'products']);

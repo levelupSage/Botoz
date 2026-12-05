@@ -52,6 +52,12 @@
             </div>
           }
         </section>
+        <section class="set-wise" aria-labelledby="set-wise-title">
+          <div><strong id="set-wise-title">Set-wise · {{ selectedSizeGroupId() === 'all' ? 'All sizes' : 'Selected group' }}</strong><p>Enter one quantity for each visible size. You can still edit individual sizes below.</p></div>
+          <div class="field"><label for="set-quantity">Pairs per size</label><input id="set-quantity" type="number" min="0" step="1" inputmode="numeric" [value]="setQuantity()" [attr.aria-invalid]="!!setQuantityError()" [attr.aria-describedby]="setQuantityError() ? 'set-quantity-error' : null" (input)="setQuantity.set($any($event.target).value); setQuantityError.set('')" /></div>
+          <button type="button" class="btn primary" (click)="applySetQuantity()">Apply to {{ selectedSizeGroupId() === 'all' ? 'all sizes' : 'selected sizes' }}</button>
+          @if (setQuantityError()) { <div id="set-quantity-error" class="set-error" role="alert">{{ setQuantityError() }}</div> }
+        </section>
         <div class="size-grid">
           @for (size of visibleSizes(); track size) {
             <div class="size-cell">

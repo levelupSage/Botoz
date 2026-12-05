@@ -79,13 +79,14 @@
 
 .feat-item {
   display: flex;
-  gap: 12px;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   text-align: left;
   border: 1px solid var(--line);
   background: var(--panel2);
   border-radius: 11px;
-  padding: 11px;
+  padding: 0;
+  overflow: hidden;
   cursor: pointer;
 }
 
@@ -94,9 +95,8 @@
 }
 
 .feat-art {
-  width: 48px;
-  height: 48px;
-  border-radius: 10px;
+  width: 100%;
+  height: 190px;
   background: light-dark(#e8e9ed, #272a30);
   display: grid;
   place-items: center;
@@ -113,7 +113,11 @@
 
 .feat-info {
   min-width: 0;
+  padding: 16px;
 }
+
+.featured { margin-bottom: 18px; }
+.feat-info > div:last-child { margin-top: 10px; font-weight: 700; }
 
 .feat-info .muted {
   font-size: 11px;
@@ -128,6 +132,8 @@
 }
 
 @media (max-width: 560px) {
+  .page-head { flex-direction: column; }
+  .feat-art { height: 150px; }
   .brand-grid,
   .feat-grid {
     grid-template-columns: 1fr;

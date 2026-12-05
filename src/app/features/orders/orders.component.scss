@@ -11,6 +11,10 @@
   table-layout: fixed;
 }
 
+.assigned-table { min-width: 700px; table-layout: auto; }
+.assigned-table th:last-child, .assigned-table td:last-child { width: 120px; text-align: left; white-space: nowrap; }
+.assigned-table th:nth-child(5), .assigned-table td:nth-child(5) { width: 70px; }
+
 .queue-table .order-col { width: 11%; }
 .queue-table .customer-col { width: 22%; }
 .queue-table .date-col { width: 10%; }
@@ -113,8 +117,8 @@
 
 .assignment-notice.neutral { color: var(--muted); }
 
-.detail-order-table { width: 100%; min-width: 960px; table-layout: auto; }
-.detail-table { max-width: 100%; overscroll-behavior-x: contain; }
+.detail-order-table { width: 100%; min-width: 720px; table-layout: auto; }
+.detail-table { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
 .detail-table:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .detail-order-table th { padding: 11px 10px; }
 .detail-order-table td { min-width: 0; }
@@ -169,9 +173,10 @@ button.line-photo { position: relative; padding: 0; cursor: zoom-in; transform-o
 
 .size-readout {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 8px;
-  width: max-content;
+  width: 100%;
+  min-width: 180px;
   padding: 0;
 }
 
@@ -216,5 +221,5 @@ button.line-photo { position: relative; padding: 0; cursor: zoom-in; transform-o
 .order-detail-modal .booking-pill { border-color: transparent; color: #8fd3b4; background: #1e3b30; }
 
 @media (max-width: 720px) { .page-head { flex-direction: column; }.queue-tabs { gap: 8px; }.queue-tab { min-height: 42px; padding: 0 11px; font-size: 12px; }.queue-toolbar { margin-bottom: 22px; }.queue-card { padding: 16px; }.queue-card-head { align-items: flex-start; }.split { grid-template-columns: 1fr; }.category-filter { flex: 0 0 115px; width: 115px; } }
-@media (max-width: 720px) { .order-detail-modal, .order-detail-modal:has(.size-card:nth-child(n)) { width: min(100%, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 17px; }.prototype-order-summary { grid-template-columns: 1fr 1fr; gap: 16px; }.assignment-notice { margin-bottom: 20px; }.detail-order-table { min-width: 960px; } }
+@media (max-width: 720px) { .order-detail-modal, .order-detail-modal:has(.size-card:nth-child(n)) { width: min(100%, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 17px; }.prototype-order-summary { grid-template-columns: 1fr 1fr; gap: 16px; }.assignment-notice { margin-bottom: 20px; }.detail-order-table { min-width: 720px; }.detail-table { border: 1px solid var(--line); border-radius: 8px; } }
 @media (max-width: 420px) { .prototype-order-summary { grid-template-columns: 1fr; } }

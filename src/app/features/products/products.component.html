@@ -55,20 +55,27 @@
 <div class="toolbar">
   <div class="search-box">
     <input
+      #catalogueSearch
       class="search"
+      type="search"
+      autocomplete="off"
+      aria-label="Search products by name, code or brand"
       placeholder="Search any product, code or brand…"
       [value]="search()"
       (input)="search.set($any($event.target).value)"
     />
+    @if (search()) {
+      <button type="button" class="search-clear" aria-label="Clear product search" (click)="search.set(''); catalogueSearch.focus()">×</button>
+    }
     @if (canManage() && !orderingMode()) {
-      <label class="camera-btn" title="Search by product photo" aria-label="Search by product photo">
+      <button type="button" class="camera-btn" title="Search by product photo" aria-label="Search by product photo" [disabled]="imageSearching()" (click)="searchPhotoInput.click()">
         📷
-        <input type="file" accept="image/*" capture="environment" (change)="searchByPhoto($event)" />
-      </label>
+      </button>
+      <input #searchPhotoInput class="search-photo-input" type="file" accept="image/*" capture="environment" (change)="searchByPhoto($event)" />
     }
   </div>
   @if (canManage() && !orderingMode()) {
-    <button class="btn" (click)="toggleAdvancedSearch()">
+    <button class="btn" [attr.aria-expanded]="advancedOpen()" aria-controls="catalogue-advanced-search" (click)="toggleAdvancedSearch()">
       {{ advancedOpen() ? 'Hide advanced search −' : 'Advanced search +' }}
     </button>
   }
@@ -90,9 +97,9 @@
 }
 
 @if (advancedOpen() && canManage() && !orderingMode()) {
-  <div class="advanced-search card">
+  <div id="catalogue-advanced-search" class="advanced-search card">
     <label class="field">
-      <span>Brand / status</span>
+      <span>Brand</span>
       <select [value]="draftBrandFilter()" (change)="draftBrandFilter.set($any($event.target).value)">
         @for (brand of brandOptions(); track brand) { <option [value]="brand">{{ brand === 'All' ? 'All brands' : brand }}</option> }
       </select>
@@ -119,18 +126,24 @@
     </label>
     <button class="btn gold" (click)="applyAdvancedSearch()">Apply filters</button>
     <button class="btn" (click)="resetAdvancedSearch()">Reset</button>
+    @if (filterError()) { <div class="filter-error" role="alert">{{ filterError() }}</div> }
   </div>
 }
 </div>
 
+@if (isCustomer()) {
+  <div class="notice" role="status">Products are available to browse. Customer pricing and ordering are unavailable until your account pricing is connected.</div>
+}
+
 @if (!orderingMode() && !loading() && !error()) {
   <div class="status-tabs" role="group" aria-label="Filter products by status">
-    <button type="button" class="status-tab all" [class.selected]="statusFilter() === 'All'" (click)="statusFilter.set('All')">
+    <button type="button" class="status-tab all" [attr.aria-pressed]="statusFilter() === 'All'" [class.selected]="statusFilter() === 'All'" (click)="statusFilter.set('All')">
       All <span>{{ counts().all }}</span>
     </button>
     <button
       type="button"
       class="status-tab active"
+      [attr.aria-pressed]="statusFilter() === 'Active'"
       [class.selected]="statusFilter() === 'Active'"
       (click)="statusFilter.set('Active')"
     >
@@ -139,6 +152,7 @@
     <button
       type="button"
       class="status-tab archived"
+      [attr.aria-pressed]="statusFilter() === 'Archived'"
       [class.selected]="statusFilter() === 'Archived'"
       (click)="statusFilter.set('Archived')"
     >
@@ -147,6 +161,7 @@
     <button
       type="button"
       class="status-tab inactive"
+      [attr.aria-pressed]="statusFilter() === 'Deactivated'"
       [class.selected]="statusFilter() === 'Deactivated'"
       (click)="statusFilter.set('Deactivated')"
     >
@@ -154,7 +169,7 @@
     </button>
   </div>
   <div class="status-help muted">Archived and deactivated are separate statuses. Archive / Restore remains unchanged.</div>
-  <div class="result-count muted">{{ results().length }} products found</div>
+  <div class="result-count muted" aria-live="polite">{{ results().length }} products found</div>
 }
 
 @if (loading()) {
