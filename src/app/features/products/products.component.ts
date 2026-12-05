@@ -13,6 +13,7 @@ import { activeImageSrc, hasActiveImage, isOrderableFor, money, priceFor } from 
 import { OrderModalComponent } from './order-modal.component';
 import { ProductModalComponent } from './product-modal.component';
 import { BasketReviewModalComponent } from '../basket/basket-review-modal.component';
+import { BasketService } from '../../core/services/basket.service';
 
 type StatusFilter = 'All' | 'Active' | 'Archived' | 'Deactivated';
 type ProductSort = 'Relevance' | 'A–Z' | 'MRP: low to high' | 'MRP: high to low';
@@ -33,6 +34,7 @@ interface PhotoDraft { name: string; caption: string; src: string; file: File; }
 })
 export class ProductsComponent implements OnInit {
   private readonly catalog = inject(CatalogService);
+  private readonly basket = inject(BasketService);
   private readonly packingGroups = inject(PackingGroupsService);
   private readonly brandService = inject(BrandService);
   private readonly appState = inject(AppStateService);
@@ -497,7 +499,7 @@ export class ProductsComponent implements OnInit {
   }
 
   showOrderButton(): boolean {
-    return this.isStaffOrdering();
+    return this.isStaffOrdering() || (this.isCustomer() && this.customerCanOrder());
   }
 
   openOrder(product: Product): void {
@@ -506,6 +508,15 @@ export class ProductsComponent implements OnInit {
       return;
     }
     const customer = this.activeCustomer();
+    if (this.isCustomer()) {
+      if (!this.appState.activeCustomerId()) { this.toast.error('Your account is not linked to a customer.'); return; }
+      this.preparingOrderProductId.set(product.id);
+      this.basket.loadCurrent().pipe(finalize(() => this.preparingOrderProductId.set(null))).subscribe({
+        next: () => this.orderProduct.set(product),
+        error: () => this.toast.error('Could not load your basket. Please try again.'),
+      });
+      return;
+    }
     if (!customer) {
       this.toast.show('No customer context — please sign in again or pick a customer.');
       return;
@@ -529,6 +540,13 @@ export class ProductsComponent implements OnInit {
 
   onAdded(): void {
     this.orderProduct.set(null);
+    if (this.isCustomer()) {
+      this.basket.saveCurrent().subscribe({
+        next: () => void this.router.navigate(['/app', 'basket']),
+        error: () => { this.toast.error('Could not save your basket. Your selection is still available in this session.'); void this.router.navigate(['/app', 'basket']); },
+      });
+      return;
+    }
     this.reviewBasketOpen.set(true);
   }
 
@@ -539,6 +557,7 @@ export class ProductsComponent implements OnInit {
       this.toast.error('Ordering is disabled for this account.');
       return;
     }
+    if (this.isCustomer()) { void this.router.navigate(['/app', 'basket']); return; }
     this.reviewBasketOpen.set(true);
   }
 

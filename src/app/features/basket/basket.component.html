@@ -1,1 +1,20 @@
-<app-basket-review-modal (closed)="returnToProducts()" (addMore)="returnToProducts()" />
+@if (isCustomer) {
+  <div class="page-head"><div><h1>Your basket</h1><p class="muted">Check your selected sizes, cartons and quantities before confirming.</p></div><div class="basket-header-actions"><button type="button" class="btn" (click)="returnToProducts()">＋ Add products</button><button type="button" class="btn primary" [disabled]="!items().length || saving() || !!saveError()" (click)="confirmationOpen.set(true)">Confirm order</button></div></div>
+  @if (saveError()) { <div class="notice error" role="alert">{{ saveError() }} <button type="button" class="btn small" [disabled]="saving()" (click)="saveChanges()">Retry save</button></div> }
+  @if (loading()) { <div class="card empty">Loading your basket…</div> }
+  @else if (error()) { <div class="notice error" role="alert">{{ error() }} <button class="btn small" (click)="retry()">Retry</button></div> }
+  @else if (!items().length) { <div class="card empty"><div class="big-ico" aria-hidden="true">🧺</div><strong>Your basket is empty</strong><div class="sub">Browse products to get started.</div><button class="btn primary" (click)="returnToProducts()">Browse products</button></div> }
+  @else { <section class="card"><div class="card-head"><h2>Selected products</h2><span class="pill gold">{{ items().length }} line(s)</span></div><div class="table-wrap"><table><thead><tr><th>PRODUCT</th><th>ORDER TYPE</th><th>SIZE DISTRIBUTION</th><th>QUANTITY</th><th>ACTIONS</th></tr></thead><tbody>@for (item of items(); track $index) { <tr><td><strong>{{ item.productName }}</strong><div class="muted">{{ item.code }}</div></td><td>{{ item.mode === 'carton' ? 'Carton-wise' : 'Size-wise' }}</td><td>@for (row of item.rows; track row.size; let last = $last) { {{ row.size }}: {{ row.qty }}{{ last ? '' : ' · ' }} }</td><td>{{ item.total }} pairs</td><td><button type="button" class="btn small danger" [disabled]="saving()" [attr.aria-label]="'Remove ' + item.productName + ' from basket'" (click)="remove($index)">Remove</button></td></tr> }</tbody></table></div><div class="notice">Review your selections before confirming your order.</div></section> }
+  @if (confirmationOpen()) {
+    <div class="modal-backdrop" (click)="confirmationOpen.set(false)"><section class="modal confirmation-modal" role="dialog" aria-modal="true" aria-labelledby="confirmation-title" (click)="$event.stopPropagation()" (keydown.escape)="confirmationOpen.set(false)">
+      <div class="modal-head"><h2 id="confirmation-title">Confirm your order</h2><button type="button" class="icon-btn" aria-label="Close" (click)="confirmationOpen.set(false)">×</button></div>
+      <div class="confirmation-copy"><strong>Please check your order before confirming</strong><p>Review the products, sizes and quantities in your basket before placing the order.</p></div>
+      @if (submitError()) { <div class="notice error" role="alert">{{ submitError() }}</div> }
+      <div class="confirmation-summary"><div><span class="muted">Products</span><strong>{{ items().length }} line(s)</strong></div><div><span class="muted">Pairs</span><strong>{{ totalPairs() }}</strong></div></div>
+      <div class="actions"><button type="button" class="btn" [disabled]="saving()" (click)="confirmationOpen.set(false)">Review basket</button><button type="button" class="btn primary" [disabled]="saving()" (click)="confirmOrder()">{{ saving() ? 'Submitting…' : 'Yes, confirm order' }}</button></div>
+    </section></div>
+  }
+  @if (submittedOrder()) { <div class="modal-backdrop"><section class="modal confirmation-modal" role="dialog" aria-modal="true" aria-labelledby="success-title"><div class="modal-head"><h2 id="success-title">Order confirmed</h2></div><div class="confirm"><div class="tick">✓</div><strong>Order submitted successfully</strong><div class="muted">Order number</div><div class="order-id">{{ submittedOrder() }}</div><button class="btn primary" (click)="submittedOrder.set('')">Done</button></div></section></div> }
+} @else {
+  <app-basket-review-modal (closed)="returnToProducts()" (addMore)="returnToProducts()" />
+}

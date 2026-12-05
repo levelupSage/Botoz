@@ -1,53 +1,28 @@
-<div class="page-head">
-  <div>
-    <h1>Account</h1>
-    <div class="muted">Your profile and recent order activity.</div>
-  </div>
-  <button class="btn" (click)="viewOrders()">View all orders</button>
-</div>
-
-@if (customer(); as c) {
-  <div class="grid two">
-    <div class="card">
-      <h2>Profile</h2>
-      <dl class="profile">
-        <dt>Name</dt>
-        <dd>{{ c.name }}</dd>
-        <dt>Account code</dt>
-        <dd>{{ c.code }}</dd>
-        <dt>Pricing category</dt>
-        <dd><span class="pill gold">Category {{ c.category }}</span></dd>
-        <dt>Phone</dt>
-        <dd>{{ c.phone || '—' }}</dd>
-        <dt>Email</dt>
-        <dd>{{ c.email || '—' }}</dd>
-        <dt>Address</dt>
-        <dd>{{ c.address || '—' }}</dd>
-      </dl>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <h2>Recent orders</h2>
-        <span class="pill gray">{{ recentOrders().length }}</span>
-      </div>
-      @if (!recentOrders().length) {
-        <div class="empty">No orders yet.</div>
+<div class="page-head"><div><h1>Account</h1><div class="muted">Your account information.</div></div></div>
+@if (loading()) { <div class="card empty">Loading account details…</div> }
+@else if (error()) { <div class="notice error" role="alert">{{ error() }} <button class="btn small" (click)="load()">Retry</button></div> }
+@else if (customer(); as customer) {
+  <section class="card account-card" aria-labelledby="profile-title">
+    <h2 id="profile-title">Profile</h2>
+    <form [formGroup]="form" (ngSubmit)="save()"><div class="account-grid">
+      <label class="field"><span>Business name</span><input [value]="customer.name" readonly /></label>
+      <label class="field"><span>Customer ID</span><input [value]="customer.code || 'Not available'" readonly /></label>
+      <label class="field"><span>Station</span><input [value]="customer.station || 'Not available'" readonly /></label>
+      <label class="field"><span>Login ID</span><input [value]="customer.loginId || 'Not available'" readonly /></label>
+      @if (editing()) {
+        <label class="field"><span>WhatsApp</span><input formControlName="whatsapp" type="tel" /><small class="help" [hidden]="!form.controls.whatsapp.touched || form.controls.whatsapp.valid">Enter a valid WhatsApp number.</small></label>
+        <label class="field"><span>Phone</span><input formControlName="phone" type="tel" /><small class="help" [hidden]="!form.controls.phone.touched || form.controls.phone.valid">Enter a valid phone number.</small></label>
+        <label class="field"><span>Email</span><input formControlName="email" type="email" /><small class="help" [hidden]="!form.controls.email.touched || form.controls.email.valid">Enter a valid email.</small></label>
+        <label class="field"><span>Shipping address</span><input formControlName="address" maxlength="1000" /></label>
       } @else {
-        <div class="order-list">
-          @for (o of recentOrders(); track o.id) {
-            <div class="order-row">
-              <div>
-                <strong>{{ o.id }}</strong>
-                <div class="muted">{{ o.date }} · {{ o.items.length }} line(s)</div>
-              </div>
-              <span class="pill">{{ o.status }}</span>
-            </div>
-          }
-        </div>
+        <label class="field"><span>WhatsApp</span><input [value]="customer.whatsapp || 'Not available'" readonly /></label>
+        <label class="field"><span>Phone</span><input [value]="customer.phone || 'Not available'" readonly /></label>
+        <label class="field account-full"><span>Email</span><input [value]="customer.email || 'Not available'" readonly /></label>
+        <label class="field account-full"><span>Shipping address</span><textarea rows="3" readonly [value]="customer.address || 'Not available'"></textarea></label>
       }
     </div>
-  </div>
-} @else {
-  <div class="card empty">Account details unavailable.</div>
-}
+    @if (message()) { <p class="help" role="status">{{ message() }}</p> }
+    <div class="account-actions">@if (editing()) { <button type="button" class="btn" [disabled]="saving()" (click)="editing.set(false)">Cancel</button><button type="submit" class="btn primary" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button> } @else { <button type="button" class="btn" (click)="edit()">Change</button><button type="button" class="btn primary" disabled>Save</button> }</div></form>
+    <p class="help">Profile editing is currently unavailable. Contact your account manager to update your details.</p>
+  </section>
+} @else { <div class="card empty">Account details unavailable. Please sign in again.</div> }

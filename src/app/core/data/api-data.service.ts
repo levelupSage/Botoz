@@ -102,6 +102,7 @@ export class ApiDataService extends DataService {
             id: this.number(rawUser['id'] ?? rawUser['userId']),
             name: this.text(rawUser['fullName']) || this.text(rawUser['loginId']),
             email: this.text(rawUser['email']) || this.text(rawUser['loginId']),
+            loginId: this.text(rawUser['loginId']) || undefined,
             role,
             ...(menus !== undefined ? { menus } : {}),
             orderTabs: this.stringArray(rawUser['orderTabs'] ?? rawUser['allowedOrderTabs']),
@@ -356,6 +357,26 @@ export class ApiDataService extends DataService {
     );
   }
 
+  getCustomerProfileCandidates(): Observable<Customer[]> {
+    return this.paged<Json>('/api/admin/customers', { status: 'ALL' }, ['customers']).pipe(map((rows) => rows.map((row) => this.toCustomer(row))));
+  }
+
+  updateCustomerContact(id: number, contact: { phone: string; whatsapp: string; email: string; address: string }): Observable<Customer> {
+    return this.request<Json>(this.http.get(`${this.baseUrl}/api/admin/customers/${id}`)).pipe(
+      switchMap((detail) => {
+        if (!detail['businessName'] || !detail['loginId'] || !detail['stationId'] || !detail['priceCategory'] || !detail['weeklyReminderDay'] || !Array.isArray(detail['brandDiscounts'])) {
+          return throwError(() => new Error('Full account details are unavailable. Contact your account manager.'));
+        }
+        const discounts = (detail['brandDiscounts'] as unknown[]).map((item) => {
+          const discount = this.asJson(item);
+          return { brandId: discount['brandId'], discountPercent: discount['discountPercent'], lockSize: discount['lockSize'] };
+        });
+        const body = { businessName: detail['businessName'], loginId: detail['loginId'], stationId: detail['stationId'], priceCategory: detail['priceCategory'], weeklyReminderDay: detail['weeklyReminderDay'], contactPerson: detail['contactPerson'], brandDiscounts: discounts, whatsappNumber: contact.whatsapp, phoneNumber: contact.phone, email: contact.email, shippingAddress: contact.address };
+        return this.request<Json>(this.http.put(`${this.baseUrl}/api/admin/customers/${id}`, body)).pipe(map((saved) => this.toCustomer(saved)));
+      }),
+    );
+  }
+
   getCustomer(id: number): Observable<Customer> {
     return this.request<Json>(this.http.get(`${this.baseUrl}/api/admin/customers/${id}`)).pipe(
       map((body) => this.toCustomer(body)),
@@ -486,6 +507,10 @@ export class ApiDataService extends DataService {
 
   getAssignedOrders(): Observable<Order[]> {
     return this.paged<Json>('/api/backend/orders').pipe(map((rows) => rows.map((row) => this.toOrder(row))));
+  }
+
+  updateOrderWorkStatus(id: number, status: 'BILLED' | 'DISPATCHED'): Observable<Order> {
+    return this.request<Json>(this.http.patch(`${this.baseUrl}/api/admin/orders/${id}/work-status`, { workStatus: status })).pipe(map((body) => this.toOrder(body)));
   }
 
   getOrderStatusOptions(): Observable<{ statuses: string[]; workStatuses: string[] }> {

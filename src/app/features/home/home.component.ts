@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@a
 import { Router } from '@angular/router';
 import { Product } from '../../core/models';
 import { AuthService } from '../../core/services/auth.service';
+import { BrandService } from '../../core/services/brand.service';
 import { CatalogService } from '../../core/services/catalog.service';
 import { ProductShowcaseService } from '../../core/services/product-showcase.service';
 import { money } from '../../core/utils/pricing.util';
@@ -17,6 +18,7 @@ import { money } from '../../core/utils/pricing.util';
 export class HomeComponent implements OnInit {
   private readonly catalog = inject(CatalogService);
   private readonly auth = inject(AuthService);
+  private readonly brands = inject(BrandService);
   private readonly router = inject(Router);
   private readonly showcase = inject(ProductShowcaseService);
 
@@ -28,8 +30,11 @@ export class HomeComponent implements OnInit {
   readonly schemeMessage = this.showcase.message;
 
   readonly available = computed(() => this.catalog.products().filter((p) => p.active && !p.archived));
-  readonly brandTiles = computed(() => [...new Set(this.available().map((p) => p.brand).filter(Boolean))]
-    .map((name) => ({ name, available: this.available().filter((p) => p.brand === name).length })));
+  readonly brandError = this.brands.error;
+  readonly brandTiles = computed(() => this.brands.activeBrands().map((brand) => ({
+    name: brand.name, logo: brand.logoUrl,
+    available: this.available().filter((p) => p.brand.toLowerCase() === brand.name.toLowerCase()).length,
+  })));
   readonly latest = computed(() => this.available().slice(0, 6));
 
   /** Admin-picked fast sellers, falling back to the first available products. */
@@ -43,7 +48,10 @@ export class HomeComponent implements OnInit {
 
   ngOnInit(): void {
     this.catalog.loadProducts();
+    this.brands.load();
   }
+
+  retryBrands(): void { this.brands.load(true); }
 
   browseBrand(brand: string): void {
     this.router.navigate(['/app', 'products'], { queryParams: { brand } });

@@ -108,6 +108,14 @@
     @if (selectedTemplate(); as packing) {
       @if (selectedProduct(); as product) {
         <p class="muted">{{ product.name }} · {{ packing.name }}</p>
+        @if (draftRows().length) {
+          <div class="apply-all">
+            <div><strong>Set pairs for all sizes</strong><p class="help">Apply one quantity to every size in this group. You can still edit sizes individually.</p></div>
+            <label class="field"><span>Pairs per size</span><input type="number" min="0" step="1" inputmode="numeric" [value]="allPairs()" [disabled]="saving()" [attr.aria-invalid]="!!allPairsError()" [attr.aria-describedby]="allPairsError() ? 'all-pairs-error' : null" (input)="allPairs.set($any($event.target).value); allPairsError.set('')" /></label>
+            <button type="button" class="btn primary" [disabled]="saving()" (click)="applyAllPairs()">Apply to all sizes</button>
+            @if (allPairsError()) { <span id="all-pairs-error" class="apply-error" role="alert">{{ allPairsError() }}</span> }
+          </div>
+        }
         <div class="packing-rows">
           @for (row of draftRows(); track $index) {
             <label class="packing-row">
