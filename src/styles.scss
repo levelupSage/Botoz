@@ -1,4 +1,6 @@
-@use 'bootstrap/scss/bootstrap';
+@use 'bootstrap/scss/bootstrap' with (
+  $enable-dark-mode: false
+);
 
 :root {
   /* The saved theme is applied to the root by ThemeService. */
