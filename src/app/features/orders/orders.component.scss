@@ -1,6 +1,8 @@
 :host { display: block; }
 .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }.page-head h1 { margin: 0 0 8px; }.subtitle { color: var(--muted); }.toolbar { display: flex; gap: 12px; margin-bottom: 18px; }.search { width: min(475px, 100%); }.category-filter { width: 142px; }
 .priority-notice { margin-bottom: 25px; padding: 15px 18px; border: 1px solid #5b4822; border-radius: 13px; color: #e7c46f; background: #3a2f1b; font-size: 13px; line-height: 1.5; }.priority-notice strong { color: #f2ce76; }
+.queue-toolbar { flex-wrap: wrap; }
+.queue-toolbar select:not(.category-filter) { width: auto; min-width: 160px; }
 .queue-tabs { display: flex; flex-wrap: wrap; gap: 12px; padding-bottom: 20px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }.queue-tab { display: inline-flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; border: 1px solid var(--line); border-radius: 13px; color: var(--text); background: var(--panel2); font-weight: 750; }.queue-tab span { display: grid; width: 21px; height: 21px; place-items: center; border-radius: 50%; color: #fff; background: #111318; font-size: 11px; }.queue-tab.active { border-color: var(--gold); color: #fff; background: #2b2b2e; box-shadow: inset 0 -2px var(--gold); }.queue-tab.active span { color: #19160e; background: var(--gold); }.queue-toolbar { margin: 18px 0 38px; }
 .queue-card { padding: 20px 22px; }.queue-card-head { display: flex; justify-content: space-between; gap: 16px; align-items: center; margin-bottom: 20px; }.queue-card-head h2 { margin: 0 0 5px; font-size: 20px; }.queue-hint { margin-top: 4px; font-size: 11px; }
 .table-wrap { overflow: auto; } table { width: 100%; border-collapse: collapse; font-size: 12px; } th { padding: 13px 10px; color: var(--muted); background: var(--panel2); font-size: 10px; font-weight: 750; letter-spacing: .25px; text-align: left; white-space: nowrap; } td { padding: 15px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; } tr:last-child td { border-bottom: 0; }.queue-table td:first-child strong { font-size: 14px; }.queue-table td:last-child { text-align: right; }.notice { margin-top: 14px; }.notice.error { border-color: light-dark(#e9b1b1, #5a2e2e); color: light-dark(#8c3030, #f0b4b4); background: light-dark(#fbeaea, #3a2020); }.empty { padding: 30px; color: var(--muted); text-align: center; }
@@ -116,15 +118,6 @@
 .detail-table:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .detail-order-table th { padding: 11px 10px; }
 .detail-order-table td { min-width: 0; }
-.line-status-select { min-width: 138px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); background: var(--panel); }
-.detail-product-col { width: 142px; }
-.detail-rate-col { width: 152px; }
-.detail-brand-col { width: 82px; }
-.detail-type-col { width: 103px; }
-.detail-ready-col { width: 155px; }
-.detail-work-col { width: 114px; }
-.detail-done-col { width: 75px; }
-
 .detail-product-line { display: flex; align-items: center; gap: 12px; }
 .line-photo { display: grid; flex: 0 0 50px; width: 50px; height: 50px; place-items: center; overflow: hidden; border: 1px solid var(--line); border-radius: 9px; background: var(--panel2); font-size: 23px; }
 .line-photo img { width: 100%; height: 100%; object-fit: cover; }
@@ -136,22 +129,13 @@ button.line-photo { position: relative; padding: 0; cursor: zoom-in; transform-o
 .preview-modal img { display: block; max-width: 100%; max-height: calc(90vh - 20px); margin: auto; border-radius: 8px; object-fit: contain; }
 .preview-close { position: absolute; z-index: 1; top: 18px; right: 18px; width: 34px; height: 34px; border: 1px solid var(--line); font-size: 20px; }
 .bill-backdrop { z-index: 1060; }
-.bill-dialog { width: min(820px, 100%); max-height: 92vh; overflow: auto; border-radius: 14px; background: var(--panel); padding: 18px; }
+.bill-dialog { border-radius: 14px; background: var(--panel); padding: 18px; }
 .bill-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-.order-bill-print { padding: 32px; color: #222; background: #fff; font-size: 13px; }
-.bill-heading { display: flex; justify-content: space-between; gap: 20px; padding-bottom: 18px; border-bottom: 2px solid #b69350; }
-.bill-heading div { display: grid; gap: 5px; }
-.bill-heading div:last-child { text-align: right; }
-.bill-heading strong { font-size: 26px; letter-spacing: 3px; }
-.bill-heading span, .bill-customer span { color: #666; font-size: 11px; }
-.bill-draft { margin: 16px 0; padding: 10px; border: 1px solid #e3c98c; background: #fff8e7; color: #704e10; }
-.bill-customer { display: grid; gap: 5px; margin: 20px 0; }
 .bill-table { width: 100%; border-collapse: collapse; color: #222; }
 .bill-table th { color: #444; background: #eeeae2; }
 .bill-table td { border-bottom: 1px solid #ddd; }
 .bill-table tfoot { font-weight: 800; }
 .bill-table tfoot td { border-bottom: 0; }
-.bill-footnote { margin-top: 24px; color: #666; font-size: 11px; }
 .bill-dialog { display: flex; flex-direction: column; box-sizing: border-box; width: min(900px, 100%); max-height: min(90dvh, 1000px); overflow: hidden; }
 .bill-controls strong { font-size: 20px; }
 .bill-intro { flex: none; margin: 0 0 12px; color: var(--muted); line-height: 1.5; font-size: 13px; }
@@ -211,8 +195,6 @@ button.line-photo { position: relative; padding: 0; cursor: zoom-in; transform-o
 .size-choice .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .size-choice input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
 .size-marker { width: 20px; height: 20px; border: 2px solid currentColor; border-radius: 50%; }
-.ready-marker { color: #16866a; }
-.pending-marker { color: #b54f55; }
 .size-choice.ready { color: #16866a; }
 .size-choice.pending { color: #b54f55; }
 .size-choice.ready input:checked + .size-marker { box-shadow: inset 0 0 0 4px var(--panel); background: #16866a; }

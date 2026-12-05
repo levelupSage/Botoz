@@ -22,6 +22,9 @@
     <select class="category-filter" [value]="categoryFilter()" (change)="categoryFilter.set($any($event.target).value)">
       <option value="All">All</option><option value="A">Category A</option><option value="B">Category B</option><option value="C">Category C</option>
     </select>
+    @if (statusOptions().statuses.length) { <select aria-label="Filter by order status" [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)"><option value="">All order statuses</option>@for (status of statusOptions().statuses; track status) { <option [value]="status">{{ statusOptionLabel(status) }}</option> }</select> }
+    @if (statusOptions().workStatuses.length) { <select aria-label="Filter by work status" [value]="workStatusFilter()" (change)="workStatusFilter.set($any($event.target).value)"><option value="">All work statuses</option>@for (status of statusOptions().workStatuses; track status) { <option [value]="status">{{ statusOptionLabel(status) }}</option> }</select> }
+    @if (statusOptionsError()) { <button type="button" class="btn small" (click)="loadStatusOptions()">Retry status filters</button> }
   </div>
 
   @if (queueTab() === 'basket') {

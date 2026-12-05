@@ -484,6 +484,12 @@ export class ApiDataService extends DataService {
     return this.paged<Json>('/api/admin/orders').pipe(map((rows) => rows.map((row) => this.toOrder(row))));
   }
 
+  getOrderStatusOptions(): Observable<{ statuses: string[]; workStatuses: string[] }> {
+    return this.request<Json>(this.http.get(`${this.baseUrl}/api/admin/orders/status-options`)).pipe(map((body) => ({
+      statuses: this.stringArray(body['statuses']), workStatuses: this.stringArray(body['workStatuses']),
+    })));
+  }
+
   getOrder(id: number): Observable<Order> {
     return this.request<Json>(this.http.get(`${this.baseUrl}/api/admin/orders/${id}`)).pipe(map((row) => this.toOrder(row)));
   }

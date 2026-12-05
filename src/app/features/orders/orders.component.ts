@@ -44,6 +44,10 @@ export class OrdersComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly search = signal('');
   readonly categoryFilter = signal<'All' | 'A' | 'B' | 'C'>('All');
+  readonly statusOptions = signal<{ statuses: string[]; workStatuses: string[] }>({ statuses: [], workStatuses: [] });
+  readonly statusOptionsError = signal(false);
+  readonly statusFilter = signal('');
+  readonly workStatusFilter = signal('');
   readonly queueTab = signal<QueueTab>('new');
   readonly selected = signal<Order | null>(null);
   readonly previewImage = signal<{ src: string; alt: string } | null>(null);
@@ -124,6 +128,8 @@ export class OrdersComponent implements OnInit {
     const category = this.categoryFilter();
     return this.orders().filter((order) => {
       if (!this.inQueue(order, tab)) return false;
+      if (this.statusFilter() && order.bookingStatus !== this.statusFilter()) return false;
+      if (this.workStatusFilter() && order.rawWorkStatus !== this.workStatusFilter()) return false;
       const customer = this.catalog.customerById(order.customerId);
       if (category !== 'All' && customer?.category !== category) return false;
       if (!term) return true;
@@ -146,6 +152,19 @@ export class OrdersComponent implements OnInit {
 
   selectQueue(tab: QueueTab): void {
     this.queueTab.set(tab);
+  }
+
+  statusOptionLabel(value: string): string {
+    if (value === 'NOT_BOLLED') return 'Not Billed';
+    return value.toLowerCase().replace(/(^|[_\s-])\w/g, (letter) => letter.toUpperCase().replace(/[_-]/, ' '));
+  }
+
+  loadStatusOptions(): void {
+    this.statusOptionsError.set(false);
+    this.data.getOrderStatusOptions().subscribe({
+      next: (options) => this.statusOptions.set(options),
+      error: () => this.statusOptionsError.set(true),
+    });
   }
 
   customerMeta(order: Order): string {
@@ -223,7 +242,7 @@ export class OrdersComponent implements OnInit {
 
   workStatusLabel(order: Order): string {
     const status = order.rawWorkStatus;
-    return status ? status.toLowerCase().replace(/(^|[_\s-])\w/g, (letter) => letter.toUpperCase().replace(/[_-]/, ' ')) : 'Unavailable';
+    return status ? this.statusOptionLabel(status) : 'Unavailable';
   }
 
   productBrand(item: OrderItem): string {
@@ -349,6 +368,7 @@ export class OrdersComponent implements OnInit {
 
   ngOnInit(): void {
     this.catalog.load();
+    if (this.canViewAdminRate()) this.loadStatusOptions();
     this.data.getOrders().subscribe({
       next: (orders) => {
         this.orders.set(orders);
