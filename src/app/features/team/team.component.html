@@ -76,11 +76,13 @@
                 }
               </td>
               <td>
-                <span class="pill" [class.gray]="!account.active">
-                  {{ account.active ? 'Active' : 'Inactive' }}
-                </span>
+                <button type="button" class="staff-status" [class.absent]="!account.active" [disabled]="!canManageAccount(account) || staffActionId() !== null" [attr.aria-pressed]="account.active" [attr.aria-label]="(account.active ? 'Deactivate ' : 'Activate ') + account.name + ' account'" [title]="account.active ? 'Active account · click to deactivate' : 'Inactive account · click to activate'" (click)="toggleStaffStatus(account)">
+                  <span class="status-switch" aria-hidden="true"><span></span></span><span>{{ staffActionId() === account.id ? 'Saving…' : account.active ? 'Present' : 'Absent' }}</span>
+                </button>
               </td>
-              <td><button class="btn small" (click)="openEdit(account)">Edit credentials</button></td>
+              <td><button class="btn small" (click)="openEdit(account)" [disabled]="staffActionId() !== null">Edit credentials</button>
+                @if (canDeleteAccount(account)) { <button class="btn small danger" [disabled]="staffActionId() !== null" (click)="deleteStaffAccount(account)">Delete</button> }
+              </td>
             </tr>
           } @empty {
             <tr><td colspan="6" class="empty">No staff accounts found.</td></tr>
@@ -94,7 +96,7 @@
 <aside class="card help-note">
   <p>
     <strong>How it works:</strong> Staff use their own Login ID and password. Admins can create Admin
-    or Backend User accounts with selected features. Only Super Admin can create another Super Admin.
+    or Backend User accounts with selected features. The workspace has one Super Admin.
   </p>
   <small>Creating accounts uses registration. Editing credentials and account status uses staff admin.</small>
 </aside>
@@ -140,9 +142,12 @@
           </label>
           <label class="field">
             <span>Login ID <b aria-hidden="true">*</b></span>
-            <input formControlName="loginId" placeholder="Choose a login ID" maxlength="100" autocapitalize="none"
-              [attr.aria-invalid]="form.controls.loginId.touched && form.controls.loginId.invalid" />
-            <small class="help">3–100 letters, numbers, dots, underscores, or hyphens.</small>
+            <div class="login-id-control" [class.locked]="!!editing()">
+              <input formControlName="loginId" placeholder="Choose a login ID" maxlength="100" autocapitalize="none" aria-describedby="login-id-help"
+                [attr.aria-invalid]="form.controls.loginId.touched && form.controls.loginId.invalid" />
+              @if (editing()) { <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2"/></svg> }
+            </div>
+            <small id="login-id-help" class="help" [class.locked-help]="!!editing()">{{ editing() ? 'Locked · Login ID cannot be changed.' : '3–100 letters, numbers, dots, underscores, or hyphens.' }}</small>
             @if (form.controls.loginId.touched && form.controls.loginId.invalid) {
               <small class="err">Enter a valid unique login ID.</small>
             }
@@ -170,11 +175,12 @@
           </label>
           <label class="field">
             <span>Role <b aria-hidden="true">*</b></span>
-            <select formControlName="role" [disabled]="!!editing()">
+            <select formControlName="role">
               @for (role of roleOptions(); track role.value) {
-                <option [value]="role.value">{{ role.label }}</option>
+                <option [value]="role.value" [disabled]="role.value === 'SUPER_ADMIN'">{{ role.value === 'SUPER_ADMIN' ? '🔒 Super Admin (unavailable)' : role.label }}</option>
               }
             </select>
+            @if (roleOptions()[0]?.value === 'SUPER_ADMIN') { <small class="help locked-help">Super Admin is reserved and cannot be selected.</small> }
           </label>
           <label class="field">
             <span>Status <b aria-hidden="true">*</b></span>

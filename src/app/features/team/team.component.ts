@@ -31,6 +31,7 @@ export class TeamComponent implements OnInit {
   readonly loadingMenus = signal(false);
   readonly menuError = signal<string | null>(null);
   readonly saving = signal(false);
+  readonly staffActionId = signal<number | null>(null);
   readonly error = signal<string | null>(null);
   readonly modalOpen = signal(false);
   readonly editing = signal<Staff | null>(null);
@@ -91,6 +92,35 @@ export class TeamComponent implements OnInit {
     });
   }
 
+  canManageAccount(account: Staff): boolean {
+    const role = this.auth.role();
+    return account.id !== this.auth.user()?.id && account.role !== 'Super Admin' && (role === 'Super Admin' || (role === 'Admin' && account.role === 'Backend User'));
+  }
+
+  canDeleteAccount(account: Staff): boolean {
+    return this.auth.role() === 'Super Admin' && this.canManageAccount(account);
+  }
+
+  toggleStaffStatus(account: Staff): void {
+    if (!this.canManageAccount(account) || this.staffActionId() !== null) return;
+    const active = !account.active;
+    this.staffActionId.set(account.id);
+    this.data.setStaffActive(account.id, active).pipe(finalize(() => this.staffActionId.set(null))).subscribe({
+      next: () => { this.staff.update((rows) => rows.map((row) => row.id === account.id ? { ...row, active } : row)); this.toast.success(active ? 'Staff account activated.' : 'Staff account deactivated.'); },
+      error: (error: unknown) => this.toast.error(this.errorMessage(error, 'Could not update staff status.')),
+    });
+  }
+
+  deleteStaffAccount(account: Staff): void {
+    if (!this.canDeleteAccount(account) || this.staffActionId() !== null) return;
+    if (!window.confirm(`Permanently delete staff account "${account.name}" (${account.loginId})?`)) return;
+    this.staffActionId.set(account.id);
+    this.data.deleteStaff(account.id).pipe(finalize(() => this.staffActionId.set(null))).subscribe({
+      next: () => { this.staff.update((rows) => rows.filter((row) => row.id !== account.id)); this.toast.success('Staff account deleted.'); },
+      error: (error: unknown) => this.toast.error(this.errorMessage(error, 'Could not delete staff account.')),
+    });
+  }
+
   private loadMenus(): void {
     this.loadingMenus.set(true);
     this.menuError.set(null);
@@ -132,6 +162,7 @@ export class TeamComponent implements OnInit {
 
   openAdd(): void {
     this.editing.set(null);
+    this.form.controls.loginId.enable({ emitEvent: false });
     const role: RegisterableAccountRole = this.auth.role() === 'Admin' || this.auth.role() === 'Super Admin'
       ? 'ADMIN'
       : 'BACKEND_USER';
@@ -163,6 +194,7 @@ export class TeamComponent implements OnInit {
   openEdit(staff: Staff): void {
     this.editing.set(staff);
     this.editPermissionsAvailable.set(false);
+    this.form.controls.loginId.disable({ emitEvent: false });
     this.form.reset({
       fullName: staff.name,
       loginId: staff.loginId || '',
@@ -239,6 +271,11 @@ export class TeamComponent implements OnInit {
     const password = value.password;
     const current = this.editing();
 
+    if (value.role === 'SUPER_ADMIN' && (!current || current.role !== 'Super Admin')) {
+      this.toast.error('A Super Admin account cannot be created here.');
+      return;
+    }
+
     if (!current && this.selectedMenuIds().length === 0) {
       this.permissionError.set(true);
       this.toast.error('Select at least one allowed feature for this account.');
@@ -252,6 +289,7 @@ export class TeamComponent implements OnInit {
         name: value.fullName.trim(),
         loginId: value.loginId.trim(),
         email: value.email.trim(),
+        role: value.role === 'SUPER_ADMIN' ? 'Super Admin' : value.role === 'ADMIN' ? 'Admin' : 'Backend User',
         active: value.active,
         menuIds: this.editPermissionsAvailable() ? this.selectedMenuIds() : undefined,
         orderTabIds: this.editPermissionsAvailable() ? this.selectedTabIds() : undefined,

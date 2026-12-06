@@ -10,6 +10,7 @@
   min-width: 1240px;
   table-layout: fixed;
 }
+.queue-table td.empty:last-child { text-align: center; }
 
 .assigned-table { min-width: 700px; table-layout: auto; }
 .assigned-table th:last-child, .assigned-table td:last-child { width: 120px; text-align: left; white-space: nowrap; }
