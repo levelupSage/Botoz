@@ -194,8 +194,8 @@
               @if (!editing()) { <span>{{ selectedMenuIds().length }} selected</span> }
             </div>
 
-            @if (editing() && (!editing()?.menuIds || !editing()?.orderTabIds)) {
-              <div class="notice error">The staff API did not return menu and order-tab IDs. Permissions cannot be safely edited until they are available.</div>
+            @if (editing() && !editPermissionsAvailable() && !loadingMenus()) {
+              <div class="notice error">Permissions cannot be matched safely. You can still save staff details; existing permissions will be preserved.</div>
             }
 
             @if (loadingMenus()) {
@@ -212,7 +212,7 @@
                     <input
                       type="checkbox"
                       [checked]="hasMenu(menu.id)"
-                      [disabled]="!!editing() && (!editing()?.menuIds || !editing()?.orderTabIds)"
+                      [disabled]="!!editing() && !editPermissionsAvailable()"
                       (change)="toggleMenu(menu.id, $any($event.target).checked)"
                     />
                     <span>
@@ -237,7 +237,7 @@
                   <div class="order-tab-list">
                     @for (tab of orderTabs(); track tab.id) {
                       <label class="order-tab-choice">
-                        <input type="checkbox" [checked]="hasTab(tab.id)" [disabled]="!ordersFeatureSelected() || (!!editing() && (!editing()?.menuIds || !editing()?.orderTabIds))" (change)="toggleTab(tab.id, $any($event.target).checked)" />
+                        <input type="checkbox" [checked]="hasTab(tab.id)" [disabled]="!ordersFeatureSelected() || (!!editing() && !editPermissionsAvailable())" (change)="toggleTab(tab.id, $any($event.target).checked)" />
                         <span>{{ tab.title }}</span>
                       </label>
                     }
@@ -255,7 +255,7 @@
           <button
             type="submit"
             class="btn gold"
-            [disabled]="saving() || loadingMenus() || !menuOptions().length || (!!editing() && (!editing()?.menuIds || !editing()?.orderTabIds))"
+            [disabled]="saving() || (!editing() && (loadingMenus() || !menuOptions().length))"
           >
             {{ saving() ? 'Saving…' : editing() ? 'Save changes' : 'Save staff' }}
           </button>

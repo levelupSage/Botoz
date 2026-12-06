@@ -7,6 +7,8 @@ export interface Staff {
   email: string;
   role: UserRole;
   permissions: string[];
+  permissionNamesKnown?: boolean;
+  orderTabNames?: string[];
   menuIds?: number[];
   orderTabIds?: number[];
   active: boolean;

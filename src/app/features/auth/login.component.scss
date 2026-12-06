@@ -61,8 +61,9 @@ form { display: grid; gap: 17px; }
 .account-note { display: flex; gap: 10px; margin-top: 23px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); }
 .note-icon { display: grid; flex: 0 0 auto; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: #121316; background: var(--gold); font-size: 11px; font-weight: 900; }
 .account-note p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
-.back-link { display: inline-block; margin-top: 23px; color: var(--muted); font-size: 11px; text-decoration: none; }
-.back-link:hover { color: var(--gold); }
+.back-link { display: inline-flex; align-items: center; min-height: 42px; margin-top: 20px; padding: 0 14px; border: 1px solid color-mix(in srgb, var(--gold) 50%, var(--line)); border-radius: 9px; color: var(--gold2); background: color-mix(in srgb, var(--gold) 9%, var(--panel)); font-size: 12px; font-weight: 750; text-decoration: none; transition: background .2s ease, border-color .2s ease; }
+.back-link:hover { color: var(--text); border-color: var(--gold); background: color-mix(in srgb, var(--gold) 18%, var(--panel)); }
+.back-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 .mobile-brand { display: none; }
 
 @media (max-width: 760px) {

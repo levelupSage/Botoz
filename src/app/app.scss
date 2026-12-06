@@ -1,3 +1,48 @@
-:host {
-  display: block;
+:host { display: block; }
+
+.app-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(8 11 16 / 68%);
+  backdrop-filter: blur(5px);
 }
+
+.app-loading-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: min(320px, 100%);
+  padding: 32px 32px 26px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  color: var(--text);
+  background: var(--panel);
+  box-shadow: 0 26px 80px rgb(0 0 0 / 35%);
+  animation: loader-enter .25s ease-out both;
+}
+.app-loading-card::before { content: ''; position: absolute; inset: 0 0 auto; height: 2px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+.loader-brand { position: relative; display: grid; place-items: center; width: 120px; height: 120px; margin-bottom: 20px; }
+.loader-orbit { position: absolute; inset: 8px; border: 1px solid color-mix(in srgb, var(--gold) 28%, transparent); border-top: 2px solid var(--gold); border-radius: 50%; animation: loader-spin 2.2s linear infinite; }
+.loader-orbit-outer { inset: 0; border: 1px solid color-mix(in srgb, var(--gold) 12%, transparent); border-right-color: var(--gold); animation-duration: 3.4s; animation-direction: reverse; }
+.loader-logo { display: grid; place-items: center; width: 76px; height: 76px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent); border-radius: 50%; background: #050608; box-shadow: 0 0 28px color-mix(in srgb, var(--gold) 20%, transparent); animation: loader-pulse 2s ease-in-out infinite; }
+.loader-logo img { width: 100%; height: 100%; object-fit: cover; }
+.loader-copy { display: grid; justify-items: center; gap: 8px; text-align: center; }
+.loader-kicker { color: var(--gold); font-size: 9px; font-weight: 800; letter-spacing: .2em; }
+.loader-copy strong { display: flex; align-items: baseline; font-size: 16px; font-weight: 750; }
+.loader-caption { color: var(--muted); font-size: 12px; }
+.loader-dots { display: inline-flex; gap: 3px; margin-left: 5px; }
+.loader-dots i { width: 3px; height: 3px; border-radius: 50%; background: var(--gold); animation: loader-dot 1.2s ease-in-out infinite; }
+.loader-dots i:nth-child(2) { animation-delay: .15s; }.loader-dots i:nth-child(3) { animation-delay: .3s; }
+.loader-track { width: 100%; height: 3px; margin-top: 25px; overflow: hidden; border-radius: 10px; background: color-mix(in srgb, var(--gold) 15%, transparent); }
+.loader-track span { display: block; width: 40%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, transparent, var(--gold), transparent); animation: loader-sweep 1.5s ease-in-out infinite; }
+@keyframes loader-enter { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes loader-spin { to { transform: rotate(360deg); } }
+@keyframes loader-pulse { 50% { box-shadow: 0 0 38px color-mix(in srgb, var(--gold) 35%, transparent); transform: scale(1.04); } }
+@keyframes loader-dot { 50% { opacity: .35; transform: translateY(-3px); } }
+@keyframes loader-sweep { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
+@media (prefers-reduced-motion: reduce) { .app-loading-card, .loader-orbit, .loader-logo, .loader-dots i, .loader-track span { animation: none; } }

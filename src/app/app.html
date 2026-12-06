@@ -1,1 +1,10 @@
 <router-outlet />
+@if (loading.visible()) {
+  <div class="app-loading-overlay" role="status" aria-live="polite" aria-label="Loading, please wait">
+    <div class="app-loading-card">
+      <div class="loader-brand" aria-hidden="true"><span class="loader-orbit"></span><span class="loader-orbit loader-orbit-outer"></span><div class="loader-logo"><img src="botoz-favicon-round.png" alt="" /></div></div>
+      <div class="loader-copy"><span class="loader-kicker">FOOTWEAR B2B</span><strong>Getting things ready<span class="loader-dots"><i></i><i></i><i></i></span></strong><span class="loader-caption">Just a moment</span></div>
+      <div class="loader-track" aria-hidden="true"><span></span></div>
+    </div>
+  </div>
+}

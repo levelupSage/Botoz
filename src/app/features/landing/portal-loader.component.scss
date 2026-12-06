@@ -1,0 +1,24 @@
+:host { position: fixed; inset: 0; z-index: 9000; }
+.portal { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; }
+.portal-background { position: absolute; inset: 0; }
+.portal-opening { r: 0; }
+.portal-exit .portal-opening { animation: portal-open .65s cubic-bezier(.65, 0, .2, 1) forwards; }
+.portal-scene { position: relative; display: grid; place-items: center; width: min(72vw, 390px); aspect-ratio: 1; perspective: 850px; }
+.portal-tunnel { position: absolute; inset: 0; transform-style: preserve-3d; animation: tunnel-arrive .9s cubic-bezier(.2, .8, .2, 1) both; }
+.portal-exit .portal-tunnel { animation: tunnel-enter .65s cubic-bezier(.55, 0, .8, .3) both; }
+.portal-ring { position: absolute; inset: 9%; border: 1px solid #c8a45d80; border-radius: 28%; box-shadow: 0 0 18px #c8a45d1a, inset 0 0 18px #c8a45d12; backface-visibility: hidden; animation: ring-drift 2.8s ease-in-out infinite alternate; }
+.ring-one { transform: translateZ(-160px) rotate3d(1, 1, 0, 8deg) rotate(15deg) scale(.52); }
+.ring-two { transform: translateZ(-85px) rotate3d(1, -1, 0, 9deg) rotate(35deg) scale(.68); border-color: #d8ba78a0; animation-duration: 3.5s; animation-direction: alternate-reverse; }
+.ring-three { transform: translateZ(-20px) rotate3d(-1, 1, 0, 7deg) rotate(55deg) scale(.84); border-color: #c8a45d65; animation-duration: 4.2s; }
+.ring-four { transform: translateZ(45px) rotate3d(1, 1, 0, 5deg) rotate(75deg); border-color: #c8a45d45; animation-duration: 5s; animation-direction: alternate-reverse; }
+.portal-core { position: relative; display: flex; justify-content: center; white-space: nowrap; color: #f4f1e9; font-size: clamp(30px, 8vw, 54px); font-weight: 850; letter-spacing: .1em; text-shadow: 0 0 24px #c8a45d55; }
+.portal-core span { display: inline-block; opacity: 0; animation: logo-arrive .35s ease forwards; }
+.portal-core span:nth-child(1) { animation-delay: .3s; }.portal-core span:nth-child(2) { animation-delay: .37s; }.portal-core span:nth-child(3) { animation-delay: .44s; }.portal-core span:nth-child(4) { animation-delay: .51s; }.portal-core span:nth-child(5) { animation-delay: .58s; }
+.portal-exit .portal-core { animation: logo-depart .4s ease forwards; }
+@keyframes tunnel-arrive { from { opacity: 0; transform: translateZ(-240px) rotate3d(1, 1, 0, 18deg) rotate(-32deg) scale(.55); } to { opacity: 1; transform: translateZ(0) rotate3d(1, 1, 0, 0deg) rotate(0) scale(1); } }
+@keyframes tunnel-enter { from { opacity: 1; transform: translateZ(0) scale(1); } to { opacity: 0; transform: translateZ(500px) scale(5); } }
+@keyframes ring-drift { from { rotate: -5deg; } to { rotate: 7deg; } }
+@keyframes logo-arrive { from { opacity: 0; transform: scale(.8); filter: blur(6px); } to { opacity: 1; transform: scale(1); filter: blur(0); } }
+@keyframes logo-depart { to { opacity: 0; transform: scale(1.12); } }
+@keyframes portal-open { from { r: 0; } to { r: 150vmax; } }
+@media (prefers-reduced-motion: reduce) { .portal-tunnel, .portal-ring, .portal-core span, .portal-exit .portal-tunnel, .portal-exit .portal-core, .portal-exit .portal-opening { animation: none; } .portal-core span { opacity: 1; } .portal-exit { opacity: 0; } }

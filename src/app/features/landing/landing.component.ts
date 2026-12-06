@@ -1,25 +1,22 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { LandingVisitService } from '../../core/services/landing-visit.service';
+import { PortalLoaderComponent } from './portal-loader.component';
 
 @Component({
   selector: 'app-landing',
-  imports: [RouterLink],
+  imports: [RouterLink, PortalLoaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './landing.component.html',
   styleUrl: './landing.component.scss',
 })
-export class LandingComponent {
+export class LandingComponent implements OnInit, OnDestroy {
+  private readonly router = inject(Router);
+  private readonly landingVisit = inject(LandingVisitService);
+  private redirectTimer?: ReturnType<typeof setTimeout>;
+  showLandingLoader = this.landingVisit.consume();
   readonly year = new Date().getFullYear();
 
-  readonly features = [
-    { icon: '01', title: 'One clear catalogue', text: 'Keep product details, photos, sizes, and wholesale price tiers together.' },
-    { icon: '02', title: 'Orders that add up', text: 'Build size-wise or carton orders with customer-specific prices.' },
-    { icon: '03', title: 'A smoother workflow', text: 'Give teams one place to manage customers, orders, and dispatch progress.' },
-  ];
-
-  readonly steps = [
-    { number: '01', title: 'Choose a customer', text: 'Use the right account and pricing tier.' },
-    { number: '02', title: 'Build the order', text: 'Select products, sizes, and carton quantities.' },
-    { number: '03', title: 'Track progress', text: 'Keep order updates visible to your team.' },
-  ];
+  ngOnInit(): void { this.redirectTimer = setTimeout(() => this.router.navigateByUrl('/login', { replaceUrl: true }), 20000); }
+  ngOnDestroy(): void { if (this.redirectTimer) clearTimeout(this.redirectTimer); }
 }

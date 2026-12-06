@@ -1,0 +1,13 @@
+<div class="portal" [class.portal-exit]="exiting()" role="status" aria-live="polite" aria-label="Loading BOTOZ">
+  <svg class="portal-background" width="100%" height="100%" aria-hidden="true">
+    <defs>
+      <mask id="botoz-portal-mask"><rect width="100%" height="100%" fill="white" /><circle class="portal-opening" cx="50%" cy="50%" r="0" fill="black" (animationend)="onRevealEnd($event)" /></mask>
+      <radialGradient id="botoz-portal-background"><stop offset="0" stop-color="#252319" /><stop offset=".4" stop-color="#121317" /><stop offset="1" stop-color="#090b0e" /></radialGradient>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#botoz-portal-background)" mask="url(#botoz-portal-mask)" />
+  </svg>
+  <div class="portal-scene" aria-hidden="true">
+    <div class="portal-tunnel"><div class="portal-ring ring-one"></div><div class="portal-ring ring-two"></div><div class="portal-ring ring-three"></div><div class="portal-ring ring-four"></div></div>
+    <div class="portal-core"><span>B</span><span>O</span><span>T</span><span>O</span><span>Z</span></div>
+  </div>
+</div>
