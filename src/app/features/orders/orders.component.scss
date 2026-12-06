@@ -60,11 +60,6 @@
 .assignment-feedback.unsaved { color: light-dark(#a53333, #f27d7d); }
 .assignment-feedback.saved { color: light-dark(#24704f, #8fd3b4); }
 
-.assignment-control span:last-child {
-  color: var(--muted);
-  font-size: 16px;
-}
-
 .order-actions {
   white-space: nowrap;
 }
