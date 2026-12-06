@@ -25,6 +25,8 @@ export class TeamComponent implements OnInit {
 
   readonly staff = signal<Staff[]>([]);
   readonly menuOptions = signal<RegistrationMenuOption[]>([]);
+  readonly allMenuOptions = signal<RegistrationMenuOption[]>([]);
+  readonly editPermissionsAvailable = signal(false);
   readonly loading = signal(true);
   readonly loadingMenus = signal(false);
   readonly menuError = signal<string | null>(null);
@@ -94,6 +96,7 @@ export class TeamComponent implements OnInit {
     this.menuError.set(null);
     this.data.getRegistrationMenuOptions().pipe(finalize(() => this.loadingMenus.set(false))).subscribe({
       next: (options) => {
+        this.allMenuOptions.set(options);
         const excludedTitles = new Set([
           'dashboard', 'settings', 'order history',
           'photo order', 'photo orders', 'photos order', 'photos orders',
@@ -135,6 +138,7 @@ export class TeamComponent implements OnInit {
     this.form.reset({ fullName: '', loginId: '', email: '', password: '', role, active: true });
     this.selectedMenuIds.set([]);
     this.selectedTabIds.set([]);
+    this.editPermissionsAvailable.set(false);
     this.showPassword.set(false);
     this.permissionError.set(false);
     this.setPasswordRequired(true);
@@ -158,6 +162,7 @@ export class TeamComponent implements OnInit {
 
   openEdit(staff: Staff): void {
     this.editing.set(staff);
+    this.editPermissionsAvailable.set(false);
     this.form.reset({
       fullName: staff.name,
       loginId: staff.loginId || '',
@@ -222,6 +227,7 @@ export class TeamComponent implements OnInit {
   }
 
   submit(): void {
+    if (this.saving()) return;
     this.form.markAllAsTouched();
     this.permissionError.set(false);
     if (this.form.invalid) {
@@ -232,11 +238,6 @@ export class TeamComponent implements OnInit {
     const value = this.form.getRawValue();
     const password = value.password;
     const current = this.editing();
-
-    if (current && (!current.menuIds || !current.orderTabIds)) {
-      this.toast.error('Staff permissions are missing from the API response. Reload after the staff API is updated.');
-      return;
-    }
 
     if (!current && this.selectedMenuIds().length === 0) {
       this.permissionError.set(true);
@@ -252,8 +253,8 @@ export class TeamComponent implements OnInit {
         loginId: value.loginId.trim(),
         email: value.email.trim(),
         active: value.active,
-        menuIds: this.selectedMenuIds(),
-        orderTabIds: this.selectedTabIds(),
+        menuIds: this.editPermissionsAvailable() ? this.selectedMenuIds() : undefined,
+        orderTabIds: this.editPermissionsAvailable() ? this.selectedTabIds() : undefined,
       };
       this.data.updateStaffAccount(updated, password).pipe(finalize(() => this.saving.set(false))).subscribe({
         next: (saved) => {
@@ -304,22 +305,17 @@ export class TeamComponent implements OnInit {
     if (staff.menuIds && staff.orderTabIds) {
       this.selectedMenuIds.set([...staff.menuIds]);
       this.selectedTabIds.set([...staff.orderTabIds]);
+      this.editPermissionsAvailable.set(true);
       return;
     }
-    if (staff.role === 'Super Admin') {
-      this.selectedMenuIds.set(this.menuOptions().map((menu) => menu.id));
-      this.selectedTabIds.set(this.orderTabs().map((tab) => tab.id));
-      return;
-    }
-    const allowed = new Set(staff.permissions.map((permission) => this.menuKey(permission)));
-    const selected = this.menuOptions()
-      .filter((menu) => allowed.has(this.menuKey(menu.title)))
-      .map((menu) => menu.id);
-    this.selectedMenuIds.set(selected);
-    const orderMenu = this.menuOptions().find((menu) => menu.title.trim().toLowerCase() === 'orders');
-    this.selectedTabIds.set(staff.role === 'Admin' && orderMenu && selected.includes(orderMenu.id)
-      ? orderMenu.tabs.map((tab) => tab.id)
-      : []);
+    if (!staff.permissionNamesKnown || !staff.orderTabNames) return;
+    const options = this.allMenuOptions();
+    const menus = staff.permissions.map((name) => options.filter((menu) => this.menuKey(menu.title) === this.menuKey(name)));
+    const tabs = staff.orderTabNames.map((name) => options.flatMap((menu) => menu.tabs).filter((tab) => this.menuKey(tab.title) === this.menuKey(name)));
+    if (menus.some((matches) => matches.length !== 1) || tabs.some((matches) => matches.length !== 1)) return;
+    this.selectedMenuIds.set(menus.map((matches) => matches[0].id));
+    this.selectedTabIds.set(tabs.map((matches) => matches[0].id));
+    this.editPermissionsAvailable.set(true);
   }
 
   private menuKey(value: string): string {

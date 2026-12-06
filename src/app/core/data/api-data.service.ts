@@ -462,6 +462,8 @@ export class ApiDataService extends DataService {
         email: this.text(row['email']),
         role: this.mapRole(this.text(row['role'])),
         permissions: this.stringArray(row['allowedFeatures']),
+        permissionNamesKnown: Array.isArray(row['allowedFeatures']),
+        ...(Array.isArray(row['orderTabs']) ? { orderTabNames: this.stringArray(row['orderTabs']) } : {}),
         ...(Array.isArray(row['menuIds']) ? { menuIds: row['menuIds'].map((id: unknown) => this.number(id)).filter((id: number) => id > 0) } : {}),
         ...(Array.isArray(row['orderTabIds']) ? { orderTabIds: row['orderTabIds'].map((id: unknown) => this.number(id)).filter((id: number) => id > 0) } : {}),
         active: this.text(row['status']).toUpperCase() === 'ACTIVE',
@@ -490,8 +492,9 @@ export class ApiDataService extends DataService {
         loginId: this.text(result['loginId']) || staff.loginId,
         email: this.text(result['email']) || staff.email,
         role: this.mapRole(this.text(result['role']) || staff.role),
-        permissions: this.stringArray(result['allowedFeatures']).length
-          ? this.stringArray(result['allowedFeatures']) : staff.permissions,
+        permissions: Array.isArray(result['allowedFeatures']) ? this.stringArray(result['allowedFeatures']) : staff.permissions,
+        permissionNamesKnown: Array.isArray(result['allowedFeatures']) || staff.permissionNamesKnown,
+        orderTabNames: Array.isArray(result['orderTabs']) ? this.stringArray(result['orderTabs']) : staff.orderTabNames,
         menuIds: Array.isArray(result['menuIds']) ? result['menuIds'].map((id: unknown) => this.number(id)).filter((id: number) => id > 0) : staff.menuIds,
         orderTabIds: Array.isArray(result['orderTabIds']) ? result['orderTabIds'].map((id: unknown) => this.number(id)).filter((id: number) => id > 0) : staff.orderTabIds,
         active: this.text(result['status'])

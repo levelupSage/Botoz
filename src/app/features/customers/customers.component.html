@@ -53,9 +53,8 @@
           <tr>
             <th>CUSTOMER ID / LOGIN ID</th>
             <th>BUSINESS</th>
-            <th>WHATSAPP / PHONE / EMAIL</th>
+            <th>WHATSAPP / EMAIL</th>
             <th>STATION / PRICE CATEGORY</th>
-            <th>PRICE RULE</th>
             <th>STATUS</th>
             <th>ACTIONS</th>
           </tr>
@@ -66,7 +65,6 @@
               <td>
                 <strong>{{ c.customerId || ('CUS-' + ('' + c.id).padStart(4, '0')) }}</strong>
                 <div class="muted">Login ID: {{ c.loginId ?? c.code }}</div>
-                <div class="muted">Code: {{ c.code }}</div>
               </td>
               <td>
                 <strong>{{ c.name }}</strong>
@@ -74,14 +72,12 @@
               </td>
               <td>
                 <strong>WhatsApp: {{ c.whatsapp || c.phone }}</strong>
-                <div class="muted">Phone: {{ c.phone || 'Not provided' }}</div>
                 <div class="muted">{{ c.email }}</div>
               </td>
               <td>
                 <strong>{{ c.station || c.address || 'No station' }}</strong>
                 <div class="muted">Price category {{ c.category }}</div>
               </td>
-              <td>{{ priceRule(c) }}</td>
               <td class="text-center">
                 <span class="pill" [class.gray]="!c.active">
                   {{ c.active ? 'Active' : 'Deactivated' }}
@@ -117,7 +113,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="7" class="empty">No customers found.</td>
+              <td colspan="6" class="empty">No customers found.</td>
             </tr>
           }
         </tbody>

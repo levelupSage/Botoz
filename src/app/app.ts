@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { LoadingService } from './core/services/loading.service';
+import { LandingVisitService } from './core/services/landing-visit.service';
 
 @Component({
   selector: 'app-root',
@@ -8,4 +10,7 @@ import { RouterOutlet } from '@angular/router';
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
-export class App {}
+export class App {
+  readonly loading = inject(LoadingService);
+  constructor() { inject(LandingVisitService); }
+}
