@@ -76,6 +76,8 @@ export abstract class DataService {
   // ---- Staff ----------------------------------------------------------
   abstract getStaff(): Observable<Staff[]>;
   abstract updateStaffAccount(staff: Staff, password: string): Observable<Staff>;
+  abstract setStaffActive(id: number, active: boolean): Observable<void>;
+  abstract deleteStaff(id: number): Observable<void>;
 
   // ---- Orders ---------------------------------------------------------
   abstract getOrders(): Observable<Order[]>;

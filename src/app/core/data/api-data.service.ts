@@ -471,6 +471,14 @@ export class ApiDataService extends DataService {
     );
   }
 
+  setStaffActive(id: number, active: boolean): Observable<void> {
+    return this.request<unknown>(this.http.patch(`${this.baseUrl}/api/admin/staff/${id}/status`, { active })).pipe(map(() => undefined));
+  }
+
+  deleteStaff(id: number): Observable<void> {
+    return this.request<unknown>(this.http.delete(`${this.baseUrl}/api/admin/staff/${id}`)).pipe(map(() => undefined));
+  }
+
   updateStaffAccount(staff: Staff, password: string): Observable<Staff> {
     return this.request<Json>(this.http.put(
       `${this.baseUrl}/api/admin/staff/${staff.id}`,

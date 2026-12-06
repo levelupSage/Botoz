@@ -269,6 +269,13 @@ td:first-child small {
   box-shadow: 0 0 0 3px rgb(200 164 93 / 16%);
 }
 
+.login-id-control { position: relative; }
+.login-id-control.locked input:disabled { padding-right: 40px; border-color: #4a4640; color: #c6c0b6; background: #242323; cursor: not-allowed; opacity: 1; }
+.lock-icon { position: absolute; top: 50%; right: 13px; width: 17px; height: 17px; color: #c8a45d; transform: translateY(-50%); pointer-events: none; }
+.field .locked-help { color: #d0ad66; }
+:host-context(:root[data-theme='light']) .login-id-control.locked input:disabled { border-color: #ddd4c8; color: #786f65; background: #eee9e1; }
+:host-context(:root[data-theme='light']) .field .locked-help { color: #826027; }
+
 .field select:disabled {
   opacity: 1;
   color: var(--text);
@@ -667,3 +674,12 @@ td:first-child small {
     width: 100%;
   }
 }
+.staff-status { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; min-width: 110px; padding: 6px 10px; border: 1px solid light-dark(#9acfb5, #39765c); border-radius: 9px; color: light-dark(#24704f, #a8e1c3); background: light-dark(#e5f4ed, #1e3b30); font-size: 11px; font-weight: 750; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+.staff-status.absent { color: light-dark(#a23838, #f2a1a1); border-color: light-dark(#e1a2a2, #8b494e); background: light-dark(#fbe9e9, #482326); }
+.status-switch { position: relative; flex: 0 0 27px; width: 27px; height: 16px; border-radius: 999px; background: #388b67; }
+.status-switch span { position: absolute; top: 3px; left: 14px; width: 10px; height: 10px; border-radius: 50%; background: #fff; transition: transform .15s ease; }
+.staff-status.absent .status-switch { background: #a45559; }
+.staff-status.absent .status-switch span { transform: translateX(-11px); }
+.staff-status:enabled:hover { border-color: currentColor; filter: brightness(1.12); }
+.staff-status:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.staff-status:disabled { cursor: not-allowed; opacity: .65; }
