@@ -53,6 +53,7 @@ export class OrderModalComponent {
   readonly adminRatePerPair = signal(0);
 
   readonly selectedPackingId = signal<number | null>(null);
+  readonly packingError = signal('');
   readonly cartonCount = signal<number>(1);
 
   readonly packings = computed<Packing[]>(() =>
@@ -81,6 +82,7 @@ export class OrderModalComponent {
   readonly canSetAdminRate = computed(() =>
     ['Admin', 'Super Admin'].includes(this.appState.role()),
   );
+  readonly isCustomer = computed(() => this.appState.role() === 'Customer');
 
   private readonly customer = computed<Customer | null>(() => {
     const id = this.appState.activeCustomerId();
@@ -92,10 +94,7 @@ export class OrderModalComponent {
   readonly selectedPacking = computed<Packing | null>(() => {
     const id = this.selectedPackingId();
     const packs = this.packings();
-    if (id == null) {
-      return packs[0] ?? null;
-    }
-    return packs.find((k) => k.id === id) ?? packs[0] ?? null;
+    return packs.find((k) => k.id === id) ?? null;
   });
 
   readonly cartonPreview = computed(() => {
@@ -158,8 +157,9 @@ export class OrderModalComponent {
     this.sizeQty.update((map) => ({ ...map, [size]: Number.isFinite(qty) ? qty : 0 }));
   }
 
-  onPackingChange(value: string): void {
-    this.selectedPackingId.set(Number(value));
+  togglePacking(id: number): void {
+    this.selectedPackingId.update((selected) => selected === id ? null : id);
+    this.packingError.set('');
   }
 
   onCartonChange(value: string): void {
@@ -210,8 +210,12 @@ export class OrderModalComponent {
     // Carton mode
     const pack = this.selectedPacking();
     const n = this.cartonCount();
-    if (!pack || !Number.isInteger(n) || n < 1) {
-      this.toast.show('Choose a packing template and a valid carton count');
+    if (!pack) {
+      this.packingError.set('Please select one packing template.');
+      return;
+    }
+    if (!Number.isInteger(n) || n < 1) {
+      this.toast.show('Enter a valid carton count');
       return;
     }
     const rows = pack.rows.map((r) => ({ size: r.size, qty: r.pairs * n }));

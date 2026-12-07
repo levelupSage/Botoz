@@ -34,62 +34,86 @@
   </header>
 
   @if (loading()) {
-    <div class="empty">Loading staff accounts…</div>
+  <div class="empty">Loading staff accounts…</div>
   } @else if (error()) {
-    <div class="notice error" role="alert">
-      <span>{{ error() }}</span>
-      <button class="btn small" (click)="loadStaff()">Retry</button>
-    </div>
+  <div class="notice error" role="alert">
+    <span>{{ error() }}</span>
+    <button class="btn small" (click)="loadStaff()">Retry</button>
+  </div>
   } @else {
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Name / email</th>
-            <th>Login ID</th>
-            <th>Role</th>
-            <th>Allowed features</th>
-            <th>Status</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (account of staff(); track account.id) {
-            <tr>
-              <td>
-                <strong>{{ account.name }}</strong>
-                <small>{{ account.email }}</small>
-              </td>
-              <td><strong>{{ account.loginId || '—' }}</strong></td>
-              <td>{{ account.role }}</td>
-              <td>
-                @if (account.role === 'Super Admin') {
-                  <span class="feature-chip full">Full access</span>
-                } @else if (account.permissions.length) {
-                  <div class="feature-list">
-                    @for (feature of account.permissions; track feature) {
-                      <span class="feature-chip">{{ feature }}</span>
-                    }
-                  </div>
-                } @else {
-                  <span class="muted">No features assigned</span>
-                }
-              </td>
-              <td>
-                <button type="button" class="staff-status" [class.absent]="!account.active" [disabled]="!canManageAccount(account) || staffActionId() !== null" [attr.aria-pressed]="account.active" [attr.aria-label]="(account.active ? 'Deactivate ' : 'Activate ') + account.name + ' account'" [title]="account.active ? 'Active account · click to deactivate' : 'Inactive account · click to activate'" (click)="toggleStaffStatus(account)">
-                  <span class="status-switch" aria-hidden="true"><span></span></span><span>{{ staffActionId() === account.id ? 'Saving…' : account.active ? 'Present' : 'Absent' }}</span>
-                </button>
-              </td>
-              <td><button class="btn small" (click)="openEdit(account)" [disabled]="staffActionId() !== null">Edit credentials</button>
-                @if (canDeleteAccount(account)) { <button class="btn small danger" [disabled]="staffActionId() !== null" (click)="deleteStaffAccount(account)">Delete</button> }
-              </td>
-            </tr>
-          } @empty {
-            <tr><td colspan="6" class="empty">No staff accounts found.</td></tr>
-          }
-        </tbody>
-      </table>
-    </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Name / email</th>
+          <th>Login ID</th>
+          <th>Role</th>
+          <th>Allowed features</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (account of staff(); track account.id) {
+        <tr>
+          <td>
+            <strong>{{ account.name }}</strong>
+            <small>{{ account.email }}</small>
+          </td>
+          <td><strong>{{ account.loginId || '—' }}</strong></td>
+          <td>{{ account.role }}</td>
+          <td>
+            @if (account.role === 'Super Admin') {
+            <span class="feature-chip full">Full access</span>
+            } @else if (account.permissions.length) {
+            <div class="feature-list">
+              @for (feature of account.permissions; track feature) {
+              <span class="feature-chip">{{ feature }}</span>
+              }
+            </div>
+            } @else {
+            <span class="muted">No features assigned</span>
+            }
+          </td>
+          <td>
+            <button type="button" class="staff-status" [class.absent]="!account.active"
+              [disabled]="!canManageAccount(account) || staffActionId() !== null" [attr.aria-pressed]="account.active"
+              [attr.aria-label]="(account.active ? 'Deactivate ' : 'Activate ') + account.name + ' account'"
+              [title]="account.active ? 'Active account · click to deactivate' : 'Inactive account · click to activate'"
+              (click)="toggleStaffStatus(account)">
+              <span class="status-switch" aria-hidden="true"><span></span></span><span>{{ staffActionId() === account.id
+                ? 'Saving…' : account.active ? 'Present' : 'Absent' }}</span>
+            </button>
+          </td>
+          <td>
+            <div class="account-actions">
+              <button class="btn small action-btn edit-action" (click)="openEdit(account)" [disabled]="staffActionId() !== null">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
+                <span>Edit</span>
+              </button>
+              @if (canDeleteAccount(account)) {
+              <button class="btn small danger action-btn delete-action" [disabled]="staffActionId() !== null"
+                (click)="deleteStaffAccount(account)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5" />
+                </svg>
+                <span>Delete</span>
+              </button>
+              }
+            </div>
+          </td>
+        </tr>
+        } @empty {
+        <tr>
+          <td colspan="6" class="empty">No staff accounts found.</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
   }
 </section>
 
@@ -102,171 +126,170 @@
 </aside>
 
 @if (modalOpen()) {
-  <div class="modal-backdrop">
-    <section
-      class="team-modal"
-      role="dialog"
-      aria-modal="true"
-      [attr.aria-labelledby]="editing() ? 'edit-staff-title' : 'add-staff-title'"
-      (click)="$event.stopPropagation()"
-    >
-      <header class="modal-head">
-        <div>
-          <h2 [id]="editing() ? 'edit-staff-title' : 'add-staff-title'">{{ editing() ? 'Edit staff' : 'Add staff' }}</h2>
-          <p>
-            {{ editing() ? 'Update login details and account status.' : 'Create a staff login, choose a role, and set its access.' }}
-          </p>
+<div class="modal-backdrop">
+  <section class="team-modal" role="dialog" aria-modal="true"
+    [attr.aria-labelledby]="editing() ? 'edit-staff-title' : 'add-staff-title'" (click)="$event.stopPropagation()">
+    <header class="modal-head">
+      <div>
+        <h2 [id]="editing() ? 'edit-staff-title' : 'add-staff-title'">{{ editing() ? 'Edit staff' : 'Add staff' }}</h2>
+        <p>
+          {{ editing() ? 'Update login details and account status.' : 'Create a staff login, choose a role, and set its
+          access.' }}
+        </p>
+      </div>
+      <button type="button" class="close-btn" aria-label="Close" (click)="closeModal()">×</button>
+    </header>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="form-grid">
+        <label class="field">
+          <span>Full name <b aria-hidden="true">*</b></span>
+          <input formControlName="fullName" placeholder="e.g. Aarav Sharma" maxlength="120"
+            [attr.aria-invalid]="form.controls.fullName.touched && form.controls.fullName.invalid" />
+          <small class="help">Use the staff member's full name.</small>
+          @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+          <small class="err">Enter a name between 3 and 120 characters.</small>
+          }
+        </label>
+        <label class="field">
+          <span>Email <b aria-hidden="true">*</b></span>
+          <input type="email" formControlName="email" placeholder="name@company.com" maxlength="180"
+            autocapitalize="none" [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid" />
+          <small class="help">Used for account communication and recovery.</small>
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+          <small class="err">Enter a valid email address.</small>
+          }
+        </label>
+        <label class="field">
+          <span>Login ID <b aria-hidden="true">*</b></span>
+          <div class="login-id-control" [class.locked]="!!editing()">
+            <input formControlName="loginId" placeholder="Choose a login ID" maxlength="100" autocapitalize="none"
+              aria-describedby="login-id-help"
+              [attr.aria-invalid]="form.controls.loginId.touched && form.controls.loginId.invalid" />
+            @if (editing()) { <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="1.8" aria-hidden="true">
+              <rect x="5" y="10" width="14" height="10" rx="2" />
+              <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2" />
+            </svg> }
+          </div>
+          <small id="login-id-help" class="help" [class.locked-help]="!!editing()">{{ editing() ? 'Locked · Login ID
+            cannot be changed.' : '3–100 letters, numbers, dots, underscores, or hyphens.' }}</small>
+          @if (form.controls.loginId.touched && form.controls.loginId.invalid) {
+          <small class="err">Enter a valid unique login ID.</small>
+          }
+        </label>
+        <label class="field">
+          <span>Password @if (!editing()) { <b aria-hidden="true">*</b> }</span>
+          <div class="password-control">
+            <input [type]="showPassword() ? 'text' : 'password'" formControlName="password" autocomplete="new-password"
+              [placeholder]="editing() ? 'No change' : '8+ characters, mixed case, number and symbol'" maxlength="72"
+              [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid" />
+            <button type="button" class="btn small password-toggle" (click)="togglePassword()"
+              [attr.aria-pressed]="showPassword()"
+              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'">
+              {{ showPassword() ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+          <small class="help">{{ editing() ? 'Leave blank to keep the current password.' : '8–72 characters: uppercase,
+            lowercase, number, and symbol.' }}</small>
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+          <small class="err">{{ editing() ? 'Use a valid strong password or leave it blank.' : 'A strong password is
+            required.' }}</small>
+          }
+        </label>
+        <label class="field">
+          <span>Role <b aria-hidden="true">*</b></span>
+          <select formControlName="role">
+            @for (role of roleOptions(); track role.value) {
+            <option [value]="role.value" [disabled]="role.value === 'SUPER_ADMIN'">{{ role.value === 'SUPER_ADMIN' ? '🔒
+              Super Admin (unavailable)' : role.label }}</option>
+            }
+          </select>
+          @if (roleOptions()[0]?.value === 'SUPER_ADMIN') { <small class="help locked-help">Super Admin is reserved and
+            cannot be selected.</small> }
+        </label>
+        <label class="field">
+          <span>Status <b aria-hidden="true">*</b></span>
+          <select [value]="form.controls.active.value ? 'ACTIVE' : 'INACTIVE'"
+            (change)="setStatus($any($event.target).value)">
+            <option value="ACTIVE">Active</option>
+            <option value="INACTIVE">Inactive</option>
+          </select>
+        </label>
+      </div>
+
+      <section class="permissions">
+        <div class="permissions-head">
+          <div>
+            <h3>Allowed features and tabs</h3>
+            <p>Select the workspace sections this account can access.</p>
+          </div>
+          @if (!editing()) { <span>{{ selectedMenuIds().length }} selected</span> }
         </div>
-        <button type="button" class="close-btn" aria-label="Close" (click)="closeModal()">×</button>
-      </header>
 
-      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        <div class="form-grid">
-          <label class="field">
-            <span>Full name <b aria-hidden="true">*</b></span>
-            <input formControlName="fullName" placeholder="e.g. Aarav Sharma" maxlength="120"
-              [attr.aria-invalid]="form.controls.fullName.touched && form.controls.fullName.invalid" />
-            <small class="help">Use the staff member's full name.</small>
-            @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
-              <small class="err">Enter a name between 3 and 120 characters.</small>
-            }
-          </label>
-          <label class="field">
-            <span>Email <b aria-hidden="true">*</b></span>
-            <input type="email" formControlName="email" placeholder="name@company.com" maxlength="180" autocapitalize="none"
-              [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid" />
-            <small class="help">Used for account communication and recovery.</small>
-            @if (form.controls.email.touched && form.controls.email.invalid) {
-              <small class="err">Enter a valid email address.</small>
-            }
-          </label>
-          <label class="field">
-            <span>Login ID <b aria-hidden="true">*</b></span>
-            <div class="login-id-control" [class.locked]="!!editing()">
-              <input formControlName="loginId" placeholder="Choose a login ID" maxlength="100" autocapitalize="none" aria-describedby="login-id-help"
-                [attr.aria-invalid]="form.controls.loginId.touched && form.controls.loginId.invalid" />
-              @if (editing()) { <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2"/></svg> }
-            </div>
-            <small id="login-id-help" class="help" [class.locked-help]="!!editing()">{{ editing() ? 'Locked · Login ID cannot be changed.' : '3–100 letters, numbers, dots, underscores, or hyphens.' }}</small>
-            @if (form.controls.loginId.touched && form.controls.loginId.invalid) {
-              <small class="err">Enter a valid unique login ID.</small>
-            }
-          </label>
-          <label class="field">
-            <span>Password @if (!editing()) { <b aria-hidden="true">*</b> }</span>
-            <div class="password-control">
-              <input
-                [type]="showPassword() ? 'text' : 'password'"
-                formControlName="password"
-                autocomplete="new-password"
-                [placeholder]="editing() ? 'No change' : '8+ characters, mixed case, number and symbol'"
-                maxlength="72"
-                [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
-              />
-              <button type="button" class="btn small password-toggle" (click)="togglePassword()"
-                [attr.aria-pressed]="showPassword()" [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'">
-                {{ showPassword() ? 'Hide' : 'Show' }}
-              </button>
-            </div>
-            <small class="help">{{ editing() ? 'Leave blank to keep the current password.' : '8–72 characters: uppercase, lowercase, number, and symbol.' }}</small>
-            @if (form.controls.password.touched && form.controls.password.invalid) {
-              <small class="err">{{ editing() ? 'Use a valid strong password or leave it blank.' : 'A strong password is required.' }}</small>
-            }
-          </label>
-          <label class="field">
-            <span>Role <b aria-hidden="true">*</b></span>
-            <select formControlName="role">
-              @for (role of roleOptions(); track role.value) {
-                <option [value]="role.value" [disabled]="role.value === 'SUPER_ADMIN'">{{ role.value === 'SUPER_ADMIN' ? '🔒 Super Admin (unavailable)' : role.label }}</option>
-              }
-            </select>
-            @if (roleOptions()[0]?.value === 'SUPER_ADMIN') { <small class="help locked-help">Super Admin is reserved and cannot be selected.</small> }
-          </label>
-          <label class="field">
-            <span>Status <b aria-hidden="true">*</b></span>
-            <select [value]="form.controls.active.value ? 'ACTIVE' : 'INACTIVE'" (change)="setStatus($any($event.target).value)">
-              <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Inactive</option>
-            </select>
-          </label>
+        @if (editing() && !editPermissionsAvailable() && !loadingMenus()) {
+        <div class="notice error">Permissions cannot be matched safely. You can still save staff details; existing
+          permissions will be preserved.</div>
+        }
+
+        @if (loadingMenus()) {
+        <div class="empty">Loading permissions…</div>
+        } @else if (!menuOptions().length) {
+        <div class="notice error">
+          <span>{{ menuError() || 'No permissions are available.' }}</span>
+          <button type="button" class="btn small" (click)="retryMenus()">Retry</button>
         </div>
-
-          <section class="permissions">
-            <div class="permissions-head">
-              <div>
-                <h3>Allowed features and tabs</h3>
-                <p>Select the workspace sections this account can access.</p>
-              </div>
-              @if (!editing()) { <span>{{ selectedMenuIds().length }} selected</span> }
-            </div>
-
-            @if (editing() && !editPermissionsAvailable() && !loadingMenus()) {
-              <div class="notice error">Permissions cannot be matched safely. You can still save staff details; existing permissions will be preserved.</div>
-            }
-
-            @if (loadingMenus()) {
-              <div class="empty">Loading permissions…</div>
-            } @else if (!menuOptions().length) {
-              <div class="notice error">
-                <span>{{ menuError() || 'No permissions are available.' }}</span>
-                <button type="button" class="btn small" (click)="retryMenus()">Retry</button>
-              </div>
-            } @else {
-              <div class="menu-list">
-                @for (menu of menuOptions(); track menu.id) {
-                  <label class="menu-choice">
-                    <input
-                      type="checkbox"
-                      [checked]="hasMenu(menu.id)"
-                      [disabled]="!!editing() && !editPermissionsAvailable()"
-                      (change)="toggleMenu(menu.id, $any($event.target).checked)"
-                    />
-                    <span>
-                      <strong>{{ menu.title }}</strong>
-                      @if (showMenuTabs(menu)) {
-                        <small>
-                          @for (tab of menu.tabs; track tab.id) {
-                            {{ tab.title }}@if (!$last) { · }
-                          }
-                        </small>
-                      }
-                    </span>
-                  </label>
+        } @else {
+        <div class="menu-list">
+          @for (menu of menuOptions(); track menu.id) {
+          <label class="menu-choice">
+            <input type="checkbox" [checked]="hasMenu(menu.id)" [disabled]="!!editing() && !editPermissionsAvailable()"
+              (change)="toggleMenu(menu.id, $any($event.target).checked)" />
+            <span>
+              <strong>{{ menu.title }}</strong>
+              @if (showMenuTabs(menu)) {
+              <small>
+                @for (tab of menu.tabs; track tab.id) {
+                {{ tab.title }}@if (!$last) { · }
                 }
-              </div>
-              @if (showAdminOrderTabs()) {
-                <section class="order-tabs-panel">
-                  <div>
-                    <h4>Allowed Orders sub-tabs (Admin only)</h4>
-                    <p>Choose which order queues this Admin can access. If Orders is unchecked, all queues are hidden.</p>
-                  </div>
-                  <div class="order-tab-list">
-                    @for (tab of orderTabs(); track tab.id) {
-                      <label class="order-tab-choice">
-                        <input type="checkbox" [checked]="hasTab(tab.id)" [disabled]="!ordersFeatureSelected() || (!!editing() && !editPermissionsAvailable())" (change)="toggleTab(tab.id, $any($event.target).checked)" />
-                        <span>{{ tab.title }}</span>
-                      </label>
-                    }
-                  </div>
-                </section>
+              </small>
               }
+            </span>
+          </label>
+          }
+        </div>
+        @if (showAdminOrderTabs()) {
+        <section class="order-tabs-panel">
+          <div>
+            <h4>Allowed Orders sub-tabs (Admin only)</h4>
+            <p>Choose which order queues this Admin can access. If Orders is unchecked, all queues are hidden.</p>
+          </div>
+          <div class="order-tab-list">
+            @for (tab of orderTabs(); track tab.id) {
+            <label class="order-tab-choice">
+              <input type="checkbox" [checked]="hasTab(tab.id)"
+                [disabled]="!ordersFeatureSelected() || (!!editing() && !editPermissionsAvailable())"
+                (change)="toggleTab(tab.id, $any($event.target).checked)" />
+              <span>{{ tab.title }}</span>
+            </label>
             }
-            @if (!editing() && permissionError()) {
-              <p class="permissions-error" role="alert">Select at least one allowed feature.</p>
-            }
-          </section>
+          </div>
+        </section>
+        }
+        }
+        @if (!editing() && permissionError()) {
+        <p class="permissions-error" role="alert">Select at least one allowed feature.</p>
+        }
+      </section>
 
-        <footer class="modal-actions">
-          <button type="button" class="btn" (click)="closeModal()">Cancel</button>
-          <button
-            type="submit"
-            class="btn gold"
-            [disabled]="saving() || (!editing() && (loadingMenus() || !menuOptions().length))"
-          >
-            {{ saving() ? 'Saving…' : editing() ? 'Save changes' : 'Save staff' }}
-          </button>
-        </footer>
-      </form>
-    </section>
-  </div>
+      <footer class="modal-actions">
+        <button type="button" class="btn" (click)="closeModal()">Cancel</button>
+        <button type="submit" class="btn gold"
+          [disabled]="saving() || (!editing() && (loadingMenus() || !menuOptions().length))">
+          {{ saving() ? 'Saving…' : editing() ? 'Save changes' : 'Save staff' }}
+        </button>
+      </footer>
+    </form>
+  </section>
+</div>
 }

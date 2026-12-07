@@ -89,8 +89,9 @@ export class BasketService {
     const apiCustomerId = this.appState.role() === 'Customer' ? undefined : customerId;
     return this.data.getBasket(apiCustomerId).pipe(tap({
       next: (items) => {
-        this.baskets.update((all) => ({ ...all, [customerId]: items }));
-        this.dirtyCustomerIds.delete(customerId);
+        if (!this.dirtyCustomerIds.has(customerId)) {
+          this.baskets.update((all) => ({ ...all, [customerId]: items }));
+        }
         this.loading.set(false);
       },
       error: () => this.loading.set(false),

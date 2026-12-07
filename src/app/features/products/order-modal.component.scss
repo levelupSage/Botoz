@@ -53,12 +53,19 @@
 }
 
 .tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   border: 1px solid var(--line);
   background: var(--panel);
   color: var(--muted);
   padding: 8px 11px;
   border-radius: 9px;
 }
+
+.ui-icon { width: 16px; height: 16px; flex: none; }
+.icon-label { display: inline-flex; align-items: center; gap: 7px; }
+.size-group-picker > .icon-label .ui-icon { color: var(--gold); }
 
 .tab.active {
   background: light-dark(#f6efdf, #393020);
@@ -87,18 +94,27 @@
 }
 
 .size-group-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 7px 10px;
+  border-radius: 10px;
+  padding: 9px 13px;
   background: var(--panel);
   color: var(--text);
+  font-weight: 650;
+  cursor: pointer;
 }
 
 .size-group-option.active {
-  background: var(--gold);
+  background: light-dark(#f6efdf, #393020);
   border-color: var(--gold);
-  color: var(--button-text, #181818);
+  color: var(--text);
 }
+.size-group-option:hover { border-color: var(--gold); }
+.size-group-option:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.size-group-option.active .ui-icon { color: var(--gold); }
 
 .group-hint {
   margin-top: 8px;
@@ -117,6 +133,7 @@
   border-radius: 10px;
 }
 .set-wise p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+.apply-quantity { justify-content: center; padding-inline: 14px; white-space: nowrap; }
 .set-error { grid-column: 1 / -1; color: var(--red); font-size: 12px; }
 
 .size-grid {
@@ -147,6 +164,15 @@
 .carton-count {
   margin-top: 12px;
 }
+
+.packing-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 7px; }
+.packing-option { display: inline-flex; align-items: center; gap: 9px; min-width: 100px; min-height: 42px; padding: 9px 13px; border: 1px solid var(--line); border-radius: 10px; color: var(--text); background: var(--panel2); font-weight: 650; cursor: pointer; transition: border-color 150ms ease, background 150ms ease; }
+.packing-option:hover { border-color: var(--gold); }
+.packing-option.selected { border-color: var(--gold); color: var(--text); background: light-dark(#f6efdf, #393020); }
+.packing-option.selected > .ui-icon:first-child { color: var(--gold); }
+.packing-check { margin-left: auto; color: var(--gold); }
+.packing-option:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.packing-error { margin-top: 6px; color: var(--red); font-size: 12px; }
 
 .preview {
   margin-top: 12px;

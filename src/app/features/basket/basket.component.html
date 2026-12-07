@@ -9,9 +9,9 @@
     <div class="modal-backdrop" (click)="confirmationOpen.set(false)"><section class="modal confirmation-modal" role="dialog" aria-modal="true" aria-labelledby="confirmation-title" (click)="$event.stopPropagation()" (keydown.escape)="confirmationOpen.set(false)">
       <div class="modal-head"><h2 id="confirmation-title">Confirm your order</h2><button type="button" class="icon-btn" aria-label="Close" (click)="confirmationOpen.set(false)">×</button></div>
       <div class="confirmation-copy"><strong>Please check your order before confirming</strong><p>Review the products, sizes and quantities in your basket before placing the order.</p></div>
-      @if (submitError()) { <div class="notice error" role="alert">{{ submitError() }}</div> }
+      @if (submitError() || saveError()) { <div class="notice error" role="alert">{{ submitError() || saveError() }}</div> }
       <div class="confirmation-summary"><div><span class="muted">Products</span><strong>{{ items().length }} line(s)</strong></div><div><span class="muted">Pairs</span><strong>{{ totalPairs() }}</strong></div></div>
-      <div class="actions"><button type="button" class="btn" [disabled]="saving()" (click)="confirmationOpen.set(false)">Review basket</button><button type="button" class="btn primary" [disabled]="saving()" (click)="confirmOrder()">{{ saving() ? 'Submitting…' : 'Yes, confirm order' }}</button></div>
+      <div class="actions"><button type="button" class="btn" [disabled]="saving()" (click)="reviewBasket()">Review basket</button><button type="button" class="btn primary" [disabled]="saving()" (click)="confirmOrder()">{{ saving() ? 'Saving…' : 'Yes, confirm order' }}</button></div>
     </section></div>
   }
   @if (submittedOrder()) { <div class="modal-backdrop"><section class="modal confirmation-modal" role="dialog" aria-modal="true" aria-labelledby="success-title"><div class="modal-head"><h2 id="success-title">Order confirmed</h2></div><div class="confirm"><div class="tick">✓</div><strong>Order submitted successfully</strong><div class="muted">Order number</div><div class="order-id">{{ submittedOrder() }}</div><button class="btn primary" (click)="submittedOrder.set('')">Done</button></div></section></div> }

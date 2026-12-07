@@ -56,6 +56,7 @@ export class OrdersComponent implements OnInit {
   readonly detailLoading = signal(false);
   readonly detailError = signal('');
   private detailSession = 0;
+  private packingChanged = false;
   readonly statusDraft = signal<OrderStatus>('Confirmed');
   readonly savingStatus = signal(false);
   readonly workStatusSavingId = signal<number | null>(null);
@@ -125,7 +126,7 @@ export class OrdersComponent implements OnInit {
     });
   });
 
-  readonly assignedStatuses = computed(() => [...new Set(['Booked', 'Pending', 'In Progress', 'Completed', ...this.orders().map((order) => this.bookingLabel(order))])]);
+  readonly assignedStatuses = computed(() => [...new Set(['Booked', 'Pending', 'In Progress', ...filterAssignedOrders(this.orders(), '', '').map((order) => this.bookingLabel(order))])]);
   readonly assignedOrders = computed(() => filterAssignedOrders(this.orders(), this.search(), this.statusFilter()));
 
   readonly queueOrders = computed<Order[]>(() => {
@@ -223,6 +224,13 @@ export class OrdersComponent implements OnInit {
     if (userId !== (order.assignedUserId ?? 0)) this.saveAssignment(order);
   }
 
+  toggleAssignment(order: Order): void {
+    if (order.assignedUserId && this.assignmentSelection(order) === order.assignedUserId) {
+      this.assignmentDrafts.update((drafts) => ({ ...drafts, [order.id]: 0 }));
+    }
+    this.saveAssignment(order);
+  }
+
   saveAssignment(order: Order): void {
     const id = order.apiId;
     const userId = this.assignmentSelection(order);
@@ -316,11 +324,15 @@ export class OrdersComponent implements OnInit {
   finishPacking(order: Order, item: OrderItem, lineIndex: number): void {
     const orderId = order.apiId; const lineId = item.apiId;
     if (!orderId || !lineId || !this.canEditPacking(order, item) || !this.lineChoicesComplete(order, item, lineIndex) || this.savingPackingLineId() !== null) return;
-    const sizes = item.rows.map((row) => ({ size: String(row.size), ready: this.isSizeReady(order, lineIndex, row.size) }));
+    const sizes = item.rows.map((row) => {
+      const ready = this.isSizeReady(order, lineIndex, row.size);
+      return { size: String(row.size), ready, packedQuantityPairs: ready ? row.qty : 0 };
+    });
     this.savingPackingLineId.set(lineId);
     this.data.updateOrderPacking(orderId, lineId, sizes, true).subscribe({
       next: (result) => {
         this.savingPackingLineId.set(null);
+        this.packingChanged = true;
         this.packingResults.update((all) => ({ ...all, [`${orderId}:${lineId}`]: result }));
         this.sizeDispositions.update((all) => {
           const next = { ...all };
@@ -469,6 +481,7 @@ export class OrdersComponent implements OnInit {
 
   open(order: Order): void {
     const session = ++this.detailSession;
+    this.packingChanged = false;
     this.selected.set(order);
     this.detailError.set('');
     this.detailLoading.set(false);
@@ -492,10 +505,15 @@ export class OrdersComponent implements OnInit {
   }
 
   close(): void {
+    if (this.savingPackingLineId() !== null) return;
     this.detailSession++;
     this.detailLoading.set(false);
     this.showBill.set(false);
     this.selected.set(null);
+    if (this.isBackendUser() && this.packingChanged) {
+      this.packingChanged = false;
+      this.loadAssignedOrders();
+    }
   }
 
   saveStatus(): void {
