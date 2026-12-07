@@ -30,13 +30,37 @@
               }
             </tbody>
           </table></div>
-          <div class="notice">No subtotal or order total is displayed. Confirming submits the order immediately.</div>
+          <div class="notice">Closing this review saves the basket as a draft. You can also confirm your order.</div>
         } @else { <div class="empty">Your basket is empty. Add a product before confirming.</div> }
       </section>
       <footer class="modal-actions review-actions">
-        <button class="btn primary" type="button" [disabled]="!items().length || submitting()" (click)="confirm()"><span class="action-icon" aria-hidden="true">✓</span>{{ submitting() ? 'Submitting…' : 'Confirm order' }}</button>
+        <button class="btn primary" type="button" [disabled]="!items().length || submitting()" (click)="confirmationOpen.set(true)"><span class="action-icon" aria-hidden="true">✓</span>Confirm order</button>
         <button class="btn" type="button" [disabled]="submitting()" (click)="continueShopping()"><span class="action-icon" aria-hidden="true">＋</span>Add more</button>
       </footer>
     }
   </section>
 </div>
+
+@if (confirmationOpen()) {
+  <div class="confirm-backdrop" (click)="!submitting() && confirmationOpen.set(false)">
+    <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-order-title" (click)="$event.stopPropagation()" (keydown.escape)="!submitting() && confirmationOpen.set(false)">
+      <header class="confirm-head">
+        <h2 id="confirm-order-title">Confirm your order</h2>
+        <button type="button" class="icon-btn" aria-label="Close confirmation" [disabled]="submitting()" (click)="confirmationOpen.set(false)">×</button>
+      </header>
+      <div class="confirm-copy">
+        <strong>Please check your order before confirming</strong>
+        <p>Kindly review the products, sizes, packing selections and quantities in your basket.</p>
+        <p>If everything looks correct, select <strong>Yes, confirm order</strong>. Otherwise, choose <strong>Review basket</strong> to make any changes.</p>
+      </div>
+      <div class="confirm-summary">
+        <div><span>Products</span><strong>{{ items().length }} line(s)</strong></div>
+        <div><span>Pairs</span><strong>{{ totalPairs() }}</strong></div>
+      </div>
+      <div class="confirm-actions">
+        <button type="button" class="btn" [disabled]="submitting()" (click)="reviewBasket()">Review basket</button>
+        <button type="button" class="btn primary" [disabled]="submitting()" (click)="confirm()">{{ submitting() ? 'Submitting…' : 'Yes, confirm order' }}</button>
+      </div>
+    </section>
+  </div>
+}

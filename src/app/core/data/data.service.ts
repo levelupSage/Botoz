@@ -86,7 +86,7 @@ export abstract class DataService {
   abstract getOrderStatusOptions(): Observable<{ statuses: string[]; workStatuses: string[] }>;
   abstract getOrder(id: number): Observable<Order>;
   abstract assignExistingOrder(id: number, backendUserId: number): Observable<void>;
-  abstract updateOrderPacking(orderId: number, lineId: number, sizes: { size: string; ready: boolean }[], done: boolean): Observable<OrderPackingResult>;
+  abstract updateOrderPacking(orderId: number, lineId: number, sizes: { size: string; ready: boolean; packedQuantityPairs: number }[], done: boolean): Observable<OrderPackingResult>;
   abstract deleteOrder(id: number): Observable<void>;
   abstract createOrder(order: Order): Observable<Order>;
   abstract updateOrderStatus(orderId: string, status: OrderStatus): Observable<Order>;

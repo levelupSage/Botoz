@@ -539,7 +539,7 @@ export class ApiDataService extends DataService {
     return this.request<unknown>(this.http.patch(`${this.baseUrl}/api/admin/orders/${id}/assignment`, backendUserId ? { backendUserId } : {})).pipe(map(() => undefined));
   }
 
-  updateOrderPacking(orderId: number, lineId: number, sizes: { size: string; ready: boolean }[], done: boolean): Observable<OrderPackingResult> {
+  updateOrderPacking(orderId: number, lineId: number, sizes: { size: string; ready: boolean; packedQuantityPairs: number }[], done: boolean): Observable<OrderPackingResult> {
     return this.request<OrderPackingResult>(this.http.patch(`${this.baseUrl}/api/backend/orders/${orderId}/lines/${lineId}/packing`, { sizes, done }));
   }
 

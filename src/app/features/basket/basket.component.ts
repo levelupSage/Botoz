@@ -59,6 +59,16 @@ export class BasketComponent {
     });
   }
 
+  reviewBasket(): void {
+    if (this.saving()) return;
+    this.saveError.set('');
+    this.saving.set(true);
+    this.basket.saveCurrent().subscribe({
+      next: () => { this.saving.set(false); this.confirmationOpen.set(false); },
+      error: () => { this.saving.set(false); this.saveError.set('Could not save the basket. Please try again.'); },
+    });
+  }
+
   confirmOrder(): void {
     const customerId = this.state.activeCustomerId();
     if (!customerId || !this.items().length || this.saving()) return;

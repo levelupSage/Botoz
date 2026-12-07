@@ -15,6 +15,7 @@ describe('assigned order filters', () => {
   it('combines case-insensitive product search with status filtering', () => {
     expect(filterAssignedOrders(orders, ' bt-101 ', 'In Progress')).toEqual([orders[0]]);
     expect(filterAssignedOrders(orders, 'runner', 'Completed')).toEqual([]);
-    expect(filterAssignedOrders(orders, '', '')).toEqual(orders);
+    expect(filterAssignedOrders(orders, '', '')).toEqual([orders[0]]);
+    expect(filterAssignedOrders([{ ...orders[0], rawWorkStatus: 'DONE' }], '', '')).toEqual([]);
   });
 });

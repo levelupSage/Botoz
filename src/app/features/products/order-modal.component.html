@@ -6,13 +6,13 @@
     </div>
 
     <div class="muted summary">
-      {{ product().code }} · MRP {{ money(product().mrp) }} · Customer display price
-      {{ priceText() }}
+      {{ product().code }} · MRP {{ money(product().mrp) }} ·
+      {{ isCustomer() ? 'Customer price unavailable' : 'Customer display price ' + priceText() }}
     </div>
 
     <div class="tabs">
       <button class="tab" [class.active]="mode() === 'size'" (click)="setMode('size')">
-        Size-wise
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> Size-wise
       </button>
       <button
         class="tab"
@@ -20,29 +20,35 @@
         [disabled]="!packings().length"
         (click)="setMode('carton')"
       >
-        Carton-wise
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></svg> Carton-wise
       </button>
     </div>
 
     @if (mode() === 'size') {
       @if (sizes().length) {
         <section class="size-group-picker" aria-label="Filter sizes">
-          <strong>{{ sizeGroups().length ? 'Choose size group' : 'Size filter' }}</strong>
+          <strong class="icon-label"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/><circle cx="7" cy="7" r="2"/><circle cx="15" cy="12" r="2"/></svg>{{ sizeGroups().length ? 'Choose size group' : 'Size filter' }}</strong>
           <div class="size-group-options">
             <button
               class="size-group-option"
               [class.active]="selectedSizeGroupId() === 'all'"
+              [attr.aria-pressed]="selectedSizeGroupId() === 'all'"
               (click)="setSizeGroup('all')"
             >
-              All sizes
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+              <span>All sizes</span>
+              @if (selectedSizeGroupId() === 'all') { <svg class="ui-icon size-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg> }
             </button>
             @for (group of sizeGroups(); track group.id) {
               <button
                 class="size-group-option"
                 [class.active]="selectedSizeGroupId() === group.id"
+                [attr.aria-pressed]="selectedSizeGroupId() === group.id"
                 (click)="setSizeGroup(group.id)"
               >
-                {{ group.name }}
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                <span>{{ group.name }}</span>
+                @if (selectedSizeGroupId() === group.id) { <svg class="ui-icon size-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg> }
               </button>
             }
           </div>
@@ -55,7 +61,7 @@
         <section class="set-wise" aria-labelledby="set-wise-title">
           <div><strong id="set-wise-title">Set-wise · {{ selectedSizeGroupId() === 'all' ? 'All sizes' : 'Selected group' }}</strong><p>Enter one quantity for each visible size. You can still edit individual sizes below.</p></div>
           <div class="field"><label for="set-quantity">Pairs per size</label><input id="set-quantity" type="number" min="0" step="1" inputmode="numeric" [value]="setQuantity()" [attr.aria-invalid]="!!setQuantityError()" [attr.aria-describedby]="setQuantityError() ? 'set-quantity-error' : null" (input)="setQuantity.set($any($event.target).value); setQuantityError.set('')" /></div>
-          <button type="button" class="btn primary" (click)="applySetQuantity()">Apply to {{ selectedSizeGroupId() === 'all' ? 'all sizes' : 'selected sizes' }}</button>
+          <button type="button" class="btn primary icon-label apply-quantity" [attr.aria-label]="selectedSizeGroupId() === 'all' ? 'Apply quantity to all sizes' : 'Apply quantity to selected sizes'" (click)="applySetQuantity()"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Apply</button>
           @if (setQuantityError()) { <div id="set-quantity-error" class="set-error" role="alert">{{ setQuantityError() }}</div> }
         </section>
         <div class="size-grid">
@@ -80,13 +86,18 @@
       @if (!packings().length) {
         <div class="empty">No active carton packing templates for this product.</div>
       } @else {
-        <div class="field">
-          <label for="pack">Packing template</label>
-          <select id="pack" (change)="onPackingChange($any($event.target).value)">
+        <div class="field packing-field" role="group" aria-labelledby="packing-label" [attr.aria-describedby]="packingError() ? 'packing-error' : null">
+          <span id="packing-label">Packing template <span aria-hidden="true">*</span></span>
+          <div class="packing-options">
             @for (k of packings(); track k.id) {
-              <option [value]="k.id">{{ k.name }}</option>
+              <button type="button" class="packing-option" [class.selected]="selectedPackingId() === k.id" [attr.aria-pressed]="selectedPackingId() === k.id" (click)="togglePacking(k.id)">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></svg>
+                <span>{{ k.name }}</span>
+                @if (selectedPackingId() === k.id) { <svg class="ui-icon packing-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg> }
+              </button>
             }
-          </select>
+          </div>
+          @if (packingError()) { <small id="packing-error" class="packing-error" role="alert">{{ packingError() }}</small> }
         </div>
         <div class="field carton-count">
           <label for="cartons">Number of cartons</label>
@@ -99,7 +110,7 @@
             (input)="onCartonChange($any($event.target).value)"
           />
         </div>
-        <div class="notice preview">{{ cartonPreview() }}</div>
+        @if (selectedPacking()) { <div class="notice preview">{{ cartonPreview() }}</div> }
       }
     }
 
@@ -135,7 +146,7 @@
 
     <div class="modal-actions">
       <button class="btn" (click)="cancel()">Cancel</button>
-      <button class="btn primary" [disabled]="!canAdd()" (click)="add()">{{ addLabel() }}</button>
+      <button class="btn primary icon-label" [disabled]="!canAdd()" (click)="add()"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h16l-1.4 9H5.4L4 10ZM8 10l4-6 4 6M9 14v2M15 14v2"/></svg>{{ addLabel() }}</button>
     </div>
   </div>
 </div>

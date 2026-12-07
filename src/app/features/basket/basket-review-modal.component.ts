@@ -6,6 +6,8 @@ import { BasketService } from '../../core/services/basket.service';
 import { CatalogService } from '../../core/services/catalog.service';
 import { OrderService } from '../../core/services/order.service';
 import { ToastService } from '../../core/services/toast.service';
+import { DataService } from '../../core/data/data.service';
+import { AuthService } from '../../core/services/auth.service';
 
 /** Prototype-style review and submission dialog for the active order draft. */
 @Component({
@@ -22,12 +24,16 @@ export class BasketReviewModalComponent {
   private readonly orders = inject(OrderService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly data = inject(DataService);
+  private readonly auth = inject(AuthService);
 
   readonly closed = output<void>();
   readonly addMore = output<void>();
   readonly items = this.basket.currentItems;
+  readonly totalPairs = computed(() => this.items().reduce((total, item) => total + item.total, 0));
   readonly submitting = signal(false);
   readonly confirmedId = signal<string | null>(null);
+  readonly confirmationOpen = signal(false);
   readonly basketLoadFailed = signal(false);
   readonly isCustomer = computed(() => this.appState.role() === 'Customer');
   readonly customer = computed<Customer | null>(() => {
@@ -57,25 +63,49 @@ export class BasketReviewModalComponent {
 
   close(): void {
     if (this.submitting()) return;
+    if (this.confirmedId()) { this.closed.emit(); return; }
     this.persistThen(() => this.closed.emit());
   }
 
   continueShopping(): void {
     if (this.submitting()) return;
-    this.persistThen(() => this.addMore.emit());
+    this.addMore.emit();
+  }
+
+  reviewBasket(): void {
+    if (this.submitting()) return;
+    if (this.basketLoadFailed()) {
+      this.toast.error('Could not load the saved basket. Please reopen the review and try again.');
+      return;
+    }
+    this.persistThen(() => this.confirmationOpen.set(false));
   }
 
   confirm(): void {
-    if (this.isCustomer()) {
-      this.toast.error('Customer order submission is not available yet.');
-      return;
-    }
     if (this.isCustomer() && !this.appState.customerCanOrder()) {
       this.toast.error('Ordering is disabled for this account. Contact your account manager.');
       return;
     }
-    const customer = this.customer();
     const items = this.items();
+    if (this.isCustomer()) {
+      const customerId = this.appState.activeCustomerId();
+      if (!customerId || !items.length || this.submitting()) return;
+      this.submitting.set(true);
+      this.data.createOrder({ id: '', customerId, customer: this.auth.user()?.name ?? '', date: '', status: 'Confirmed', createdBy: 'Customer', items }).subscribe({
+        next: (order) => {
+          this.basket.clear(customerId);
+          this.confirmationOpen.set(false);
+          this.confirmedId.set(order.id);
+          this.basket.saveCurrent().subscribe({
+            next: () => { this.submitting.set(false); this.toast.success('Order submitted successfully.'); },
+            error: () => { this.submitting.set(false); this.toast.error('Order submitted, but the saved basket could not be cleared.'); },
+          });
+        },
+        error: (error: unknown) => { this.submitting.set(false); this.toast.error(error instanceof Error ? error.message : 'Could not submit the order. Please try again.'); },
+      });
+      return;
+    }
+    const customer = this.customer();
     if (!customer || !items.length || this.submitting()) {
       if (!items.length) this.toast.show('Add products first');
       return;
@@ -85,6 +115,7 @@ export class BasketReviewModalComponent {
     this.orders.submit(customer, items).subscribe({
       next: (order) => {
         this.submitting.set(false);
+        this.confirmationOpen.set(false);
         this.confirmedId.set(order.id);
         this.toast.success('Order submitted successfully.');
       },

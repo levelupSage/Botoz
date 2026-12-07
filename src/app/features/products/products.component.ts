@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, switchMap } from 'rxjs';
 import { Customer, Product, ProductImage, PriceTier } from '../../core/models';
 import { AppStateService } from '../../core/services/app-state.service';
 import { BrandService } from '../../core/services/brand.service';
@@ -526,11 +526,12 @@ export class ProductsComponent implements OnInit {
       return;
     }
     this.preparingOrderProductId.set(product.id);
-    this.packingGroups.resolveProduct(product).pipe(
+    this.basket.loadCurrent().pipe(
+      switchMap(() => this.packingGroups.resolveProduct(product)),
       finalize(() => this.preparingOrderProductId.set(null)),
     ).subscribe({
       next: (resolvedProduct) => this.orderProduct.set(resolvedProduct),
-      error: () => this.toast.error('Could not load this product’s size group. Please try again.'),
+      error: () => this.toast.error('Could not load the basket or product sizes. Please try again.'),
     });
   }
 
@@ -540,13 +541,6 @@ export class ProductsComponent implements OnInit {
 
   onAdded(): void {
     this.orderProduct.set(null);
-    if (this.isCustomer()) {
-      this.basket.saveCurrent().subscribe({
-        next: () => void this.router.navigate(['/app', 'basket']),
-        error: () => { this.toast.error('Could not save your basket. Your selection is still available in this session.'); void this.router.navigate(['/app', 'basket']); },
-      });
-      return;
-    }
     this.reviewBasketOpen.set(true);
   }
 
@@ -557,7 +551,6 @@ export class ProductsComponent implements OnInit {
       this.toast.error('Ordering is disabled for this account.');
       return;
     }
-    if (this.isCustomer()) { void this.router.navigate(['/app', 'basket']); return; }
     this.reviewBasketOpen.set(true);
   }
 
