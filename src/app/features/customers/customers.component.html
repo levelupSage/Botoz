@@ -3,7 +3,12 @@
     <h1>Customers</h1>
     <div class="subtitle">Manage unique customer IDs, station locations and admin-managed login credentials. Price category A/B/C controls default display pricing; individual overrides take priority.</div>
   </div>
-  <button class="btn primary" type="button" (click)="openNew()">+ Add customer</button>
+  <button class="btn primary action-btn" type="button" (click)="openNew()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+    <span>Add customer</span>
+  </button>
 </div>
 
 <div class="toolbar">
@@ -85,27 +90,48 @@
               </td>
               <td>
                 <div class="row-actions">
-                  <button class="btn small" [disabled]="loadingDetails() || saving()" (click)="openEdit(c)">
-                    {{ loadingDetails() ? 'Loading...' : 'Edit' }}
+                  <button class="btn small action-btn" [disabled]="loadingDetails() || saving()" (click)="openEdit(c)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M12 20h9" />
+                      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                    </svg>
+                    <span>{{ loadingDetails() ? 'Loading...' : 'Edit' }}</span>
                   </button>
-                  <button class="btn small primary" [disabled]="!c.active || updatingStatusId() !== null" (click)="startOrder(c)">
-                    + Take order
+                  <button class="btn small primary action-btn" [disabled]="!c.active || updatingStatusId() !== null" (click)="startOrder(c)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M3 3h2l2.1 10.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L20 7H6" />
+                      <circle cx="9" cy="20" r="1" /><circle cx="17" cy="20" r="1" />
+                    </svg>
+                    <span>Take order</span>
                   </button>
                   <button
-                    class="btn small"
+                    class="btn small action-btn"
                     [attr.title]="supportsProductPriceOverrides ? 'Edit per-product price overrides' : 'Not supported by the connected API'"
                     (click)="openPriceOverrides(c)"
-                  >Price overrides</button>
-                  <button class="btn small" [disabled]="updatingStatusId() !== null" (click)="setCustomerStatus(c, !c.active)">
-                    {{ updatingStatusId() === c.id ? 'Saving...' : c.active ? 'Deactivate' : 'Activate' }}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M4 21v-7M10 21V3M16 21v-11M22 21V6" />
+                    </svg>
+                    <span>Price overrides</span>
+                  </button>
+                  <button class="btn small action-btn" [disabled]="updatingStatusId() !== null" (click)="setCustomerStatus(c, !c.active)">
+                    @if (c.active) {
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18.36 6.64a9 9 0 1 1-12.73 0M12 2v10" /></svg>
+                    } @else {
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v10M18.36 6.64a9 9 0 1 1-12.73 0" /></svg>
+                    }
+                    <span>{{ updatingStatusId() === c.id ? 'Saving...' : c.active ? 'Deactivate' : 'Activate' }}</span>
                   </button>
                   @if (canDeleteCustomers()) {
                     <button
-                      class="btn small danger"
+                      class="btn small danger action-btn"
                       [disabled]="deletingCustomerId() !== null"
                       (click)="deleteCustomer(c)"
                     >
-                      {{ deletingCustomerId() === c.id ? 'Deleting...' : 'Delete' }}
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5" />
+                      </svg>
+                      <span>{{ deletingCustomerId() === c.id ? 'Deleting...' : 'Delete' }}</span>
                     </button>
                   }
                 </div>

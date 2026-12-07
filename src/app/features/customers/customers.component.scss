@@ -134,6 +134,20 @@ tr:last-child td {
   white-space: nowrap;
 }
 
+/* Keep action buttons visually consistent across management screens. */
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.action-btn svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
 .notice.error {
   background: light-dark(#fbeaea, #3a2020);
   border-color: light-dark(#e9b1b1, #5a2e2e);
