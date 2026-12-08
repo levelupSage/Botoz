@@ -110,7 +110,7 @@
 }
 
 @if (selected(); as order) {
-  <div class="modal-backdrop" (click)="close()"><div class="modal order-detail-modal" role="dialog" aria-modal="true" aria-label="Order details" (keydown.escape)="close()" (click)="$event.stopPropagation()">
+  <div class="modal-backdrop" (click)="close()"><div class="modal order-detail-modal" [class.dispatched-order-modal]="isNewOrdersView() && queueTab() === 'dispatched'" role="dialog" aria-modal="true" aria-label="Order details" (keydown.escape)="close()" (click)="$event.stopPropagation()">
     <div class="modal-head"><h2>Order {{ order.id }}</h2><button class="icon-btn" (click)="close()" aria-label="Close">×</button></div>
 
     <div class="prototype-order-summary">
@@ -119,7 +119,6 @@
     </div>
 
     @if (isNewOrdersView() && queueTab() === 'dispatched') {
-      <div class="notice order-context-note">Done / Dispatched lines · New Orders assignment lock does not apply.</div>
       <div class="notice order-context-note">Dispatched / Done lines only · Order {{ order.id }} · Other product lines stay in New Orders.</div>
     }
 
@@ -138,7 +137,35 @@
           @if (canViewAdminRate()) { <td class="rate-cell">{{ item.adminRatePerPair != null ? '₹' + item.adminRatePerPair : '—' }}</td> }
           <td><span class="brand-pill">{{ productBrand(item) }}</span></td>
           <td>{{ typeLabel(item) }}</td>
-          <td><div class="size-readout">@for (row of item.rows; track row.size) { <div class="size-card"><strong>Size {{ row.size }}:</strong>@if (canViewAdminRate() && canEditPacking(order, item) && editingLine(item)) { <small class="muted">Packed</small><input class="size-qty" type="number" min="0" step="1" [value]="packedQuantity(order, item, lineIndex, row.size)" (input)="setPackedQuantity(order, lineIndex, row.size, $any($event.target).value)" [attr.aria-invalid]="packedQuantityInvalid(order, lineIndex, row.size)" [attr.aria-label]="'Packed pairs for size ' + row.size" /><small class="muted">Ordered {{ row.qty }}</small>@if (packedQuantityInvalid(order, lineIndex, row.size)) { <small class="packing-error">Enter a whole number ≥ 0</small> } } @else { <span class="size-qty">{{ canViewAdminRate() ? packedQuantity(order, item, lineIndex, row.size) : row.qty }}</span> }@if (item.mode === 'carton' && row.pairsPerCarton != null) { <small class="muted">{{ row.pairsPerCarton }} / carton</small> }<div class="size-markers"><label class="size-choice ready" title="Mark ready"><input type="radio" [name]="'size-' + order.id + '-' + lineIndex + '-' + row.size" [checked]="isSizeReady(order, lineIndex, row.size)" [disabled]="!canEditPacking(order, item) || (canViewAdminRate() && !editingLine(item)) || savingPackingLineId() !== null || (!!linePackingResult(order, item) && !canViewAdminRate())" (change)="setSizeDisposition(order, lineIndex, row.size, 'ready')" /><span class="size-marker" aria-hidden="true"></span><span class="sr-only">Size {{ row.size }} ready</span></label><label class="size-choice pending" title="Mark pending"><input type="radio" [name]="'size-' + order.id + '-' + lineIndex + '-' + row.size" [checked]="isSizePending(order, lineIndex, row.size)" [disabled]="!canEditPacking(order, item) || (canViewAdminRate() && !editingLine(item)) || savingPackingLineId() !== null || (!!linePackingResult(order, item) && !canViewAdminRate())" (change)="setSizeDisposition(order, lineIndex, row.size, 'pending')" /><span class="size-marker" aria-hidden="true"></span><span class="sr-only">Size {{ row.size }} pending</span></label></div></div> } @empty { <span class="size-empty">{{ distribution(item) || '—' }}</span> }</div></td>
+          <td>
+            <div class="size-readout">
+              @for (row of item.rows; track row.size) {
+                <div class="size-card">
+                  <strong>Size {{ row.size }}:</strong>
+                  @if (canViewAdminRate() && canEditPacking(order, item) && editingLine(item)) {
+                    <small class="muted">Packed</small>
+                    <input class="size-qty" type="number" min="0" step="1" [value]="packedQuantity(order, item, lineIndex, row.size)" (input)="setPackedQuantity(order, lineIndex, row.size, $any($event.target).value)" [attr.aria-invalid]="packedQuantityInvalid(order, lineIndex, row.size)" [attr.aria-label]="'Packed pairs for size ' + row.size" />
+                    <small class="muted">Ordered {{ row.qty }}</small>
+                    @if (packedQuantityInvalid(order, lineIndex, row.size)) { <small class="packing-error">Enter a whole number ≥ 0</small> }
+                  } @else {
+                    <span class="size-qty">{{ canViewAdminRate() ? packedQuantity(order, item, lineIndex, row.size) : row.qty }}</span>
+                  }
+                  @if (item.mode === 'carton' && row.pairsPerCarton != null) { <small class="muted">{{ row.pairsPerCarton }} / carton</small> }
+                  @if (isNewOrdersView() && queueTab() === 'dispatched') {
+                    <div class="size-disposition" [class.ready]="isSizeReady(order, lineIndex, row.size)" [class.pending]="isSizePending(order, lineIndex, row.size)" [class.unmarked]="!isSizeReady(order, lineIndex, row.size) && !isSizePending(order, lineIndex, row.size)">
+                      <span class="disposition-dot" aria-hidden="true"></span>
+                      <span>{{ isSizeReady(order, lineIndex, row.size) ? 'Ready' : isSizePending(order, lineIndex, row.size) ? 'Pending' : 'Not marked' }}</span>
+                    </div>
+                  } @else {
+                    <div class="size-markers">
+                      <label class="size-choice ready" title="Mark ready"><input type="radio" [name]="'size-' + order.id + '-' + lineIndex + '-' + row.size" [checked]="isSizeReady(order, lineIndex, row.size)" [disabled]="!canEditPacking(order, item) || (canViewAdminRate() && !editingLine(item)) || savingPackingLineId() !== null || (!!linePackingResult(order, item) && !canViewAdminRate())" (change)="setSizeDisposition(order, lineIndex, row.size, 'ready')" /><span class="size-marker" aria-hidden="true"></span><span class="sr-only">Size {{ row.size }} ready</span></label>
+                      <label class="size-choice pending" title="Mark pending"><input type="radio" [name]="'size-' + order.id + '-' + lineIndex + '-' + row.size" [checked]="isSizePending(order, lineIndex, row.size)" [disabled]="!canEditPacking(order, item) || (canViewAdminRate() && !editingLine(item)) || savingPackingLineId() !== null || (!!linePackingResult(order, item) && !canViewAdminRate())" (change)="setSizeDisposition(order, lineIndex, row.size, 'pending')" /><span class="size-marker" aria-hidden="true"></span><span class="sr-only">Size {{ row.size }} pending</span></label>
+                    </div>
+                  }
+                </div>
+              } @empty { <span class="size-empty">{{ distribution(item) || '—' }}</span> }
+            </div>
+          </td>
           <td class="ready-pairs">{{ hasPackingChoices(order, item, lineIndex) || item.rows[0]?.packedQuantityPairs != null ? readyPairs(order, item, lineIndex) : '—' }}
           </td>
           <td><span class="pill blue">{{ isNewOrdersView() && queueTab() === 'dispatched' ? 'Dispatched' : editingLine(item) ? 'Editing' : lineWorkStatus(order, item, lineIndex) }}</span></td>

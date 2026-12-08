@@ -476,6 +476,63 @@ tr:last-child td {
   padding: 20px 22px;
 }
 
+.dispatched-order-modal {
+  width: min(1080px, calc(100vw - 32px));
+  padding: 20px 22px;
+}
+
+.dispatched-order-modal .detail-table {
+  max-height: min(50dvh, 460px);
+}
+
+.dispatched-order-modal .detail-order-table {
+  min-width: 1220px;
+}
+
+.dispatched-order-modal .detail-order-table th,
+.dispatched-order-modal .detail-order-table td {
+  padding: 12px 10px;
+}
+
+.dispatched-order-modal .line-photo {
+  flex-basis: 60px;
+  width: 60px;
+  height: 60px;
+}
+
+.dispatched-order-modal .size-card {
+  min-width: 76px;
+  gap: 6px;
+  padding: 8px;
+}
+
+.size-disposition {
+  display: flex;
+  min-height: 18px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.disposition-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+  background: #737b86;
+}
+
+.size-disposition.ready .disposition-dot {
+  background: #16866a;
+}
+
+.size-disposition.pending .disposition-dot {
+  background: #b54f55;
+}
+
 /* Match the prototype: modal width grows only when the API returns more size cards. */
 
 .order-detail-modal .modal-head {
