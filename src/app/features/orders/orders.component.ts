@@ -45,9 +45,8 @@ export class OrdersComponent implements OnInit {
   readonly supportsOrderStatusUpdate = this.data.supportsOrderStatusUpdate;
   readonly error = signal<string | null>(null);
   readonly search = signal('');
+  readonly customerStatusFilter = signal<OrderStatus | ''>('');
   readonly categoryFilter = signal<'All' | 'A' | 'B' | 'C'>('All');
-  readonly statusOptions = signal<{ statuses: string[]; workStatuses: string[] }>({ statuses: [], workStatuses: [] });
-  readonly statusOptionsError = signal(false);
   readonly statusFilter = signal('');
   readonly workStatusFilter = signal('');
   readonly queueTab = signal<QueueTab>('new');
@@ -65,6 +64,7 @@ export class OrdersComponent implements OnInit {
   readonly statusError = signal<string | null>(null);
   readonly sizeDispositions = signal<Record<string, SizeDisposition>>({});
   readonly packedDrafts = signal<Record<string, number>>({});
+  readonly packedErrors = signal<Record<string, boolean>>({});
   readonly editingPackingLineId = signal<number | null>(null);
 
   editingLine(item: OrderItem): boolean { return !!item.apiId && this.editingPackingLineId() === item.apiId; }
@@ -73,6 +73,7 @@ export class OrdersComponent implements OnInit {
     if (this.savingPackingLineId() !== null) return;
     const keys = item.rows.map((row) => this.sizeDispositionKey(order, lineIndex, row.size));
     this.packedDrafts.update((drafts) => { const next = { ...drafts }; for (const key of keys) delete next[key]; return next; });
+    this.packedErrors.update((errors) => { const next = { ...errors }; for (const key of keys) delete next[key]; return next; });
     this.sizeDispositions.update((drafts) => { const next = { ...drafts }; for (const key of keys) delete next[key]; return next; });
     this.editingPackingLineId.set(null);
   }
@@ -120,12 +121,12 @@ export class OrdersComponent implements OnInit {
 
   readonly filtered = computed<Order[]>(() => {
     const term = this.search().trim().toLowerCase();
-    const myCustomerId = this.auth.user()?.customerId;
+    const status = this.customerStatusFilter();
 
     return this.orders().filter((o) => {
-      if (this.isCustomer() && o.customerId !== myCustomerId) {
-        return false;
-      }
+      // The API scopes this response to the authenticated customer's own orders.
+      // Do not compare customer IDs here: login account IDs may differ from customer IDs.
+      if (this.isCustomer() && status && o.status !== status) return false;
       if (!this.isCustomer() && this.isNewOrdersView() && o.status === 'Delivered') {
         return false;
       }
@@ -151,13 +152,13 @@ export class OrdersComponent implements OnInit {
       if (this.statusFilter() && order.bookingStatus !== this.statusFilter()) return false;
       if (this.workStatusFilter() && order.rawWorkStatus !== this.workStatusFilter()) return false;
       const customer = this.catalog.customerById(order.customerId);
-      if (category !== 'All' && customer?.category !== category) return false;
+      if (category !== 'All' && (customer?.category ?? order.customerCategory) !== category) return false;
       if (!term) return true;
       const items = order.items.map((item) => `${item.productName} ${item.code}`).join(' ');
       return `${order.id} ${order.customer} ${order.date} ${items}`.toLowerCase().includes(term);
     }).sort((a, b) => {
       const rank = (order: Order): number => {
-        const category = this.catalog.customerById(order.customerId)?.category;
+        const category = this.catalog.customerById(order.customerId)?.category ?? order.customerCategory;
         return category === 'A' ? 0 : category === 'B' ? 1 : category === 'C' ? 2 : 3;
       };
       const completed = (order: Order): number => ['Dispatched', 'Delivered'].includes(order.status) ? 1 : 0;
@@ -201,21 +202,17 @@ export class OrdersComponent implements OnInit {
     return status ? this.statusOptionLabel(status) : 'Status unavailable';
   }
 
-  loadStatusOptions(): void {
-    this.statusOptionsError.set(false);
-    this.data.getOrderStatusOptions().subscribe({
-      next: (options) => this.statusOptions.set(options),
-      error: () => this.statusOptionsError.set(true),
-    });
-  }
-
   customerMeta(order: Order): string {
     const customer = this.catalog.customerById(order.customerId);
+    const code = order.customerCode || customer?.code;
+    const category = order.customerCategory || customer?.category;
+    if (code && category) return `${code} · Category ${category}`;
+    if (code) return code;
     return customer ? `${customer.code} · Category ${customer.category}` : `Customer #${order.customerId}`;
   }
 
   customerLabel(order: Order): string {
-    const station = this.catalog.customerById(order.customerId)?.station?.trim();
+    const station = (order.customerStation || this.catalog.customerById(order.customerId)?.station)?.trim();
     return station ? `${order.customer} (Station: ${station.toUpperCase()})` : order.customer;
   }
 
@@ -326,7 +323,8 @@ export class OrdersComponent implements OnInit {
   canEditPacking(order: Order, item: OrderItem): boolean {
     const admin = this.canViewAdminRate();
     const backend = this.appState.role() === 'Backend User' && order.assignedUserId === this.auth.user()?.id && !['DONE', 'COMPLETED', 'NOT_BOLLED', 'NOT_BILLED', 'DISPATCHED'].includes(order.rawWorkStatus ?? '');
-    return (admin || backend) && order.rawWorkStatus !== 'CONFIRM' && !!order.apiId && !!item.apiId && !this.detailLoading() && !this.detailError();
+    const dispatchedQueue = this.isNewOrdersView() && this.queueTab() === 'dispatched';
+    return !dispatchedQueue && (admin || backend) && order.rawWorkStatus !== 'CONFIRM' && !!order.apiId && !!item.apiId && !this.detailLoading() && !this.detailError();
   }
 
   packedQuantity(order: Order, item: OrderItem, lineIndex: number, size: number): number {
@@ -335,12 +333,26 @@ export class OrdersComponent implements OnInit {
   }
 
   setPackedQuantity(order: Order, lineIndex: number, size: number, value: string): void {
-    const quantity = Number(value);
+    // Keep the user's in-progress input independent from API state until Save.
+    const quantity = value.trim() === '' ? NaN : Number(value);
     const row = order.items[lineIndex]?.rows.find((entry) => entry.size === size);
-    if (!row || !Number.isInteger(quantity) || quantity < 0 || quantity > row.qty) return;
+    if (!row) return;
     const key = this.sizeDispositionKey(order, lineIndex, size);
+    // Admin may pack more than the original order quantity.
+    // Previous limit: quantity > row.qty.
+    const invalid = value.trim() === '' || !Number.isInteger(quantity) || quantity < 0;
+    this.packedErrors.update((errors) => ({ ...errors, [key]: invalid }));
+    if (invalid) return;
     this.packedDrafts.update((drafts) => ({ ...drafts, [key]: quantity }));
-    this.setSizeDisposition(order, lineIndex, size, quantity > 0 ? 'ready' : 'pending');
+    this.sizeDispositions.update((drafts) => ({ ...drafts, [key]: quantity > 0 ? 'ready' : 'pending' }));
+  }
+
+  packedQuantityInvalid(order: Order, lineIndex: number, size: number): boolean {
+    return !!this.packedErrors()[this.sizeDispositionKey(order, lineIndex, size)];
+  }
+
+  lineHasPackedErrors(order: Order, item: OrderItem, lineIndex: number): boolean {
+    return item.rows.some((row) => this.packedQuantityInvalid(order, lineIndex, row.size));
   }
 
   hasPackingChoices(order: Order, item: OrderItem, lineIndex: number): boolean {
@@ -357,11 +369,15 @@ export class OrdersComponent implements OnInit {
 
   finishPacking(order: Order, item: OrderItem, lineIndex: number): void {
     const orderId = order.apiId; const lineId = item.apiId;
-    if (!orderId || !lineId || !this.canEditPacking(order, item) || !this.lineChoicesComplete(order, item, lineIndex) || this.savingPackingLineId() !== null) return;
+    if (!orderId || !lineId || !this.canEditPacking(order, item) || !this.lineChoicesComplete(order, item, lineIndex) || this.lineHasPackedErrors(order, item, lineIndex) || this.savingPackingLineId() !== null) return;
     const sizes = item.rows.map((row) => {
-      const ready = this.isSizeReady(order, lineIndex, row.size);
       const key = this.sizeDispositionKey(order, lineIndex, row.size);
-      return { size: String(row.size), ready, packedQuantityPairs: ready ? this.packedDrafts()[key] ?? (this.canViewAdminRate() && row.packedQuantityPairs ? row.packedQuantityPairs : row.qty) : 0 };
+      if (this.canViewAdminRate()) {
+        const packedQuantityPairs = this.packedDrafts()[key] ?? row.packedQuantityPairs ?? 0;
+        return { size: String(row.size), ready: packedQuantityPairs > 0, packedQuantityPairs };
+      }
+      const ready = this.isSizeReady(order, lineIndex, row.size);
+      return { size: String(row.size), ready, packedQuantityPairs: ready ? row.qty : 0 };
     });
     this.savingPackingLineId.set(lineId);
     this.data.updateOrderPacking(orderId, lineId, sizes, true).subscribe({
@@ -390,7 +406,13 @@ export class OrdersComponent implements OnInit {
     this.sizeDispositions.update((current) => ({ ...current, [key]: disposition }));
     if (this.canViewAdminRate()) {
       const row = order.items[lineIndex]?.rows.find((entry) => entry.size === size);
-      this.packedDrafts.update((drafts) => ({ ...drafts, [key]: disposition === 'ready' ? (drafts[key] || row?.packedQuantityPairs || row?.qty || 0) : 0 }));
+      // Selecting the ready/pending marker changes disposition only. Admin-entered
+      // packed quantities are independent and must not be silently replaced here.
+      if (disposition === 'pending') {
+        this.packedDrafts.update((drafts) => ({ ...drafts, [key]: 0 }));
+      } else if ((this.packedDrafts()[key] ?? row?.packedQuantityPairs ?? 0) === 0 && row?.qty) {
+        this.packedDrafts.update((drafts) => ({ ...drafts, [key]: row.qty }));
+      }
     }
   }
 
@@ -448,8 +470,9 @@ export class OrdersComponent implements OnInit {
       this.loadAssignedOrders();
       return;
     }
-    this.catalog.load();
-    if (this.canViewAdminRate()) this.loadStatusOptions();
+    // Customer order rows already include their order and customer details. Avoid
+    // loading the staff catalog (products, customers, and customer options) here.
+    if (!this.isCustomer()) this.catalog.load();
     this.data.getOrders().subscribe({
       next: (orders) => {
         this.orders.set(orders);
@@ -528,9 +551,11 @@ export class OrdersComponent implements OnInit {
     this.detailLoading.set(false);
     this.sizeDispositions.set({});
     this.packedDrafts.set({});
+    this.packedErrors.set({});
     this.editingPackingLineId.set(null);
     this.statusDraft.set(order.status);
     this.statusError.set(null);
+    if (this.isCustomer() && !this.catalog.products().length) this.catalog.loadProducts();
     if (!order.apiId || this.isCustomer() || this.isBackendUser()) return;
     this.detailLoading.set(true);
     this.data.getOrder(order.apiId).subscribe({
