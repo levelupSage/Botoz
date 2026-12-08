@@ -17,6 +17,7 @@ const LOGIN_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{2,99}$/;
   styleUrl: './team.component.scss',
 })
 export class TeamComponent implements OnInit {
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly data = inject(DataService);
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
@@ -111,9 +112,9 @@ export class TeamComponent implements OnInit {
     });
   }
 
-  deleteStaffAccount(account: Staff): void {
+  async deleteStaffAccount(account: Staff): Promise<void> {
     if (!this.canDeleteAccount(account) || this.staffActionId() !== null) return;
-    if (!window.confirm(`Permanently delete staff account "${account.name}" (${account.loginId})?`)) return;
+    if (!await this.confirmDialog.confirm(`Permanently delete staff account "${account.name}" (${account.loginId})?`)) return;
     this.staffActionId.set(account.id);
     this.data.deleteStaff(account.id).pipe(finalize(() => this.staffActionId.set(null))).subscribe({
       next: () => { this.staff.update((rows) => rows.filter((row) => row.id !== account.id)); this.toast.success('Staff account deleted.'); },
@@ -371,3 +372,4 @@ export class TeamComponent implements OnInit {
     return error instanceof Error && error.message.trim() ? error.message : fallback;
   }
 }
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';

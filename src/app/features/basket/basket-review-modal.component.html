@@ -1,5 +1,5 @@
 <div class="modal-backdrop" (click)="close()">
-  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="review-title" (click)="$event.stopPropagation()">
+  <section class="modal" [class.success-modal]="!!confirmedId()" role="dialog" aria-modal="true" aria-labelledby="review-title" (click)="$event.stopPropagation()">
     <header class="modal-head">
       <h2 id="review-title">{{ confirmedId() ? 'Order confirmed' : 'Review basket' }}</h2>
       <button class="icon-btn" type="button" (click)="close()" [disabled]="submitting()" aria-label="Close">×</button>
@@ -7,19 +7,18 @@
 
     @if (confirmedId(); as id) {
       <div class="confirmation">
-        <div class="tick">✓</div>
-        <h3>Order submitted successfully</h3>
-        <div class="muted">Order number</div>
-        <div class="order-id">{{ id }}</div>
-        <div class="notice">Your order is confirmed. Product quantities and carton selections have been saved; no monetary total is displayed.</div>
+        <div class="tick" aria-hidden="true">✓</div>
+        <h3>Order placed successfully</h3>
+        <div class="success-order"><span>Order number</span><strong>{{ id }}</strong></div>
       </div>
-      <footer class="modal-actions confirmation-actions"><button class="btn primary" type="button" (click)="done()"><span class="action-icon" aria-hidden="true">✓</span>Done</button></footer>
+      <footer class="modal-actions confirmation-actions"><button class="btn small primary" type="button" (click)="done()"><span class="action-icon" aria-hidden="true">✓</span>Done</button></footer>
     } @else {
       <section class="selected-products">
         <div class="section-head"><h3>Selected products</h3><span class="pill gold">{{ items().length }} line(s)</span></div>
         @if (items().length) {
-          <div class="table-wrap"><table>
-            <thead><tr><th>PRODUCT</th><th>ORDER TYPE</th><th>SIZE DISTRIBUTION</th><th>QUANTITY</th><th></th></tr></thead>
+          <div class="table-wrap"><table class="review-table">
+            <colgroup><col class="product-column" /><col class="type-column" /><col class="size-column" /><col class="quantity-column" /><col class="action-column" /></colgroup>
+            <thead><tr><th scope="col">PRODUCT</th><th scope="col">ORDER TYPE</th><th scope="col">SIZE DISTRIBUTION</th><th scope="col">QUANTITY</th><th scope="col">ACTIONS</th></tr></thead>
             <tbody>
               @for (item of items(); track $index) {
                 <tr>
@@ -49,17 +48,15 @@
         <button type="button" class="icon-btn" aria-label="Close confirmation" [disabled]="submitting()" (click)="confirmationOpen.set(false)">×</button>
       </header>
       <div class="confirm-copy">
-        <strong>Please check your order before confirming</strong>
-        <p>Kindly review the products, sizes, packing selections and quantities in your basket.</p>
-        <p>If everything looks correct, select <strong>Yes, confirm order</strong>. Otherwise, choose <strong>Review basket</strong> to make any changes.</p>
+        <p>Check products, sizes and quantities before placing your order.</p>
       </div>
       <div class="confirm-summary">
-        <div><span>Products</span><strong>{{ items().length }} line(s)</strong></div>
-        <div><span>Pairs</span><strong>{{ totalPairs() }}</strong></div>
+        <div><span>Products</span><strong>{{ items().length }}</strong></div>
+        <div><span>Total pairs</span><strong>{{ totalPairs() }}</strong></div>
       </div>
       <div class="confirm-actions">
-        <button type="button" class="btn" [disabled]="submitting()" (click)="reviewBasket()">Review basket</button>
-        <button type="button" class="btn primary" [disabled]="submitting()" (click)="confirm()">{{ submitting() ? 'Submitting…' : 'Yes, confirm order' }}</button>
+        <button type="button" class="btn small" [disabled]="submitting()" (click)="reviewBasket()"><span aria-hidden="true">←</span> Review basket</button>
+        <button type="button" class="btn small primary" [disabled]="submitting()" (click)="confirm()"><span aria-hidden="true">✓</span> {{ submitting() ? 'Submitting…' : 'Confirm order' }}</button>
       </div>
     </section>
   </div>

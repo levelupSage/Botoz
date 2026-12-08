@@ -82,7 +82,7 @@ export abstract class DataService {
   // ---- Orders ---------------------------------------------------------
   abstract getOrders(): Observable<Order[]>;
   abstract getAssignedOrders(): Observable<Order[]>;
-  abstract updateOrderWorkStatus(id: number, status: 'NOT_BOLLED' | 'BILLED' | 'DISPATCHED'): Observable<Order>;
+  abstract updateOrderWorkStatus(id: number, status: 'NOT_BOLLED' | 'BILLED' | 'DISPATCHED' | 'CONFIRM'): Observable<Order>;
   abstract getOrderStatusOptions(): Observable<{ statuses: string[]; workStatuses: string[] }>;
   abstract getOrder(id: number): Observable<Order>;
   abstract assignExistingOrder(id: number, backendUserId: number): Observable<void>;

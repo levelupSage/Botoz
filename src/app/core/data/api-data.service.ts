@@ -520,7 +520,7 @@ export class ApiDataService extends DataService {
     return this.paged<Json>('/api/backend/orders').pipe(map((rows) => rows.map((row) => this.toOrder(row))));
   }
 
-  updateOrderWorkStatus(id: number, status: 'NOT_BOLLED' | 'BILLED' | 'DISPATCHED'): Observable<Order> {
+  updateOrderWorkStatus(id: number, status: 'NOT_BOLLED' | 'BILLED' | 'DISPATCHED' | 'CONFIRM'): Observable<Order> {
     return this.request<Json>(this.http.patch(`${this.baseUrl}/api/admin/orders/${id}/work-status`, { workStatus: status })).pipe(map((body) => this.toOrder(body)));
   }
 
@@ -1094,7 +1094,7 @@ export class ApiDataService extends DataService {
       const sizes = Array.isArray(line['sizes']) ? line['sizes'] : [];
       const rows = sizes.map((size) => {
         const s = this.asJson(size);
-        return { size: Number(s['size']), qty: this.number(s['quantityPairs']), ...(s['pairsPerCarton'] != null ? { pairsPerCarton: this.number(s['pairsPerCarton']) } : {}) };
+        return { size: Number(s['size']), qty: this.number(s['quantityPairs']), ...(s['packedQuantityPairs'] != null ? { packedQuantityPairs: this.number(s['packedQuantityPairs']) } : {}), ...(s['pairsPerCarton'] != null ? { pairsPerCarton: this.number(s['pairsPerCarton']) } : {}) };
       }).filter((s) => Number.isFinite(s.size));
       return {
         apiId: this.number(line['id']) || undefined,
@@ -1110,8 +1110,7 @@ export class ApiDataService extends DataService {
           packingGroupId: this.number(line['packingGroupId']),
         } : {}),
         priceSnapshot: this.number(line['customerUnitPrice']),
-        adminRatePerPair: this.number(line['adminRatePerPair']) ||
-          fallback?.items[index]?.adminRatePerPair || 0,
+        adminRatePerPair: line['adminRatePerPair'] != null ? this.number(line['adminRatePerPair']) : fallback?.items[index]?.adminRatePerPair,
       };
     });
     const rawBookingStatus = this.text(row['status']).toUpperCase();

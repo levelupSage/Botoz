@@ -1,4 +1,14 @@
 <router-outlet />
+@if (confirmDialog.message(); as message) {
+  <div class="confirm-overlay" (click)="confirmDialog.close(false)">
+    <section class="confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message" (click)="$event.stopPropagation()" (keydown.escape)="confirmDialog.close(false)">
+      <div class="confirm-icon" aria-hidden="true">!</div>
+      <h2 id="confirm-title">Please confirm</h2>
+      <p id="confirm-message">{{ message }}</p>
+      <div class="confirm-buttons"><button type="button" class="btn" autofocus (click)="confirmDialog.close(false)">Cancel</button><button type="button" class="btn primary" (click)="confirmDialog.close(true)">Confirm</button></div>
+    </section>
+  </div>
+}
 @if (loading.visible()) {
   <div class="app-loading-overlay" role="status" aria-live="polite" aria-label="Loading, please wait">
     <div class="app-loading-card">

@@ -30,6 +30,7 @@ type SizeDisposition = 'ready' | 'pending';
   styleUrl: './orders.component.scss',
 })
 export class OrdersComponent implements OnInit {
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly data = inject(DataService);
   private readonly appState = inject(AppStateService);
   private readonly auth = inject(AuthService);
@@ -63,6 +64,18 @@ export class OrdersComponent implements OnInit {
   readonly deletingOrderId = signal<number | null>(null);
   readonly statusError = signal<string | null>(null);
   readonly sizeDispositions = signal<Record<string, SizeDisposition>>({});
+  readonly packedDrafts = signal<Record<string, number>>({});
+  readonly editingPackingLineId = signal<number | null>(null);
+
+  editingLine(item: OrderItem): boolean { return !!item.apiId && this.editingPackingLineId() === item.apiId; }
+
+  cancelPackingEdit(order: Order, item: OrderItem, lineIndex: number): void {
+    if (this.savingPackingLineId() !== null) return;
+    const keys = item.rows.map((row) => this.sizeDispositionKey(order, lineIndex, row.size));
+    this.packedDrafts.update((drafts) => { const next = { ...drafts }; for (const key of keys) delete next[key]; return next; });
+    this.sizeDispositions.update((drafts) => { const next = { ...drafts }; for (const key of keys) delete next[key]; return next; });
+    this.editingPackingLineId.set(null);
+  }
   readonly packingResults = signal<Record<string, OrderPackingResult>>({});
   readonly savingPackingLineId = signal<number | null>(null);
 
@@ -161,17 +174,19 @@ export class OrdersComponent implements OnInit {
     this.queueTab.set(tab);
   }
 
-  updateWorkStatus(order: Order, value: string): void {
-    if (!this.canViewAdminRate() || !order.apiId || this.workStatusSavingId() !== null || (value !== 'NOT_BOLLED' && value !== 'BILLED' && value !== 'DISPATCHED')) return;
+  async updateWorkStatus(order: Order, value: string): Promise<void> {
+    if (!this.canViewAdminRate() || !order.apiId || this.workStatusSavingId() !== null || (value !== 'NOT_BOLLED' && value !== 'BILLED' && value !== 'DISPATCHED' && value !== 'CONFIRM')) return;
+    if (value === 'DISPATCHED' && order.rawWorkStatus !== 'CONFIRM') { this.toast.error('Confirm ready before dispatch.'); return; }
+    if (value === 'CONFIRM' && this.editingPackingLineId() !== null) { this.toast.error('Save or cancel your edits first.'); return; }
     if (order.rawWorkStatus === 'DISPATCHED' || order.status === 'Dispatched' || order.status === 'Delivered') {
       this.toast.error('Dispatched orders cannot be changed.');
       return;
     }
     if (value === order.rawWorkStatus) return;
-    if (!window.confirm(`Mark order ${order.id} as ${this.statusOptionLabel(value)}?`)) return;
+    if (!await this.confirmDialog.confirm(`Mark order ${order.id} as ${this.statusOptionLabel(value)}?`)) return;
     this.workStatusSavingId.set(order.apiId);
     this.data.updateOrderWorkStatus(order.apiId, value).subscribe({
-      next: (updated) => { this.orders.update((orders) => orders.map((item) => item.apiId === order.apiId ? updated : item)); if (this.selected()?.apiId === order.apiId) this.selected.set(updated); this.workStatusSavingId.set(null); this.toast.success('Order status updated.'); },
+      next: (updated) => { const merge = (current: Order): Order => ({ ...current, ...updated, customer: updated.customer || current.customer, customerId: updated.customerId || current.customerId, date: updated.date || current.date, items: updated.items.length ? updated.items : current.items, rawWorkStatus: updated.rawWorkStatus || value }); this.orders.update((orders) => orders.map((item) => item.apiId === order.apiId ? merge(item) : item)); if (this.selected()?.apiId === order.apiId) this.selected.update((current) => current ? merge(current) : current); this.workStatusSavingId.set(null); this.toast.success('Order status updated.'); },
       error: (error: unknown) => { this.workStatusSavingId.set(null); this.toast.error(error instanceof Error ? error.message : 'Could not update order status.'); },
     });
   }
@@ -301,12 +316,31 @@ export class OrdersComponent implements OnInit {
     if (draft) return draft;
     const item = order.items[lineIndex];
     const saved = item?.apiId ? this.packingResults()[`${order.apiId}:${item.apiId}`]?.sizes.find((row) => row.size === String(size)) : undefined;
-    return saved ? (saved.ready ? 'ready' : 'pending') : undefined;
+    if (saved) return saved.ready ? 'ready' : 'pending';
+    const row = item?.rows.find((entry) => entry.size === size);
+    if (row?.packedQuantityPairs != null && row.packedQuantityPairs > 0) return 'ready';
+    if (row?.packedQuantityPairs === 0 && ['DONE', 'COMPLETED', 'NOT_BOLLED', 'NOT_BILLED', 'BILLED', 'DISPATCHED'].includes(order.rawWorkStatus ?? '')) return 'pending';
+    return undefined;
   }
 
   canEditPacking(order: Order, item: OrderItem): boolean {
-    const roleAllowed = this.appState.role() === 'Backend User' && order.assignedUserId === this.auth.user()?.id;
-    return roleAllowed && !!order.apiId && !!item.apiId && !['DONE', 'COMPLETED', 'NOT_BOLLED', 'NOT_BILLED', 'DISPATCHED'].includes(order.rawWorkStatus ?? '') && !this.detailLoading() && !this.detailError();
+    const admin = this.canViewAdminRate();
+    const backend = this.appState.role() === 'Backend User' && order.assignedUserId === this.auth.user()?.id && !['DONE', 'COMPLETED', 'NOT_BOLLED', 'NOT_BILLED', 'DISPATCHED'].includes(order.rawWorkStatus ?? '');
+    return (admin || backend) && order.rawWorkStatus !== 'CONFIRM' && !!order.apiId && !!item.apiId && !this.detailLoading() && !this.detailError();
+  }
+
+  packedQuantity(order: Order, item: OrderItem, lineIndex: number, size: number): number {
+    const row = item.rows.find((entry) => entry.size === size);
+    return this.packedDrafts()[this.sizeDispositionKey(order, lineIndex, size)] ?? row?.packedQuantityPairs ?? 0;
+  }
+
+  setPackedQuantity(order: Order, lineIndex: number, size: number, value: string): void {
+    const quantity = Number(value);
+    const row = order.items[lineIndex]?.rows.find((entry) => entry.size === size);
+    if (!row || !Number.isInteger(quantity) || quantity < 0 || quantity > row.qty) return;
+    const key = this.sizeDispositionKey(order, lineIndex, size);
+    this.packedDrafts.update((drafts) => ({ ...drafts, [key]: quantity }));
+    this.setSizeDisposition(order, lineIndex, size, quantity > 0 ? 'ready' : 'pending');
   }
 
   hasPackingChoices(order: Order, item: OrderItem, lineIndex: number): boolean {
@@ -326,12 +360,14 @@ export class OrdersComponent implements OnInit {
     if (!orderId || !lineId || !this.canEditPacking(order, item) || !this.lineChoicesComplete(order, item, lineIndex) || this.savingPackingLineId() !== null) return;
     const sizes = item.rows.map((row) => {
       const ready = this.isSizeReady(order, lineIndex, row.size);
-      return { size: String(row.size), ready, packedQuantityPairs: ready ? row.qty : 0 };
+      const key = this.sizeDispositionKey(order, lineIndex, row.size);
+      return { size: String(row.size), ready, packedQuantityPairs: ready ? this.packedDrafts()[key] ?? (this.canViewAdminRate() && row.packedQuantityPairs ? row.packedQuantityPairs : row.qty) : 0 };
     });
     this.savingPackingLineId.set(lineId);
     this.data.updateOrderPacking(orderId, lineId, sizes, true).subscribe({
       next: (result) => {
         this.savingPackingLineId.set(null);
+        this.editingPackingLineId.set(null);
         this.packingChanged = true;
         this.packingResults.update((all) => ({ ...all, [`${orderId}:${lineId}`]: result }));
         this.sizeDispositions.update((all) => {
@@ -339,7 +375,8 @@ export class OrdersComponent implements OnInit {
           for (const row of item.rows) delete next[this.sizeDispositionKey(order, lineIndex, row.size)];
           return next;
         });
-        const update = (current: Order): Order => ({ ...current, bookingStatus: result.orderStatus || current.bookingStatus, rawWorkStatus: result.orderWorkStatus || current.rawWorkStatus });
+        this.packedDrafts.update((all) => { const next = { ...all }; for (const row of item.rows) delete next[this.sizeDispositionKey(order, lineIndex, row.size)]; return next; });
+        const update = (current: Order): Order => ({ ...current, bookingStatus: result.orderStatus || current.bookingStatus, rawWorkStatus: result.orderWorkStatus || current.rawWorkStatus, items: current.items.map((line) => line.apiId === lineId ? { ...line, rows: line.rows.map((row) => ({ ...row, packedQuantityPairs: sizes.find((size) => size.size === String(row.size))?.packedQuantityPairs ?? row.packedQuantityPairs })) } : line) });
         this.orders.update((orders) => orders.map((current) => current.apiId === orderId ? update(current) : current));
         if (this.selected()?.apiId === orderId) this.selected.update((current) => current ? update(current) : current);
         this.toast.success('Packing decisions saved.');
@@ -351,18 +388,22 @@ export class OrdersComponent implements OnInit {
   setSizeDisposition(order: Order, lineIndex: number, size: number, disposition: SizeDisposition): void {
     const key = this.sizeDispositionKey(order, lineIndex, size);
     this.sizeDispositions.update((current) => ({ ...current, [key]: disposition }));
+    if (this.canViewAdminRate()) {
+      const row = order.items[lineIndex]?.rows.find((entry) => entry.size === size);
+      this.packedDrafts.update((drafts) => ({ ...drafts, [key]: disposition === 'ready' ? (drafts[key] || row?.packedQuantityPairs || row?.qty || 0) : 0 }));
+    }
   }
 
   readyPairs(order: Order, item: OrderItem, lineIndex: number): number {
     return item.rows.reduce(
-      (total, row) => total + (this.isSizeReady(order, lineIndex, row.size) ? row.qty : 0),
+      (total, row) => total + (this.canViewAdminRate() ? this.packedQuantity(order, item, lineIndex, row.size) : this.sizeDispositions()[this.sizeDispositionKey(order, lineIndex, row.size)] || this.linePackingResult(order, item) ? (this.isSizeReady(order, lineIndex, row.size) ? row.qty : 0) : row.packedQuantityPairs ?? 0),
       0,
     );
   }
 
   billRows(order: Order): { item: OrderItem; sizes: { size: number; qty: number }[]; pairs: number }[] {
     return order.items.map((item, index) => {
-      const sizes = item.rows.filter((row) => this.isSizeReady(order, index, row.size));
+      const sizes = item.rows.map((row) => ({ size: row.size, qty: this.canViewAdminRate() ? this.packedQuantity(order, item, index, row.size) : this.linePackingResult(order, item) || this.sizeDispositions()[this.sizeDispositionKey(order, index, row.size)] ? (this.isSizeReady(order, index, row.size) ? row.qty : 0) : row.packedQuantityPairs ?? 0 })).filter((row) => row.qty > 0);
       return { item, sizes, pairs: sizes.reduce((sum, row) => sum + row.qty, 0) };
     }).filter((line) => line.sizes.length > 0);
   }
@@ -378,10 +419,10 @@ export class OrdersComponent implements OnInit {
 
   lineWorkStatus(order: Order, item: OrderItem, lineIndex: number): string {
     const ready = this.readyPairs(order, item, lineIndex);
-    if (!this.hasPackingChoices(order, item, lineIndex)) return 'Unavailable';
-    if (ready === 0) return 'In progress';
-    if (ready < item.total) return 'In progress';
-    return 'Ready';
+    if (!this.hasPackingChoices(order, item, lineIndex) && !item.rows.some((row) => row.packedQuantityPairs != null)) return 'Unavailable';
+    if (ready === 0) return 'None ready';
+    if (ready < item.total) return 'Partially ready';
+    return 'Fully ready';
   }
 
   lineWorkStatusClass(order: Order, item: OrderItem, lineIndex: number): string {
@@ -395,7 +436,7 @@ export class OrdersComponent implements OnInit {
   private inQueue(order: Order, tab: QueueTab): boolean {
     if (tab === 'basket') return false;
     const dispatched = ['Dispatched', 'Delivered'].includes(order.status) || /DISPATCH|DELIVER/.test(order.bookingStatus ?? '') || order.rawWorkStatus === 'DISPATCHED';
-    const done = ['DONE', 'COMPLETED', 'NOT_BOLLED', 'NOT_BILLED', 'BILLED'].includes(order.rawWorkStatus ?? '');
+    const done = ['DONE', 'COMPLETED', 'NOT_BOLLED', 'NOT_BILLED', 'BILLED', 'CONFIRM'].includes(order.rawWorkStatus ?? '');
     if (tab === 'new') return !dispatched && !done && order.status !== 'Processing';
     if (tab === 'not-billed') return !dispatched && (done || order.status === 'Processing');
     if (tab === 'dispatched') return dispatched;
@@ -437,9 +478,9 @@ export class OrdersComponent implements OnInit {
     });
   }
 
-  deleteOrder(order: Order): void {
+  async deleteOrder(order: Order): Promise<void> {
     if (!this.canViewAdminRate() || this.queueTab() !== 'new' || !order.apiId || this.deletingOrderId() !== null) return;
-    if (!window.confirm(`Delete order ${order.id}?`)) return;
+    if (!await this.confirmDialog.confirm(`Delete order ${order.id}?`)) return;
     const id = order.apiId;
     this.deletingOrderId.set(id);
     this.data.deleteOrder(id).subscribe({
@@ -486,6 +527,8 @@ export class OrdersComponent implements OnInit {
     this.detailError.set('');
     this.detailLoading.set(false);
     this.sizeDispositions.set({});
+    this.packedDrafts.set({});
+    this.editingPackingLineId.set(null);
     this.statusDraft.set(order.status);
     this.statusError.set(null);
     if (!order.apiId || this.isCustomer() || this.isBackendUser()) return;
@@ -493,7 +536,10 @@ export class OrdersComponent implements OnInit {
     this.data.getOrder(order.apiId).subscribe({
       next: (details) => {
         if (session !== this.detailSession) return;
-        this.selected.set(details);
+        this.selected.set({ ...details, items: details.items.map((item) => {
+          const listed = order.items.find((line) => line.apiId != null && line.apiId === item.apiId);
+          return { ...item, adminRatePerPair: item.adminRatePerPair ?? listed?.adminRatePerPair };
+        }) });
         this.detailLoading.set(false);
       },
       error: () => {
@@ -547,3 +593,4 @@ export class OrdersComponent implements OnInit {
     this.router.navigate(['/app', 'products'], { queryParams: { createOrder: '1' } });
   }
 }
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
