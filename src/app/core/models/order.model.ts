@@ -3,6 +3,7 @@ import { OrderMode, OrderStatus } from './enums';
 export interface OrderRow {
   size: number;
   qty: number;
+  packedQuantityPairs?: number;
   pairsPerCarton?: number;
 }
 

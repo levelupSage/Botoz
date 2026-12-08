@@ -33,6 +33,7 @@ interface PhotoDraft { name: string; caption: string; src: string; file: File; }
   styleUrl: './products.component.scss',
 })
 export class ProductsComponent implements OnInit {
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly catalog = inject(CatalogService);
   private readonly basket = inject(BasketService);
   private readonly packingGroups = inject(PackingGroupsService);
@@ -116,6 +117,7 @@ export class ProductsComponent implements OnInit {
   readonly photoDraftImages = signal<ProductImage[]>([]);
   readonly photosSaving = signal(false);
   readonly photosLoading = signal(false);
+  readonly photoPreview = signal<{ src: string; name: string } | null>(null);
   readonly photosLoadError = signal(false);
 
   readonly pickerResults = computed(() => {
@@ -675,8 +677,8 @@ export class ProductsComponent implements OnInit {
     });
   }
 
-  deleteProductPhoto(product: Product, photo: ProductImage): void {
-    if (!photo.id || !window.confirm('Delete photo "' + photo.name + '" from ' + product.name + '? This cannot be undone.')) return;
+  async deleteProductPhoto(product: Product, photo: ProductImage): Promise<void> {
+    if (!photo.id || !await this.confirmDialog.confirm('Delete photo "' + photo.name + '" from ' + product.name + '? This cannot be undone.')) return;
     this.photosSaving.set(true);
     this.catalog.deleteProductPhoto(product.id, photo.id).pipe(
       finalize(() => this.photosSaving.set(false)),
@@ -825,3 +827,4 @@ export class ProductsComponent implements OnInit {
     return hasActiveImage(product);
   }
 }
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';

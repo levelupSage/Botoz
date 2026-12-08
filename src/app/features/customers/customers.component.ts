@@ -44,6 +44,7 @@ const phoneNumberValidator: ValidatorFn = (control: AbstractControl): Validation
   styleUrl: './customers.component.scss',
 })
 export class CustomersComponent implements OnInit {
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly catalog = inject(CatalogService);
   private readonly brandService = inject(BrandService);
   private readonly data = inject(DataService);
@@ -533,7 +534,7 @@ export class CustomersComponent implements OnInit {
     });
   }
 
-  deleteCustomer(customer: Customer): void {
+  async deleteCustomer(customer: Customer): Promise<void> {
     if (this.appState.role() !== 'Super Admin') {
       this.toast.error('Only Super Admin can permanently delete customers.');
       return;
@@ -546,7 +547,7 @@ export class CustomersComponent implements OnInit {
       this.toast.error('Cannot delete: customer has an active basket. Deactivate it instead.');
       return;
     }
-    if (!window.confirm(`Permanently delete ${customer.name} (${customer.code})? This cannot be undone.`)) {
+    if (!await this.confirmDialog.confirm(`Permanently delete ${customer.name} (${customer.code})? This cannot be undone.`)) {
       return;
     }
 
@@ -586,3 +587,4 @@ export class CustomersComponent implements OnInit {
     this.openEdit(customer);
   }
 }
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';

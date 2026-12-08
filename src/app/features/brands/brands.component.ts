@@ -20,6 +20,7 @@ function brandNameValidator(control: AbstractControl): ValidationErrors | null {
   styleUrl: './brands.component.scss',
 })
 export class BrandsComponent implements OnInit {
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly brandService = inject(BrandService);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
@@ -138,8 +139,8 @@ export class BrandsComponent implements OnInit {
     });
   }
 
-  deleteLogo(brand: Brand): void {
-    if (!window.confirm(`Remove the logo for "${brand.name}"?`)) return;
+  async deleteLogo(brand: Brand): Promise<void> {
+    if (!await this.confirmDialog.confirm(`Remove the logo for "${brand.name}"?`)) return;
 
     this.deletingLogoId.set(brand.id);
     this.brandService.deleteLogo(brand).subscribe({
@@ -190,3 +191,4 @@ export class BrandsComponent implements OnInit {
     return value.trim().replace(/\s+/g, ' ');
   }
 }
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';

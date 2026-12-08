@@ -177,9 +177,9 @@
 } @else if (error()) {
   <div class="notice error">{{ error() }} <button class="btn small" (click)="retryCatalogLoad()">Retry</button></div>
 } @else {
-  <div class="grid product-grid" [class.compact-grid]="(canManage() && !orderingMode()) || isCustomer()">
+  <div class="grid product-grid" [class.compact-grid]="orderingMode() || isCustomer()" [class.order-grid]="orderingMode()">
     @for (p of results(); track p.id) {
-      <article class="card product" [class.compact-product]="(canManage() && !orderingMode()) || isCustomer()" [class.customer-product]="isCustomer()">
+      <article class="card product" [class.compact-product]="orderingMode() || isCustomer()" [class.order-product]="orderingMode()" [class.catalogue-product]="!orderingMode() && !isCustomer()">
         <div class="product-art">
           @if (imageSrc(p)) {
             <img [src]="imageSrc(p)" [alt]="p.name" />
@@ -188,14 +188,14 @@
           }
           <span class="product-chip pill" [class.gray]="!p.active || p.archived" [class.archived-chip]="p.archived" [class.inactive-chip]="!p.active && !p.archived">{{ statusLabel(p) }}</span>
         </div>
-        @if ((canManage() && !orderingMode()) || isCustomer()) {
+        @if (orderingMode() || isCustomer()) {
         <div class="compact-info">
           <div class="compact-title" [title]="p.name + ' · ' + p.code + ' · ' + p.brand">
-            <strong>{{ p.name }}</strong>
             <span class="compact-code">{{ p.code }} · {{ p.brand }}</span>
+            <strong>{{ p.name }}</strong>
           </div>
           <span class="compact-price">MRP {{ money(p.mrp) }}</span>
-          @if (isCustomer()) {
+          @if (orderingMode() || isCustomer()) {
             @if (showOrderButton()) {
               <button type="button" class="btn small primary compact-order" [attr.aria-label]="'Choose sizes for ' + p.name" [disabled]="preparingOrderProductId() !== null" (click)="openOrder(p)">
                 {{ preparingOrderProductId() === p.id ? 'Loading…' : 'Choose sizes' }} <span aria-hidden="true">→</span>
@@ -217,38 +217,23 @@
           }
         </div>
         } @else {
-        <div class="product-info">
-          <h3>{{ p.name }}</h3>
-          <div class="product-code muted">{{ p.code }} · {{ p.brand }}</div>
-          <div class="product-bottom">
-            <div class="price">
-              MRP {{ money(p.mrp) }}
-              <small>{{ priceLabel(p) }}</small>
-            </div>
-            @if (showOrderButton()) {
-              <button class="btn small primary" [disabled]="preparingOrderProductId() === p.id" (click)="openOrder(p)">
-                <span class="action-icon" aria-hidden="true">＋</span>
-                {{ preparingOrderProductId() === p.id ? 'Loading…' : 'Order' }}
-              </button>
-            } @else if (canManageProducts()) {
-              <button class="btn small" (click)="openEdit(p)"><span class="action-icon" aria-hidden="true">✎</span>Edit</button>
+        <details #catalogueMenu class="product-menu catalogue-menu" (keydown.escape)="catalogueMenu.open = false">
+          <summary [attr.aria-label]="'Actions for ' + p.name">&#8942;</summary>
+          <div class="product-menu-items">
+            @if (canManagePrices()) { <button type="button" (click)="catalogueMenu.open = false; openPriceManager(p)"><span aria-hidden="true">₹</span> A/B/C prices</button> }
+            @if (canManageProducts()) {
+              <button type="button" (click)="catalogueMenu.open = false; toggleArchive(p)"><span aria-hidden="true">▣</span> {{ p.archived ? 'Restore' : 'Archive' }}</button>
+              <button type="button" [disabled]="!!p.archived || productStatusSaving()" (click)="catalogueMenu.open = false; toggleActive(p)"><span aria-hidden="true">◉</span> {{ p.active ? 'Deactivate' : 'Activate' }}</button>
             }
           </div>
-
-          @if (canManage() && !orderingMode()) {
-            <div class="product-actions">
-              @if (canManagePrices()) { <button class="btn small" (click)="openPriceManager(p)">A/B/C prices</button> }
-              @if (canManagePhotos()) { <button class="btn small" (click)="openPhotoManager(p)">Photos ({{ photoCount(p) }})</button> }
-              @if (canManageProducts()) {
-                <button class="btn small info-blue" (click)="toggleArchive(p)">
-                  {{ p.archived ? 'Restore' : 'Archive' }}
-                </button>
-                <button class="btn small" [class.danger]="p.active" [disabled]="!!p.archived || productStatusSaving()" (click)="toggleActive(p)">
-                  {{ p.active ? 'Deactivate' : 'Activate' }}
-                </button>
-              }
-            </div>
-          }
+        </details>
+        <div class="product-info catalogue-info">
+          <div class="catalogue-heading"><div><h3>{{ p.name }}</h3><div class="product-code muted">{{ p.brand }} · {{ p.code }}</div></div><strong>{{ money(p.mrp) }}</strong></div>
+          <div class="catalogue-prices">{{ priceLabel(p) }}</div>
+          <div class="catalogue-actions">
+            @if (canManageProducts()) { <button type="button" (click)="openEdit(p)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20l4-.8L19 8.2 15.8 5 4.8 16zM14.5 6.3l3.2 3.2"/></svg> Edit product</button> }
+            @if (canManagePhotos()) { <button type="button" (click)="openPhotoManager(p)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m4 18 5-5 3 3 3-3 5 5"/></svg> {{ photoCount(p) }} photo{{ photoCount(p) === 1 ? '' : 's' }}</button> }
+          </div>
         </div>
         }
       </article>
@@ -347,6 +332,15 @@
   </div>
 }
 
+@if (photoPreview(); as preview) {
+  <div class="modal-backdrop photo-preview-backdrop" (click)="photoPreview.set(null)">
+    <div class="photo-preview-dialog" role="dialog" aria-modal="true" aria-label="Photo preview" (click)="$event.stopPropagation()" (keydown.escape)="photoPreview.set(null); $event.stopPropagation()">
+      <button type="button" class="icon-btn photo-preview-close" (click)="photoPreview.set(null)" aria-label="Close photo preview">×</button>
+      <img [src]="preview.src" [alt]="preview.name" />
+    </div>
+  </div>
+}
+
 @if (photoProduct(); as product) {
   <div class="modal-backdrop" (click)="closePhotoManager()">
     <div class="modal photo-manager-modal" (click)="$event.stopPropagation()">
@@ -360,7 +354,7 @@
         } @else {
         @for (photo of photoDraftImages(); track $index) {
           <div class="photo-manager-item" [class.archived]="!photo.active">
-            <img [src]="photo.src" [alt]="photo.name" />
+            <button type="button" class="photo-preview-trigger" (click)="photoPreview.set({ src: photo.src, name: photo.name })" [attr.aria-label]="'Enlarge ' + photo.name"><img [src]="photo.src" [alt]="photo.name" /></button>
             <div class="photo-manager-meta"><strong>{{ photo.name }}</strong><span>{{ photo.active ? 'Active photo' : 'Archived photo' }}</span></div>
             <div class="photo-manager-row-actions">
               <button type="button" class="btn small danger" [disabled]="!photo.id || photosSaving()" (click)="deleteProductPhoto(product, photo)" [title]="!photo.id ? 'Photo ID is unavailable' : ''">Delete</button>
