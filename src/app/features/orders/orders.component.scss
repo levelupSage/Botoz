@@ -24,6 +24,7 @@
 .billing-table th:nth-child(6), .billing-table td:nth-child(6) { width: 12%; text-align: left; }
 .billing-table th, .billing-table td { padding-left: 10px; padding-right: 10px; vertical-align: middle; }
 .billing-table td:nth-child(4) select { width: 100%; max-width: 240px; }
+.billing-table .queue-hint.status-confirmed { color: #75d5a4; font-size: 12px; font-weight: 700; }
 
 .queue-table .order-col { width: 11%; }
 .queue-table .customer-col { width: 22%; }
