@@ -70,7 +70,6 @@ export abstract class DataService {
   abstract saveCustomer(customer: Customer): Observable<Customer>;
   abstract setCustomerActive(customer: Customer, active: boolean): Observable<Customer>;
   abstract deleteCustomer(id: number): Observable<void>;
-  abstract getStations(): Observable<Station[]>;
   abstract createStation(name: string): Observable<Station>;
 
   // ---- Staff ----------------------------------------------------------
@@ -83,7 +82,6 @@ export abstract class DataService {
   abstract getOrders(): Observable<Order[]>;
   abstract getAssignedOrders(): Observable<Order[]>;
   abstract updateOrderWorkStatus(id: number, status: 'NOT_BOLLED' | 'BILLED' | 'DISPATCHED' | 'CONFIRM'): Observable<Order>;
-  abstract getOrderStatusOptions(): Observable<{ statuses: string[]; workStatuses: string[] }>;
   abstract getOrder(id: number): Observable<Order>;
   abstract assignExistingOrder(id: number, backendUserId: number): Observable<void>;
   abstract updateOrderPacking(orderId: number, lineId: number, sizes: { size: string; ready: boolean; packedQuantityPairs: number }[], done: boolean): Observable<OrderPackingResult>;

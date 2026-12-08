@@ -42,6 +42,10 @@ export interface Order {
   apiId?: number;
   customerId: number;
   customer: string;
+  /** Customer details included in the role-scoped order response. */
+  customerCode?: string;
+  customerCategory?: string;
+  customerStation?: string;
   date: string;
   status: OrderStatus;
   /** The API booking state, shown separately from fulfilment work state. */

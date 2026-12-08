@@ -141,12 +141,7 @@ export class CustomersComponent implements OnInit {
 
   ngOnInit(): void {
     this.catalog.loadCustomers();
-    this.brandService.load();
     this.refreshStations();
-    this.data.getStations().subscribe({
-      next: (stations) => this.mergeStations(stations),
-      error: () => this.toast.error('Could not load stations. You can still use stations already assigned to customers.'),
-    });
   }
 
   private mergeStations(stations: Station[]): void {
@@ -164,10 +159,12 @@ export class CustomersComponent implements OnInit {
 
   private refreshStations(): void {
     const set = new Set<string>();
+    const ids = { ...this.stationIds() };
     for (const c of this.customers()) {
       const s = (c.station ?? '').trim();
       if (s) {
         set.add(s);
+        if (c.stationId) ids[s.toLowerCase()] = c.stationId;
       }
       // Fall back to the last address segment so there are sensible defaults.
       const area = c.address.split(',').map((p) => p.trim()).pop();
@@ -175,7 +172,8 @@ export class CustomersComponent implements OnInit {
         set.add(area);
       }
     }
-    this.mergeStations([...set].map((name) => ({ id: this.stationIds()[name.toLowerCase()] ?? 0, name })));
+    this.stationIds.set(ids);
+    this.mergeStations([...set].map((name) => ({ id: ids[name.toLowerCase()] ?? 0, name })));
   }
 
   retryCatalog(): void {
@@ -200,6 +198,7 @@ export class CustomersComponent implements OnInit {
 
   openNew(): void {
     if (this.loadingDetails() || this.saving()) return;
+    this.brandService.load();
     this.refreshStations();
     this.editing.set(null);
     this.customerSaveError.set('');
@@ -232,6 +231,7 @@ export class CustomersComponent implements OnInit {
 
   openEdit(customer: Customer): void {
     if (this.loadingDetails() || this.saving()) return;
+    this.brandService.load();
     this.refreshStations();
     this.loadingDetails.set(true);
     this.data.getCustomer(customer.id).subscribe({

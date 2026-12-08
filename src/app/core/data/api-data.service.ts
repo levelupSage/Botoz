@@ -341,20 +341,10 @@ export class ApiDataService extends DataService {
 
   // ---- Customers ------------------------------------------------------
   getCustomers(): Observable<Customer[]> {
-    return this.paged<Json>('/api/admin/customers', { status: 'ALL' }, ['customers']).pipe(
-      switchMap((rows) =>
-        this.request<Json>(this.http.get(`${this.baseUrl}/api/admin/customers/options`)).pipe(
-          tap((options) => {
-            const stations = Array.isArray(options['stations']) ? options['stations'] : [];
-            for (const item of stations) {
-              const station = this.asJson(item);
-              this.stationByName.set(this.text(station['name']).toLowerCase(), this.number(station['id']));
-            }
-          }),
-          map(() => rows.map((row) => this.toCustomer(row))),
-        ),
-      ),
-    );
+    // Customer rows already contain stationName/stationId. Keep the list usable
+    // even if the separate station-options endpoint is unavailable.
+    return this.paged<Json>('/api/admin/customers', { status: 'ALL' }, ['customers'])
+      .pipe(map((rows) => rows.map((row) => this.toCustomer(row))));
   }
 
   getCustomerProfileCandidates(): Observable<Customer[]> {
@@ -380,20 +370,6 @@ export class ApiDataService extends DataService {
   getCustomer(id: number): Observable<Customer> {
     return this.request<Json>(this.http.get(`${this.baseUrl}/api/admin/customers/${id}`)).pipe(
       map((body) => this.toCustomer(body)),
-    );
-  }
-
-  getStations(): Observable<Station[]> {
-    return this.request<Json>(this.http.get(`${this.baseUrl}/api/admin/customers/options`)).pipe(
-      map((options) => {
-        const rows = Array.isArray(options['stations']) ? options['stations'] : [];
-        return rows.map((item) => {
-          const row = this.asJson(item);
-          const station = { id: this.number(row['id']), name: this.text(row['name']) };
-          if (station.id && station.name) this.stationByName.set(station.name.toLowerCase(), station.id);
-          return station;
-        }).filter((station) => station.id > 0 && station.name.length > 0);
-      }),
     );
   }
 
@@ -522,12 +498,6 @@ export class ApiDataService extends DataService {
 
   updateOrderWorkStatus(id: number, status: 'NOT_BOLLED' | 'BILLED' | 'DISPATCHED' | 'CONFIRM'): Observable<Order> {
     return this.request<Json>(this.http.patch(`${this.baseUrl}/api/admin/orders/${id}/work-status`, { workStatus: status })).pipe(map((body) => this.toOrder(body)));
-  }
-
-  getOrderStatusOptions(): Observable<{ statuses: string[]; workStatuses: string[] }> {
-    return this.request<Json>(this.http.get(`${this.baseUrl}/api/admin/orders/status-options`)).pipe(map((body) => ({
-      statuses: this.stringArray(body['statuses']), workStatuses: this.stringArray(body['workStatuses']),
-    })));
   }
 
   getOrder(id: number): Observable<Order> {
@@ -1120,6 +1090,9 @@ export class ApiDataService extends DataService {
       apiId: this.number(row['id']) || fallback?.apiId,
       customerId: this.number(customer['id']) || fallback?.customerId || 0,
       customer: this.text(customer['name']) || this.text(customer['businessName']) || fallback?.customer || '',
+      customerCode: this.text(customer['customerCode']) || fallback?.customerCode,
+      customerCategory: this.text(customer['category'] ?? row['customerCategory']) || fallback?.customerCategory,
+      customerStation: this.text(customer['station'] ?? customer['stationName']) || fallback?.customerStation,
       date: this.formatDate(this.text(row['createdAt'])) || fallback?.date || '',
       status: this.orderStatus(rawWorkStatus || rawBookingStatus),
       bookingStatus: rawBookingStatus || undefined,
