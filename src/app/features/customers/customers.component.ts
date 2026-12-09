@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
   HostListener,
   inject,
@@ -18,6 +19,7 @@ import { BrandService } from '../../core/services/brand.service';
 import { BasketService } from '../../core/services/basket.service';
 import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
+import { PaginationComponent, pageItems } from '../../shared/pagination.component';
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const LOGIN_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{2,79}$/;
@@ -38,12 +40,18 @@ const phoneNumberValidator: ValidatorFn = (control: AbstractControl): Validation
  */
 @Component({
   selector: 'app-customers',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, PaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './customers.component.html',
   styleUrl: './customers.component.scss',
 })
 export class CustomersComponent implements OnInit {
+  readonly pageItems = pageItems;
+  readonly customerPage = signal(0);
+  private readonly resetCustomerPage = effect(() => {
+    this.search(); this.categoryFilter(); this.statusFilter();
+    this.customerPage.set(0);
+  });
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly catalog = inject(CatalogService);
   private readonly brandService = inject(BrandService);

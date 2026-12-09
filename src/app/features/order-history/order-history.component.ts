@@ -5,6 +5,7 @@ import { Customer, Order, OrderItem } from '../../core/models';
 import { orderStatusClass } from '../../core/utils/order-status.util';
 import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
+import { PaginationComponent } from '../../shared/pagination.component';
 
 interface HistoryRow {
   order: Order;
@@ -41,7 +42,7 @@ const MONTHS = [
  */
 @Component({
   selector: 'app-order-history',
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, PaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './order-history.component.html',
   styleUrl: './order-history.component.scss',
@@ -55,6 +56,20 @@ export class OrderHistoryComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly search = signal('');
   readonly selected = signal<Order | null>(null);
+  readonly currentPage = signal(0);
+  readonly previousPage = signal(0);
+  readonly pageSize = 10;
+
+  pageRows(rows: HistoryRow[], page: number): HistoryRow[] {
+    const index = Math.min(page, Math.max(0, Math.ceil(rows.length / this.pageSize) - 1));
+    return rows.slice(index * this.pageSize, (index + 1) * this.pageSize);
+  }
+
+  setSearch(value: string): void {
+    this.search.set(value);
+    this.currentPage.set(0);
+    this.previousPage.set(0);
+  }
 
   private readonly orders = signal<Order[]>([]);
 
@@ -100,8 +115,8 @@ export class OrderHistoryComponent implements OnInit {
   private toRow(order: Order): HistoryRow {
     return {
       order,
-      assignedTo: order.createdBy === 'Customer' ? 'Order Entry' : order.createdBy,
-      station: this.customerStation(order.customerId),
+      assignedTo: order.assignedUserId ? `Backend User #${order.assignedUserId}` : 'Unassigned',
+      station: order.customerStation || this.customerStation(order.customerId),
     };
   }
 
@@ -154,6 +169,8 @@ export class OrderHistoryComponent implements OnInit {
   }
 
   applySelection(): void {
+    this.currentPage.set(0);
+    this.previousPage.set(0);
     this.viewYear.set(this.selYear());
     this.viewMonth.set(this.selMonth());
     this.toast.show(`Showing ${MONTHS[this.selMonth()]} ${this.selYear()}`);

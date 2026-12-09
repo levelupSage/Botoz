@@ -159,9 +159,9 @@ td:first-child small {
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  color: #f0b4b4;
-  background: #3a2020;
-  border: 1px solid #5a2e2e;
+  color: var(--message-error-text);
+  background: var(--message-error-bg);
+  border: 1px solid var(--message-error-border);
   border-radius: 10px;
   padding: 12px 14px;
 }

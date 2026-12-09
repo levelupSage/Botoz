@@ -411,9 +411,9 @@ main {
   text-align: left;
 }
 
-.toast.success { border-color: #34785d; }
-.toast.error { border-color: #8b3f42; }
-.toast.info { border-color: #806b3c; }
+.toast.success { border-color: var(--message-success-border); }
+.toast.error { border-color: var(--message-error-border); }
+.toast.info { border-color: var(--message-info-border); }
 
 .toast-icon {
   display: grid;

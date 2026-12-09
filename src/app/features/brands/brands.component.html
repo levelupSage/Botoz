@@ -54,7 +54,7 @@
 <div class="notice error">{{ error() }} <button class="btn small" (click)="retry()">Retry</button></div>
 } @else {
 <div class="brand-grid">
-  @for (brand of brands(); track brand.id) {
+  @for (brand of pageItems(brands(), brandPage()); track brand.id) {
   <article class="card brand-card">
     <div class="brand-main">
       @if (brand.logoUrl) {
@@ -128,4 +128,5 @@
   <div class="card empty">No brands yet.</div>
   }
 </div>
+<app-pagination [total]="brands().length" [(page)]="brandPage" label="Brands pagination" />
 }

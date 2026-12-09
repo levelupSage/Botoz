@@ -65,7 +65,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (c of filtered(); track c.id) {
+          @for (c of pageItems(filtered(), customerPage()); track c.id) {
             <tr>
               <td>
                 <strong>{{ c.customerId || ('CUS-' + ('' + c.id).padStart(4, '0')) }}</strong>
@@ -145,6 +145,7 @@
         </tbody>
       </table>
     </div>
+    <app-pagination [total]="filtered().length" [(page)]="customerPage" label="Customers pagination" />
   </div>
 
   <div class="notice footer-note">

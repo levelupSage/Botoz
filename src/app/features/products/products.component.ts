@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal } from '@angular/core';
+import { PaginationComponent, pageItems } from '../../shared/pagination.component';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize, switchMap } from 'rxjs';
 import { Customer, Product, ProductImage, PriceTier } from '../../core/models';
@@ -27,12 +28,18 @@ interface PhotoDraft { name: string; caption: string; src: string; file: File; }
  */
 @Component({
   selector: 'app-products',
-  imports: [OrderModalComponent, ProductModalComponent, BasketReviewModalComponent],
+  imports: [OrderModalComponent, ProductModalComponent, BasketReviewModalComponent, PaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './products.component.html',
   styleUrl: './products.component.scss',
 })
 export class ProductsComponent implements OnInit {
+  readonly pageItems = pageItems;
+  readonly productPage = signal(0);
+  private readonly resetProductPage = effect(() => {
+    this.search(); this.brandFilter(); this.sizeFilter(); this.minMrp(); this.maxMrp(); this.sort(); this.statusFilter();
+    this.productPage.set(0);
+  });
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly catalog = inject(CatalogService);
   private readonly basket = inject(BasketService);

@@ -50,14 +50,26 @@ form { display: grid; gap: 17px; }
 .field label { color: var(--text); font-size: 12px; font-weight: 750; }
 .field input { width: 100%; min-height: 48px; padding: 0 13px; border: 1px solid var(--line); border-radius: 10px; outline: none; color: var(--text); background: var(--panel2); }
 .field input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px #c6a15a22; }
+.field input:-webkit-autofill,
+.field input:-webkit-autofill:hover {
+  -webkit-text-fill-color: var(--text);
+  -webkit-box-shadow: 0 0 0 1000px var(--panel2) inset;
+  caret-color: var(--text);
+}
+.field input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text);
+  -webkit-box-shadow: 0 0 0 1000px var(--panel2) inset, 0 0 0 3px var(--focus-tint);
+  border-color: var(--gold);
+  caret-color: var(--text);
+}
 .password-field { position: relative; }
 .password-field input { padding-right: 60px; }
-.reveal { position: absolute; top: 0; right: 5px; height: 48px; padding: 0 10px; border: 0; color: var(--gold); background: transparent; font-size: 11px; font-weight: 750; cursor: pointer; }
+.reveal { position: absolute; top: 0; right: 5px; height: 48px; padding: 0 10px; border: 0; color: var(--gold2); background: transparent; font-size: 11px; font-weight: 750; cursor: pointer; }
 .err { color: var(--red); font-size: 11px; }
 .btn.full { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; margin-top: 4px; padding: 0 16px; font-size: 13px; }
 .btn.full span { font-size: 18px; }
 .btn:disabled { opacity: .65; cursor: wait; }
-.notice.error { margin-bottom: 16px; padding: 12px; border: 1px solid #744044; border-radius: 10px; color: #ffc5c5; background: #51242455; font-size: 12px; }
+.notice.error { margin-bottom: 16px; padding: 12px; border: 1px solid var(--message-error-border); border-radius: 10px; color: var(--message-error-text); background: var(--message-error-bg); font-size: 12px; }
 .account-note { display: flex; gap: 10px; margin-top: 23px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); }
 .note-icon { display: grid; flex: 0 0 auto; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: #121316; background: var(--gold); font-size: 11px; font-weight: 900; }
 .account-note p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
