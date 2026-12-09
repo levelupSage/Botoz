@@ -294,6 +294,7 @@ h3 {
 }
 
 /* Shared order-status colors. Unknown and work-only states stay neutral. */
+.pill.order-status { min-height: 28px; padding: 5px 11px; font-size: 12px; line-height: 1.2; }
 .order-status.status-booked { color: var(--gold2); background: light-dark(#f7efdc, #3a3020); }
 .order-status.status-pending { color: light-dark(#8a530e, #e5a64e); background: light-dark(#fbeed9, #3d2c18); }
 .order-status.status-progress { color: light-dark(#275f9c, #70a8ef); background: light-dark(#e4effd, #1d3048); }
