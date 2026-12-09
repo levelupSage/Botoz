@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DataService } from '../../core/data/data.service';
-import { Customer, Order, OrderItem, OrderStatus } from '../../core/models';
+import { Customer, Order, OrderItem } from '../../core/models';
 import { orderStatusClass } from '../../core/utils/order-status.util';
 import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -167,7 +167,12 @@ export class OrderHistoryComponent implements OnInit {
     this.selMonth.set(Number(value));
   }
 
-  statusClass(status: OrderStatus): string {
+  orderStatus(order: Order): string {
+    const status = order.bookingStatus?.trim();
+    return status ? status.toLowerCase().replace(/(^|[_\s-])\w/g, (letter) => letter.toUpperCase().replace(/[_-]/, ' ')) : 'Status unavailable';
+  }
+
+  statusClass(status: string): string {
     return orderStatusClass(status);
   }
 

@@ -710,6 +710,11 @@ tr:last-child td {
   white-space: nowrap;
 }
 
+.detail-order-table .pill.order-status {
+  padding: 5px 11px;
+  font-size: 12px;
+}
+
 .detail-product-line {
   display: flex;
   align-items: center;
