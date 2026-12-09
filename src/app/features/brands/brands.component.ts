@@ -3,6 +3,7 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { Brand } from '../../core/models';
 import { BrandService } from '../../core/services/brand.service';
 import { ToastService } from '../../core/services/toast.service';
+import { PaginationComponent, pageItems } from '../../shared/pagination.component';
 
 const BRAND_NAME_PATTERN = /^[\p{L}\p{N}](?:[\p{L}\p{N} .]*[\p{L}\p{N}.])?$/u;
 
@@ -14,12 +15,14 @@ function brandNameValidator(control: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-brands',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, PaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './brands.component.html',
   styleUrl: './brands.component.scss',
 })
 export class BrandsComponent implements OnInit {
+  readonly pageItems = pageItems;
+  readonly brandPage = signal(0);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly brandService = inject(BrandService);
   private readonly toast = inject(ToastService);

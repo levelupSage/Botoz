@@ -54,7 +54,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (account of staff(); track account.id) {
+        @for (account of pageItems(staff(), staffPage()); track account.id) {
         <tr>
           <td>
             <strong>{{ account.name }}</strong>
@@ -114,6 +114,7 @@
       </tbody>
     </table>
   </div>
+  <app-pagination [total]="staff().length" [(page)]="staffPage" label="Staff pagination" />
   }
 </section>
 

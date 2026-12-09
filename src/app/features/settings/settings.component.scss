@@ -88,10 +88,10 @@
 
 .notice {
   padding: 12px 14px;
-  border: 1px solid #4b3c20;
+  border: 1px solid var(--message-info-border);
   border-radius: 10px;
-  color: var(--gold2);
-  background: #30291b;
+  color: var(--message-info-text);
+  background: var(--message-info-bg);
   font-size: 12px;
 }
 
@@ -144,7 +144,7 @@
   font-weight: 700;
 }
 
-.payment-field b { color: #e66a6a; }
+.payment-field b { color: light-dark(#a23838, #e66a6a); }
 .payment-field input {
   width: 100%;
   min-height: 42px;
@@ -168,7 +168,7 @@
 }
 
 .payment-field small {
-  color: #ff9292;
+  color: light-dark(#a23838, #ff9292);
   font-size: 11px;
   font-weight: 650;
 }

@@ -37,7 +37,7 @@
       class="search"
       placeholder="Search order ID, customer, date or product…"
       [value]="search()"
-      (input)="search.set($any($event.target).value)"
+      (input)="setSearch($any($event.target).value)"
     />
   </div>
 </div>
@@ -57,8 +57,9 @@
       <span class="pill gold">{{ currentGroup().rows.length }} order(s)</span>
     </div>
     <ng-container
-      *ngTemplateOutlet="historyTable; context: { rows: currentGroup().rows }"
+      *ngTemplateOutlet="historyTable; context: { rows: pageRows(currentGroup().rows, currentPage()) }"
     ></ng-container>
+    <app-pagination [total]="currentGroup().rows.length" [(page)]="currentPage" label="Current month orders pagination" />
   </div>
 
   <!-- Previous month -->
@@ -71,8 +72,9 @@
       <span class="pill gray">{{ previousGroup().rows.length }} order(s)</span>
     </div>
     <ng-container
-      *ngTemplateOutlet="historyTable; context: { rows: previousGroup().rows }"
+      *ngTemplateOutlet="historyTable; context: { rows: pageRows(previousGroup().rows, previousPage()) }"
     ></ng-container>
+    <app-pagination [total]="previousGroup().rows.length" [(page)]="previousPage" label="Previous month orders pagination" />
   </div>
 
   <div class="notice footer-note">
@@ -129,9 +131,9 @@
 
 @if (selected(); as o) {
   <div class="modal-backdrop" (click)="close()">
-    <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal history-modal" role="dialog" aria-modal="true" aria-labelledby="history-order-title" (keydown.escape)="close()" (click)="$event.stopPropagation()">
       <div class="modal-head">
-        <h2>Order {{ o.id }}</h2>
+        <div><h2 id="history-order-title">Order {{ o.id }}</h2><div class="muted">Order details · Read only</div></div>
         <button class="icon-btn" (click)="close()" aria-label="Close">✕</button>
       </div>
       <div class="split">
@@ -152,6 +154,7 @@
           <strong>{{ o.items.length }}</strong>
         </div>
       </div>
+      <h3 class="lines-heading">Order items <span>{{ o.items.length }}</span></h3>
       <div class="table-wrap detail-table">
         <table>
           <thead>

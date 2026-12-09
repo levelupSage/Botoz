@@ -48,31 +48,35 @@
 }
 
 .status-tab.active {
-  background: #176b41;
+  color: light-dark(#17603d, #f5f5f6);
+  background: light-dark(#dfebe1, #176b41);
+  border-color: light-dark(#c1d4c4, transparent);
 }
 
 .status-tab.active.selected {
-  border-color: #38a86c;
+  border-color: light-dark(#36825b, #38a86c);
 }
 
 .status-tab.inactive {
-  background: #a91f27;
+  color: light-dark(#8c3038, #f5f5f6);
+  background: light-dark(#f1e1df, #a91f27);
+  border-color: light-dark(#ddc2bf, transparent);
 }
 
 .status-tab.inactive.selected {
-  border-color: #ed6870;
+  border-color: light-dark(#b7555c, #ed6870);
 }
 
 .status-dot {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #70dda0;
+  background: light-dark(#36825b, #70dda0);
   box-shadow: 0 0 0 3px rgb(112 221 160 / 15%);
 }
 
 .status-tab.inactive .status-dot {
-  background: #ff858b;
+  background: light-dark(#b7555c, #ff858b);
   box-shadow: 0 0 0 3px rgb(255 133 139 / 15%);
 }
 
@@ -149,9 +153,9 @@ tr:last-child td {
 }
 
 .notice.error {
-  background: light-dark(#fbeaea, #3a2020);
-  border-color: light-dark(#e9b1b1, #5a2e2e);
-  color: light-dark(#8c3030, #f0b4b4);
+  background: var(--message-error-bg);
+  border-color: var(--message-error-border);
+  color: var(--message-error-text);
 }
 
 .customer-save-error {

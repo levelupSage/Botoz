@@ -178,7 +178,7 @@
   <div class="notice error">{{ error() }} <button class="btn small" (click)="retryCatalogLoad()">Retry</button></div>
 } @else {
   <div class="grid product-grid" [class.compact-grid]="orderingMode() || isCustomer()" [class.order-grid]="orderingMode()">
-    @for (p of results(); track p.id) {
+    @for (p of pageItems(results(), productPage(), 20); track p.id) {
       <article class="card product" [class.compact-product]="orderingMode() || isCustomer()" [class.order-product]="orderingMode()" [class.catalogue-product]="!orderingMode() && !isCustomer()">
         <div class="product-art">
           @if (imageSrc(p)) {
@@ -241,6 +241,7 @@
       <div class="card empty">No products match this filter.</div>
     }
   </div>
+  <app-pagination [total]="results().length" [size]="20" [(page)]="productPage" label="Products pagination" />
 }
 
 @if (deactivateProduct(); as product) {

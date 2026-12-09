@@ -144,9 +144,9 @@
 }
 
 .notice.error {
-  background: light-dark(#fbeaea, #3a2020);
-  border-color: light-dark(#e9b1b1, #5a2e2e);
-  color: light-dark(#8c3030, #f0b4b4);
+  background: var(--message-error-bg);
+  border-color: var(--message-error-border);
+  color: var(--message-error-text);
 }
 
 @media (max-width: 700px) {

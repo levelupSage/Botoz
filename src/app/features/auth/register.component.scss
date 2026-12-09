@@ -50,8 +50,8 @@ input[type='checkbox'] { accent-color: var(--gold); width: 16px; height: 16px; m
 .form-actions .btn { min-height: 42px; padding: 0 17px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .form-actions button:disabled { opacity: .55; cursor: not-allowed; }
 .notice { margin-bottom: 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; font-size: 12px; }
-.notice.error { border-color: #7b3c3c; color: #ffc5c5; background: #51242455; }
-.notice.success { border-color: #347a56; color: #b4f0cf; background: #1c563655; }
+.notice.error { border-color: var(--message-error-border); color: var(--message-error-text); background: var(--message-error-bg); }
+.notice.success { border-color: var(--message-success-border); color: var(--message-success-text); background: var(--message-success-bg); }
 
 @media (max-width: 680px) {
   .register-page { padding: 14px; }

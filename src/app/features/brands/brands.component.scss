@@ -383,9 +383,9 @@
 }
 
 .notice.error {
-  border-color: light-dark(#e9b1b1, #5a2e2e);
-  color: light-dark(#8c3030, #f0b4b4);
-  background: light-dark(#fbeaea, #3a2020);
+  border-color: var(--message-error-border);
+  color: var(--message-error-text);
+  background: var(--message-error-bg);
 }
 
 /* The global modal rules set light header/footer surfaces. Keep this modal as

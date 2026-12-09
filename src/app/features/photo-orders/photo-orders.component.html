@@ -27,7 +27,7 @@
   </div>
   @if (incoming().length) {
     <div class="table-wrap"><table><thead><tr><th>REQUEST</th><th>CUSTOMER / DATE</th><th>PHOTOS</th><th>THUMBNAILS · CLICK TO ENLARGE</th><th>REVIEW</th><th></th></tr></thead><tbody>
-      @for (request of incoming(); track request.id) {
+      @for (request of pageItems(incoming(), incomingPage()); track request.id) {
         <tr>
           <td><strong>#{{ request.id }}</strong><div class="muted">{{ request.customerCode }}</div></td>
           <td><strong>{{ request.customerName }}</strong><div class="muted">{{ formatDate(request.createdAt) }}</div></td>
@@ -38,6 +38,7 @@
         </tr>
       }
     </tbody></table></div>
+    <app-pagination [total]="incoming().length" [(page)]="incomingPage" label="Incoming picture requests pagination" />
   } @else { <div class="empty">{{ loading() ? 'Loading incoming requests…' : loadError() ? 'Incoming requests could not be loaded.' : 'No incoming picture requests.' }}</div> }
 </section>
 
@@ -48,7 +49,7 @@
   </div>
   @if (pending().length) {
     <div class="table-wrap"><table><thead><tr><th>PENDING ORDER</th><th>CUSTOMER / DATE</th><th>PHOTOS</th><th>THUMBNAILS · CLICK TO ENLARGE</th><th>STATUS</th><th>{{ canManage() ? 'ASSIGN TO CREATE ORDER' : 'ACTIONS' }}</th></tr></thead><tbody>
-      @for (request of pending(); track request.id) {
+      @for (request of pageItems(pending(), pendingPage()); track request.id) {
         <tr>
           <td><strong>#{{ request.id }}</strong><div class="muted">{{ request.customerCode }}</div></td>
           <td><strong>{{ request.customerName }}</strong><div class="muted">{{ formatDate(request.createdAt) }}</div></td>
@@ -74,6 +75,7 @@
         </tr>
       }
     </tbody></table></div>
+    <app-pagination [total]="pending().length" [(page)]="pendingPage" label="Pending picture orders pagination" />
   } @else { <div class="empty">{{ loading() ? 'Loading pending requests…' : loadError() ? 'Pending requests could not be loaded.' : 'No pending picture orders.' }}</div> }
 </section>
 
@@ -82,7 +84,7 @@
   @if (processed().length) {
     <div class="card processed-card"><div class="table-wrap"><table>
       <thead><tr><th>REQUEST</th><th>CUSTOMER</th><th>PHOTOS</th><th>THUMBNAILS</th><th>RESULT</th><th></th></tr></thead><tbody>
-      @for (request of processed(); track request.id) {
+      @for (request of pageItems(processed(), processedPage()); track request.id) {
         <tr>
           <td><strong>#{{ request.id }}</strong></td>
           <td>{{ request.customerName }}</td>
@@ -92,7 +94,7 @@
           <td class="row-actions"><button type="button" class="btn small" (click)="openDetails(request)">Details</button><button type="button" class="btn small" (click)="processedRequest.set(request)">View request</button></td>
         </tr>
       }
-      </tbody></table></div></div>
+      </tbody></table></div><app-pagination [total]="processed().length" [(page)]="processedPage" label="Processed picture requests pagination" /></div>
   } @else { <p class="muted">{{ loading() ? 'Loading processed requests…' : loadError() ? 'Processed requests could not be loaded.' : 'No processed picture requests.' }}</p> }
 </details>
 <p class="picture-orders-help muted">Photo requests and regular orders are separate queues. Assigned picture orders create regular orders for Backend Users.</p>

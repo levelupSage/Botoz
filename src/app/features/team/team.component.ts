@@ -5,18 +5,21 @@ import { DataService } from '../../core/data/data.service';
 import { RegisterAccountRequest, RegisterableAccountRole, RegistrationMenuOption, Staff } from '../../core/models';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
+import { PaginationComponent, pageItems } from '../../shared/pagination.component';
 
 const STRONG_PASSWORD = /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,72}$/;
 const LOGIN_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{2,99}$/;
 
 @Component({
   selector: 'app-team',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, PaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './team.component.html',
   styleUrl: './team.component.scss',
 })
 export class TeamComponent implements OnInit {
+  readonly pageItems = pageItems;
+  readonly staffPage = signal(0);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly data = inject(DataService);
   private readonly fb = inject(FormBuilder);

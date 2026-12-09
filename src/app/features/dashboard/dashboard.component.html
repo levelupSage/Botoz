@@ -1,5 +1,5 @@
 <div class="dashboard-head">
-  <div><h1>Dashboard</h1><p>Track your orders and fulfilment at a glance.</p></div>
+  <div><h1>Dashboard</h1><p>{{ isAdmin() ? 'Track your orders and fulfilment at a glance.' : 'Overview of orders assigned to you.' }}</p></div>
   @if (isAdmin()) { <label class="range-control"><span>Date range</span><select aria-label="Date range"><option>Last 3 days</option></select></label> }
 </div>
 
@@ -69,5 +69,5 @@
     </section>
   </div>
 } @else {
-  <div class="grid stats">@for (s of stats(); track s.label) { <div class="card stat"><div class="stat-icon">{{ s.icon }}</div><div class="muted stat-label">{{ s.label }}</div><div class="stat-num">{{ s.value }}</div><div class="stat-foot">{{ s.foot }}</div></div> }</div>
+  <div class="kpi-grid">@for (s of stats(); track s.label) { <div class="kpi" [class]="'kpi ' + (s.label === 'Pending' ? 'tone-pending' : s.label === 'In progress' ? 'tone-progress' : 'tone-total')"><div class="kpi-heading"><span>{{ s.label }}</span><span class="metric-icon" aria-hidden="true">{{ s.icon }}</span></div><strong>{{ s.value }}</strong><span class="kpi-foot">{{ s.foot }}</span></div> }</div>
 }

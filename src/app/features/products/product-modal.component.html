@@ -1,7 +1,7 @@
 <div class="modal-backdrop">
-  <div class="modal" (click)="$event.stopPropagation()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="product-editor-title" (click)="$event.stopPropagation()">
     <div class="modal-head">
-      <h2>{{ isEdit() ? 'Edit product' : 'Add product' }}</h2>
+      <h2 id="product-editor-title">{{ isEdit() ? 'Edit product' : 'Add product' }}</h2>
       <button class="icon-btn" (click)="cancel()" aria-label="Close">✕</button>
     </div>
 

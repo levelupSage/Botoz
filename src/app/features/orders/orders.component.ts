@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DataService } from '../../core/data/data.service';
 import { BackendUserOption, Customer, Order, OrderItem, OrderPackingResult, OrderStatus } from '../../core/models';
@@ -10,6 +10,7 @@ import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
 import { assignedBookingLabel, filterAssignedOrders } from './assigned-orders.util';
 import { orderStatusClass } from '../../core/utils/order-status.util';
+import { PaginationComponent } from '../../shared/pagination.component';
 
 interface LiveBasket {
   customer: Customer;
@@ -25,13 +26,15 @@ type SizeDisposition = 'ready' | 'pending';
  */
 @Component({
   selector: 'app-orders',
-  imports: [],
+  imports: [PaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './orders.component.html',
   styleUrl: './orders.component.scss',
 })
 export class OrdersComponent implements OnInit {
   readonly orderStatusClass = orderStatusClass;
+  readonly page = signal(0);
+  readonly pageSize = 10;
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly data = inject(DataService);
   private readonly appState = inject(AppStateService);
@@ -180,6 +183,23 @@ export class OrdersComponent implements OnInit {
       return completed(a) - completed(b) || rank(a) - rank(b);
     });
   });
+
+  readonly paginatedSource = computed(() => this.isNewOrdersView()
+    ? this.isBackendUser() ? this.assignedOrders() : this.queueOrders()
+    : this.filtered());
+  readonly visibleOrders = computed(() => {
+    const orders = this.paginatedSource();
+    const page = Math.min(this.page(), Math.max(0, Math.ceil(orders.length / this.pageSize) - 1));
+    return orders.slice(page * this.pageSize, (page + 1) * this.pageSize);
+  });
+
+  constructor() {
+    effect(() => {
+      this.search(); this.customerStatusFilter(); this.categoryFilter();
+      this.statusFilter(); this.workStatusFilter(); this.queueTab(); this.dashboardDate();
+      this.page.set(0);
+    });
+  }
 
   queueCount(tab: QueueTab): number {
     if (tab === 'basket') return this.liveBasketTotal();

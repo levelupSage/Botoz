@@ -7,12 +7,17 @@ import { CatalogService } from '../../core/services/catalog.service';
 import { AppStateService } from '../../core/services/app-state.service';
 import { ToastService } from '../../core/services/toast.service';
 import { activeImageSrc, isOrderableFor, money, priceFor } from '../../core/utils/pricing.util';
+import { PaginationComponent, pageItems } from '../../shared/pagination.component';
 
 @Component({
-  selector: 'app-photo-orders', imports: [], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'app-photo-orders', imports: [PaginationComponent], changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './photo-orders.component.html', styleUrl: './photo-orders.component.scss',
 })
 export class PhotoOrdersComponent {
+  readonly pageItems = pageItems;
+  readonly incomingPage = signal(0);
+  readonly pendingPage = signal(0);
+  readonly processedPage = signal(0);
   private composerSession = 0;
   private readonly api = inject(AdminPhotoOrderService);
   private readonly router = inject(Router);
@@ -121,6 +126,7 @@ export class PhotoOrdersComponent {
 
   refresh(): void {
     if (this.loading()) return;
+    this.incomingPage.set(0); this.pendingPage.set(0); this.processedPage.set(0);
     this.loading.set(true);
     this.loadError.set('');
     const search = this.search();
