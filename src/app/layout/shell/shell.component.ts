@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, ViewChild } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 import { AppStateService } from '../../core/services/app-state.service';
@@ -46,11 +46,24 @@ function toSlug(label: string): string {
   styleUrl: './shell.component.scss',
 })
 export class ShellComponent {
+  @ViewChild('mainScroll') private mainScroll?: ElementRef<HTMLElement>;
   private readonly appState = inject(AppStateService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly theme = inject(ThemeService);
+
+  constructor() {
+    let previousPath = this.router.url.split('?')[0];
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      takeUntilDestroyed(),
+    ).subscribe((event) => {
+      const path = event.urlAfterRedirects.split('?')[0];
+      if (path !== previousPath) this.mainScroll?.nativeElement.scrollTo({ top: 0 });
+      previousPath = path;
+    });
+  }
 
   readonly user = this.auth.user;
   readonly role = this.appState.role;

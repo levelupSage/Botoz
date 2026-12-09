@@ -5,7 +5,9 @@
 .layout {
   display: grid;
   grid-template-columns: 245px minmax(0, 1fr);
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 /* ---- Sidebar --------------------------------------------------------- */
@@ -123,8 +125,11 @@ aside {
 /* ---- Main ------------------------------------------------------------ */
 main {
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
 }
 
 .topbar {
@@ -321,6 +326,7 @@ main {
   .layout {
     display: block;
   }
+  main { height: 100%; }
   aside {
     display: none;
   }
@@ -442,7 +448,10 @@ main {
 @media print {
   .layout {
     display: block;
+    height: auto;
+    overflow: visible;
   }
+  main { height: auto; overflow: visible; }
   aside,
   .topbar,
   .mobile-nav,

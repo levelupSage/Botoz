@@ -17,6 +17,6 @@ export class LandingComponent implements OnInit, OnDestroy {
   showLandingLoader = this.landingVisit.consume();
   readonly year = new Date().getFullYear();
 
-  ngOnInit(): void { this.redirectTimer = setTimeout(() => this.router.navigateByUrl('/login', { replaceUrl: true }), 20000); }
+  ngOnInit(): void { this.redirectTimer = setTimeout(() => this.router.navigateByUrl('/login', { replaceUrl: true }), 5000); }
   ngOnDestroy(): void { if (this.redirectTimer) clearTimeout(this.redirectTimer); }
 }
