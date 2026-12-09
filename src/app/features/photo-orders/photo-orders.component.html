@@ -172,7 +172,7 @@
             <strong>{{ photo.caption || 'No caption' }}</strong>
             <div class="review-photo-actions" role="group" [attr.aria-label]="'Action for ' + (photo.caption || 'photo')">
               @if (decisions()[photo.id] === 'RED') {
-                <span class="pill blue">Pending order</span>
+                <span class="pill order-status status-pending">Pending order</span>
                 <button type="button" class="btn small danger" [disabled]="saving()" (click)="undoPending(photo.id)">Undo pending</button>
               } @else {
                 <button type="button" class="btn small primary" [attr.aria-pressed]="decisions()[photo.id] === 'GREEN'" [disabled]="saving()" (click)="openPhotoComposer(photo.id)">{{ photoDraftLines()[photo.id] ? 'Edit product' : 'Create order' }}</button>
@@ -248,7 +248,7 @@
           </tr></tbody></table></div>
         </section>
       } @else { <div class="empty">No product selected for this photo yet.</div> }
-      <section class="composer-section"><h3>Photo decisions <span class="pill gold">{{ reviewDecisionCount() }} / {{ request.photos.length }} selected</span></h3><div class="composer-progress">@for (item of request.photos; track item.id; let index = $index) { <span class="pill" [class.gold]="item.id === photo.id" [class.blue]="decisions()[item.id]">Photo {{ index + 1 }}: {{ decisions()[item.id] === 'RED' ? 'Pending' : photoDraftLines()[item.id] ? 'Product selected' : 'Not selected' }}</span> }</div><small class="muted">Select one product per photo. Choices are submitted when you save the review.</small></section>
+      <section class="composer-section"><h3>Photo decisions <span class="pill gold">{{ reviewDecisionCount() }} / {{ request.photos.length }} selected</span></h3><div class="composer-progress">@for (item of request.photos; track item.id; let index = $index) { <span class="pill" [class.gold]="item.id === photo.id" [class.blue]="decisions()[item.id] && decisions()[item.id] !== 'RED'" [class.order-status]="decisions()[item.id] === 'RED'" [class.status-pending]="decisions()[item.id] === 'RED'">Photo {{ index + 1 }}: {{ decisions()[item.id] === 'RED' ? 'Pending' : photoDraftLines()[item.id] ? 'Product selected' : 'Not selected' }}</span> }</div><small class="muted">Select one product per photo. Choices are submitted when you save the review.</small></section>
       <footer class="modal-actions review-footer"><button type="button" class="btn" [disabled]="saving()" (click)="closePhotoComposer()">Close</button><button type="button" class="btn primary" [disabled]="saving() || composerProductLoading() || !!composerProduct() || decisions()[photo.id] !== 'GREEN' || !photoDraftLines()[photo.id]" (click)="finishPhotoSelection()">{{ saving() ? 'Creating order…' : reviewDecisionCount() === request.photos.length ? 'Done · Create order' : 'Done · Continue review' }}</button></footer>
     </section></div>
   }

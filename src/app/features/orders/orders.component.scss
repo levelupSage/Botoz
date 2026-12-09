@@ -319,8 +319,6 @@ tr:last-child td {
   padding: 4px 12px;
   border: 1px solid transparent;
   border-radius: 20px;
-  color: light-dark(#24704f, #8fd3b4);
-  background: light-dark(#e5f4ed, #1e3b30);
   font-size: 12px;
   font-weight: 800;
 }
@@ -1156,12 +1154,6 @@ input.size-qty::-webkit-outer-spin-button {
   margin-top: 16px;
   padding-top: 16px;
   border-top: 1px solid var(--line);
-}
-
-.order-detail-modal .booking-pill {
-  border-color: transparent;
-  color: #8fd3b4;
-  background: #1e3b30;
 }
 
 @media (max-width: 720px) {

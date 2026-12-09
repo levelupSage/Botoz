@@ -20,6 +20,24 @@ import {
   BackendUserOption,
 } from '../models';
 
+export interface DailyOrderCount {
+  label: string;
+  date: string;
+  pendingLabel: string;
+  pendingOrders: number;
+  inProgressLabel: string;
+  inProgressOrders: number;
+  dispatchedLabel: string;
+  dispatchedOrders: number;
+  totalOrders: number;
+}
+
+export interface DailyOrderCounts {
+  today: DailyOrderCount;
+  yesterday: DailyOrderCount;
+  dayBeforeYesterday: DailyOrderCount;
+}
+
 /**
  * Abstract data layer for the whole app.
  *
@@ -79,6 +97,7 @@ export abstract class DataService {
   abstract deleteStaff(id: number): Observable<void>;
 
   // ---- Orders ---------------------------------------------------------
+  abstract getDailyOrderCounts(): Observable<DailyOrderCounts>;
   abstract getOrders(): Observable<Order[]>;
   abstract getAssignedOrders(): Observable<Order[]>;
   abstract updateOrderWorkStatus(id: number, status: 'NOT_BOLLED' | 'BILLED' | 'DISPATCHED' | 'CONFIRM'): Observable<Order>;

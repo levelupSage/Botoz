@@ -111,7 +111,7 @@
             </td>
             <td>{{ row.assignedTo }}</td>
             <td>
-              <span class="pill" [class]="'pill ' + statusClass(row.order.status)">
+              <span class="pill order-status" [class]="'pill order-status ' + statusClass(row.order.status)">
                 {{ row.order.status }}
               </span>
             </td>
@@ -145,7 +145,7 @@
         </div>
         <div>
           <div class="muted label">Status</div>
-          <span class="pill" [class]="'pill ' + statusClass(o.status)">{{ o.status }}</span>
+          <span class="pill order-status" [class]="'pill order-status ' + statusClass(o.status)">{{ o.status }}</span>
         </div>
         <div>
           <div class="muted label">Order lines</div>

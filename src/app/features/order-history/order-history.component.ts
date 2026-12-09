@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DataService } from '../../core/data/data.service';
 import { Customer, Order, OrderItem, OrderStatus } from '../../core/models';
+import { orderStatusClass } from '../../core/utils/order-status.util';
 import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
 
@@ -167,14 +168,7 @@ export class OrderHistoryComponent implements OnInit {
   }
 
   statusClass(status: OrderStatus): string {
-    switch (status) {
-      case 'Dispatched':
-        return 'gold';
-      case 'Processing':
-        return 'blue';
-      default:
-        return '';
-    }
+    return orderStatusClass(status);
   }
 
   distribution(item: OrderItem): string {

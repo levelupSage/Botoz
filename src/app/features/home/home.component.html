@@ -21,15 +21,27 @@
   }
 
   @if (brandError()) { <div class="notice error" role="alert">{{ brandError() }} <button class="btn small" (click)="retryBrands()">Retry brands</button></div> }
-  <div class="grid brand-grid">
+  @if (brandTiles().length) {
+  <section class="brand-carousel" aria-labelledby="brands-title">
+    <div class="brand-heading">
+      <div><h2 id="brands-title">Shop by brand</h2><p>Explore your favourite brands</p></div>
+      <div class="brand-controls">
+        <button type="button" class="brand-nav" aria-label="Previous brands" (click)="brandList.scrollBy({ left: -200, behavior: 'smooth' })"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg></button>
+        <button type="button" class="brand-nav" aria-label="Next brands" (click)="brandList.scrollBy({ left: 200, behavior: 'smooth' })"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6" /></svg></button>
+      </div>
+    </div>
+    <div #brandList class="brand-grid">
     @for (tile of brandTiles(); track tile.name) {
       <button class="card brand-card" (click)="browseBrand(tile.name)">
         <div class="brand-logo">@if (tile.logo) { <img [src]="tile.logo" [alt]="tile.name + ' logo'" /> } @else { {{ tile.name.charAt(0) }} }</div>
-        <strong>{{ tile.name }}</strong>
-        <div class="muted count">{{ tile.available }} products available</div>
+        <div class="brand-details"><strong>{{ tile.name }}</strong>
+          <div class="muted count">{{ tile.available }} products</div></div>
+        <span class="brand-arrow" aria-hidden="true">↗</span>
       </button>
     }
-  </div>
+    </div>
+  </section>
+  }
 
   <div class="card featured">
     <div class="card-head">

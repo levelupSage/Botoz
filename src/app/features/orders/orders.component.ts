@@ -9,6 +9,7 @@ import { BasketService } from '../../core/services/basket.service';
 import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
 import { assignedBookingLabel, filterAssignedOrders } from './assigned-orders.util';
+import { orderStatusClass } from '../../core/utils/order-status.util';
 
 interface LiveBasket {
   customer: Customer;
@@ -30,6 +31,7 @@ type SizeDisposition = 'ready' | 'pending';
   styleUrl: './orders.component.scss',
 })
 export class OrdersComponent implements OnInit {
+  readonly orderStatusClass = orderStatusClass;
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly data = inject(DataService);
   private readonly appState = inject(AppStateService);
@@ -45,11 +47,16 @@ export class OrdersComponent implements OnInit {
   readonly supportsOrderStatusUpdate = this.data.supportsOrderStatusUpdate;
   readonly error = signal<string | null>(null);
   readonly search = signal('');
-  readonly customerStatusFilter = signal<OrderStatus | ''>('');
+  readonly customerStatusFilter = signal('');
   readonly categoryFilter = signal<'All' | 'A' | 'B' | 'C'>('All');
   readonly statusFilter = signal('');
   readonly workStatusFilter = signal('');
   readonly queueTab = signal<QueueTab>('new');
+  readonly dashboardDate = signal('');
+  readonly dashboardDateLabel = computed(() => {
+    const date = this.dashboardDate();
+    return date ? new Date(`${date}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+  });
   readonly selected = signal<Order | null>(null);
   readonly previewImage = signal<{ src: string; alt: string } | null>(null);
   readonly showBill = signal(false);
@@ -126,7 +133,7 @@ export class OrdersComponent implements OnInit {
     return this.orders().filter((o) => {
       // The API scopes this response to the authenticated customer's own orders.
       // Do not compare customer IDs here: login account IDs may differ from customer IDs.
-      if (this.isCustomer() && status && o.status !== status) return false;
+      if (this.isCustomer() && status && this.customerOrderStatus(o) !== status) return false;
       if (!this.isCustomer() && this.isNewOrdersView() && o.status === 'Delivered') {
         return false;
       }
@@ -140,6 +147,13 @@ export class OrdersComponent implements OnInit {
     });
   });
 
+  readonly customerStatuses = computed(() => [...new Set(this.orders().map((order) => this.customerOrderStatus(order)))].sort());
+
+  customerOrderStatus(order: Order): string {
+    const status = order.bookingStatus?.trim();
+    return status ? status.toLowerCase().replace(/(^|[_\s-])\w/g, (letter) => letter.toUpperCase().replace(/[_-]/, ' ')) : 'Status unavailable';
+  }
+
   readonly assignedStatuses = computed(() => [...new Set(['Booked', 'Pending', 'In Progress', ...filterAssignedOrders(this.orders(), '', '').map((order) => this.bookingLabel(order))])]);
   readonly assignedOrders = computed(() => filterAssignedOrders(this.orders(), this.search(), this.statusFilter()));
 
@@ -148,7 +162,8 @@ export class OrdersComponent implements OnInit {
     const term = this.search().trim().toLowerCase();
     const category = this.categoryFilter();
     return this.orders().filter((order) => {
-      if (!this.inQueue(order, tab)) return false;
+      if (this.dashboardDate() && order.date !== this.dashboardDateLabel()) return false;
+      if (!(this.dashboardDate() && tab === 'new') && !this.inQueue(order, tab)) return false;
       if (this.statusFilter() && order.bookingStatus !== this.statusFilter()) return false;
       if (this.workStatusFilter() && order.rawWorkStatus !== this.workStatusFilter()) return false;
       const customer = this.catalog.customerById(order.customerId);
@@ -168,11 +183,16 @@ export class OrdersComponent implements OnInit {
 
   queueCount(tab: QueueTab): number {
     if (tab === 'basket') return this.liveBasketTotal();
-    return this.orders().filter((order) => this.inQueue(order, tab)).length;
+    return this.orders().filter((order) => (!this.dashboardDate() || order.date === this.dashboardDateLabel()) && ((this.dashboardDate() && tab === 'new') || this.inQueue(order, tab))).length;
   }
 
   selectQueue(tab: QueueTab): void {
     this.queueTab.set(tab);
+  }
+
+  clearDashboardDate(): void {
+    this.dashboardDate.set('');
+    this.router.navigate([], { relativeTo: this.route, queryParams: { date: null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   async updateWorkStatus(order: Order, value: string): Promise<void> {
@@ -466,6 +486,8 @@ export class OrdersComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    const date = this.route.snapshot.queryParamMap.get('date') ?? '';
+    if (this.isNewOrdersView() && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(new Date(`${date}T00:00:00`).getTime())) this.dashboardDate.set(date);
     if (this.isBackendUser()) {
       this.loadAssignedOrders();
       return;
@@ -518,19 +540,6 @@ export class OrdersComponent implements OnInit {
         this.toast.error(error instanceof Error ? error.message : 'Could not delete the order.');
       },
     });
-  }
-
-  statusClass(status: OrderStatus): string {
-    switch (status) {
-      case 'Delivered':
-        return 'gold';
-      case 'Dispatched':
-        return 'gold';
-      case 'Processing':
-        return 'blue';
-      default:
-        return '';
-    }
   }
 
   distribution(item: OrderItem): string {

@@ -10,10 +10,44 @@
   margin-bottom: 22px;
 }
 
-.brand-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.brand-carousel {
   margin-bottom: 18px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
 }
+
+.brand-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.brand-heading h2 { margin: 0; font-size: 17px; }
+.brand-heading p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+.brand-controls { display: flex; gap: 6px; }
+.brand-grid {
+  display: flex;
+  min-width: 0;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.brand-nav {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  padding: 0;
+}
+.brand-nav svg { width: 16px; height: 16px; }
+.brand-nav:hover { border-color: var(--gold); }
+.brand-nav:focus-visible, .brand-card:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 
 .scheme-banners {
   display: grid;
@@ -37,10 +71,21 @@
 }
 
 .brand-card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  flex: 0 0 180px;
+  width: 180px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  scroll-snap-align: start;
   text-align: left;
   cursor: pointer;
   border: 1px solid var(--line);
-  background: var(--panel);
+  background: var(--panel2);
+  transition: border-color .2s, transform .2s, box-shadow .2s;
 }
 
 .brand-card:hover {
@@ -57,11 +102,14 @@
   font-weight: 950;
   font-size: 18px;
   border-radius: 11px;
-  margin-bottom: 12px;
+  flex: none;
   overflow: hidden;
 }
 
 .brand-logo img { width: 100%; height: 100%; object-fit: contain; }
+.brand-details { min-width: 0; }
+.brand-details strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brand-arrow { margin-left: auto; color: var(--gold); font-size: 16px; }
 
 .count {
   font-size: 11px;
@@ -77,7 +125,8 @@
 }
 
 .feat-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .feat-item {
@@ -99,7 +148,7 @@
 
 .feat-art {
   width: 100%;
-  height: 190px;
+  height: clamp(90px, 12vh, 130px);
   background: light-dark(#e8e9ed, #272a30);
   display: grid;
   place-items: center;
@@ -116,19 +165,19 @@
 
 .feat-info {
   min-width: 0;
-  padding: 16px;
+  padding: 8px 10px;
 }
 
 .featured { margin-bottom: 18px; }
-.feat-info > div:last-child { margin-top: 10px; font-weight: 700; }
+.feat-info strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.feat-info .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
+.feat-info > div:last-child { margin-top: 3px; font-size: 12px; font-weight: 750; }
 
-.feat-info .muted {
-  font-size: 11px;
-  margin-top: 2px;
+@media (max-width: 1200px) {
+  .feat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 900px) {
-  .brand-grid,
   .feat-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -136,8 +185,8 @@
 
 @media (max-width: 560px) {
   .page-head { flex-direction: column; }
-  .feat-art { height: 150px; }
-  .brand-grid,
+  .brand-carousel { padding: 15px; }
+  .brand-card { flex-basis: 170px; width: 170px; }
   .feat-grid {
     grid-template-columns: 1fr;
   }
