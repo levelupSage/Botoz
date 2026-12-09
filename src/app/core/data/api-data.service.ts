@@ -40,7 +40,7 @@ import {
   BackendUserOption,
   UserRole,
 } from '../models';
-import { DataService } from './data.service';
+import { DailyOrderCounts, DataService } from './data.service';
 import { environment } from '../../../environments/environment';
 
 type Json = Record<string, unknown>;
@@ -488,6 +488,10 @@ export class ApiDataService extends DataService {
   }
 
   // ---- Orders ---------------------------------------------------------
+  getDailyOrderCounts(): Observable<DailyOrderCounts> {
+    return this.request<DailyOrderCounts>(this.http.get(`${this.baseUrl}/api/admin/orders/daily-counts`));
+  }
+
   getOrders(): Observable<Order[]> {
     return this.paged<Json>('/api/admin/orders').pipe(map((rows) => rows.map((row) => this.toOrder(row))));
   }

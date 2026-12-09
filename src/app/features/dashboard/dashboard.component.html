@@ -1,23 +1,73 @@
-<div class="page-head">
-  <div>
-    <h1>Dashboard</h1>
-    <div class="muted">Daily order and dispatch summary.</div>
-  </div>
+<div class="dashboard-head">
+  <div><h1>Dashboard</h1><p>Track your orders and fulfilment at a glance.</p></div>
+  @if (isAdmin()) { <label class="range-control"><span>Date range</span><select aria-label="Date range"><option>Last 3 days</option></select></label> }
 </div>
 
 @if (loading()) {
-  <div class="card empty">Loading dashboard…</div>
+  <div class="card empty" role="status">Loading dashboard…</div>
 } @else if (error()) {
-  <div class="notice error">{{ error() }}</div>
-} @else {
-  <div class="grid stats">
-    @for (s of stats(); track s.label) {
-      <div class="card stat">
-        <div class="stat-icon">{{ s.icon }}</div>
-        <div class="muted stat-label">{{ s.label }}</div>
-        <div class="stat-num">{{ s.value }}</div>
-        <div class="stat-foot">{{ s.foot }}</div>
-      </div>
+  <div class="notice error" role="alert">{{ error() }} <button class="btn small" type="button" (click)="load()">Retry</button></div>
+} @else if (isAdmin()) {
+  <section class="kpi-grid" aria-label="Order summary for the last three days">
+    @for (metric of metrics(); track metric.kind) {
+      <article [class]="'kpi tone-' + metric.kind">
+        <div class="kpi-heading"><span>{{ metric.label }}</span><span class="metric-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            @switch (metric.kind) {
+              @case ('total') { <path d="M4 7h16v13H4zM8 4h8M8 11h8M8 15h5" /> }
+              @case ('pending') { <circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/> }
+              @case ('progress') { <path d="M20 12a8 8 0 0 1-14 5M4 12a8 8 0 0 1 14-5M4 17h3v3M20 7h-3V4"/> }
+              @case ('dispatched') { <path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/> }
+            }
+          </svg></span></div>
+        <strong>{{ metric.value }}</strong><span class="kpi-foot">Last 3 days</span>
+      </article>
     }
+  </section>
+
+  <section class="panel activity" aria-labelledby="activity-title">
+    <div class="panel-head"><div><h2 id="activity-title">Daily order activity</h2><p>Orders by day and current status</p></div><span class="panel-note">Last 3 days</span></div>
+    <div class="activity-list">
+      @for (day of days(); track $index; let i = $index) {
+        <div class="activity-row" [class.is-empty]="!day.totalOrders && !day.pendingOrders && !day.inProgressOrders && !day.dispatchedOrders">
+          <div class="day-info"><strong>{{ i === 0 ? 'Today' : i === 1 ? 'Yesterday' : 'Day before yesterday' }}</strong><span>{{ displayDate(day.date) }}</span></div>
+          <div class="activity-counts">
+            <span><strong>{{ day.totalOrders }}</strong><small>Total</small></span><span><strong>{{ day.pendingOrders }}</strong><small>Pending</small></span><span><strong>{{ day.inProgressOrders }}</strong><small>In progress</small></span><span><strong>{{ day.dispatchedOrders }}</strong><small>Dispatched</small></span>
+          </div>
+          <div class="distribution-bar" role="img" [attr.aria-label]="day.pendingOrders + ' pending, ' + day.inProgressOrders + ' in progress, ' + day.dispatchedOrders + ' dispatched out of ' + day.totalOrders + ' orders'">
+            <span class="bar-pending" [style.width.%]="segmentWidth(day.pendingOrders, day.totalOrders, day.pendingOrders + day.inProgressOrders + day.dispatchedOrders)"></span><span class="bar-progress" [style.width.%]="segmentWidth(day.inProgressOrders, day.totalOrders, day.pendingOrders + day.inProgressOrders + day.dispatchedOrders)"></span><span class="bar-dispatched" [style.width.%]="segmentWidth(day.dispatchedOrders, day.totalOrders, day.pendingOrders + day.inProgressOrders + day.dispatchedOrders)"></span>
+          </div>
+          @if (canViewOrders()) { <button type="button" class="view-orders" (click)="openOrders(day.date)" [attr.aria-label]="'View orders for ' + displayDate(day.date)">View orders <span aria-hidden="true">→</span></button> }
+        </div>
+      }
+    </div>
+  </section>
+
+  <div class="bottom-grid">
+    <section class="panel" aria-labelledby="distribution-title">
+      <div class="panel-head"><div><h2 id="distribution-title">Order distribution</h2><p>Status breakdown · last 3 days</p></div></div>
+      @if (statusTotal() > 0) {
+        <div class="chart-content">
+          <div class="donut" role="img" [attr.aria-label]="totals().pending + ' pending, ' + totals().progress + ' in progress and ' + totals().dispatched + ' dispatched orders'">
+            <svg viewBox="0 0 42 42" aria-hidden="true"><circle class="donut-track" cx="21" cy="21" r="15.9155" fill="none" stroke-width="4"/>@for (segment of chartSegments(); track segment.kind) { <circle [attr.class]="'donut-' + segment.kind" cx="21" cy="21" r="15.9155" fill="none" stroke-width="4" [attr.stroke-dasharray]="segment.length + ' ' + (100 - segment.length)" [attr.stroke-dashoffset]="-segment.offset" transform="rotate(-90 21 21)"/> }</svg>
+            <div class="donut-center"><strong>{{ totals().orders }}</strong><span>total orders</span></div>
+          </div>
+          <div class="legend"><div><span><i class="bar-pending"></i>Pending</span><strong>{{ totals().pending }}</strong></div><div><span><i class="bar-progress"></i>In progress</span><strong>{{ totals().progress }}</strong></div><div><span><i class="bar-dispatched"></i>Dispatched</span><strong>{{ totals().dispatched }}</strong></div></div>
+        </div>
+        @if (statusTotal() !== totals().orders) { <p class="chart-note">Status counts total {{ statusTotal() }}; the API reports {{ totals().orders }} total orders.</p> }
+      } @else {
+        <div class="chart-empty">{{ totals().orders ? 'No status breakdown is available for these orders.' : 'No orders in the last three days.' }}</div>
+      }
+    </section>
+    <section class="panel" aria-labelledby="actions-title">
+      <div class="panel-head"><div><h2 id="actions-title">Quick actions</h2><p>Go straight to your workspace</p></div></div>
+      <div class="action-grid">
+        @for (action of actions(); track action.label) {
+          <button type="button" class="quick-action" (click)="openAction(action.path, action.query)"><span class="action-icon" aria-hidden="true">{{ action.icon }}</span><span class="action-copy"><strong>{{ action.label }}</strong><small>{{ action.description }}</small></span><span class="action-arrow" aria-hidden="true">→</span></button>
+        } @empty { <p class="chart-empty">No quick actions available for your account.</p> }
+      </div>
+    </section>
   </div>
+} @else {
+  <div class="grid stats">@for (s of stats(); track s.label) { <div class="card stat"><div class="stat-icon">{{ s.icon }}</div><div class="muted stat-label">{{ s.label }}</div><div class="stat-num">{{ s.value }}</div><div class="stat-foot">{{ s.foot }}</div></div> }</div>
 }

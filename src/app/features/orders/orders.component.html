@@ -5,7 +5,7 @@
   @if (loading()) { <div class="card empty">Loading orders…</div> }
   @else if (error()) { <div class="notice error" role="alert">{{ error() }} <button class="btn small" (click)="loadAssignedOrders()">Retry</button></div> }
   @else { <section class="card queue-card"><div class="queue-card-head"><div><h2>Assigned orders</h2><div class="muted">Your current order list</div></div><span class="pill gold">{{ assignedOrders().length }} order(s)</span></div><div class="table-wrap"><table class="queue-table assigned-table"><thead><tr><th>ORDER</th><th>CUSTOMER</th><th>DATE</th><th>STATUS</th><th>LINES</th><th>ACTIONS</th></tr></thead><tbody>
-    @for (order of assignedOrders(); track order.id) { <tr><td><strong>{{ order.id }}</strong></td><td>{{ customerLabel(order) }}</td><td>{{ order.date }}</td><td><span class="booking-pill">{{ bookingLabel(order) }}</span><div class="muted queue-hint">{{ workLabel(order) }}</div></td><td>{{ order.items.length }}</td><td><button class="btn small" (click)="open(order)">Open order</button></td></tr> }
+    @for (order of assignedOrders(); track order.id) { <tr><td><strong>{{ order.id }}</strong></td><td>{{ customerLabel(order) }}</td><td>{{ order.date }}</td><td><span class="booking-pill order-status" [class]="'booking-pill order-status ' + orderStatusClass(bookingLabel(order))">{{ bookingLabel(order) }}</span><div class="muted queue-hint">{{ workLabel(order) }}</div></td><td>{{ order.items.length }}</td><td><button class="btn small" (click)="open(order)">Open order</button></td></tr> }
     @empty { <tr><td colspan="6" class="empty">No assigned orders found.</td></tr> }
   </tbody></table></div></section> }
 } @else if (isNewOrdersView() && !isCustomer()) {
@@ -33,6 +33,9 @@
       <option value="All">All</option><option value="A">Category A</option><option value="B">Category B</option><option value="C">Category C</option>
     </select>
   </div>
+  @if (dashboardDate()) {
+    <div class="notice">Showing orders from {{ dashboardDateLabel() }}. The New Orders tab includes all statuses for this date. <button class="btn small" type="button" (click)="clearDashboardDate()">Clear date</button></div>
+  }
 
   @if (queueTab() === 'basket') {
     <section class="card queue-card">
@@ -54,7 +57,7 @@
       <div class="queue-card-head"><div><h2>Not Billed</h2><div class="muted">Orders awaiting billing or dispatch appear together. Dispatched orders move to the Dispatched tab.</div></div><span class="pill gold">{{ queueOrders().length }} order(s)</span></div>
       <div class="table-wrap"><table class="queue-table assigned-table billing-table"><thead><tr><th>ORDER</th><th>CUSTOMER / ID</th><th>DATE</th><th>STATUS</th><th>LINES</th><th>ACTIONS</th></tr></thead><tbody>
         @for (order of queueOrders(); track order.id) {
-          <tr><td><strong>{{ order.id }}</strong></td><td><strong>{{ customerLabel(order) }}</strong><div class="muted">{{ customerMeta(order) }}</div></td><td>{{ order.date }}</td><td>@if (canViewAdminRate()) { <select [attr.aria-label]="'Update status for order ' + order.id" [disabled]="!order.apiId || workStatusSavingId() !== null" [value]="''" (change)="updateWorkStatus(order, $any($event.target).value); $any($event.target).value = ''"><option value="">Change status</option><option value="NOT_BOLLED" [disabled]="order.rawWorkStatus === 'NOT_BOLLED'">Not billed</option><option value="DISPATCHED" [disabled]="order.rawWorkStatus !== 'CONFIRM'">Dispatch</option></select> } @else { <span class="booking-pill">{{ workStatusLabel(order) }}</span> }<div class="muted queue-hint" [class.status-confirmed]="order.rawWorkStatus === 'CONFIRM'">{{ workStatusSavingId() === order.apiId ? 'Updating status…' : 'Status: ' + notBilledStatusLabel(order) }}</div></td><td>{{ order.items.length }}</td><td><button type="button" class="btn small" (click)="open(order)">Open order</button></td></tr>
+          <tr><td><strong>{{ order.id }}</strong></td><td><strong>{{ customerLabel(order) }}</strong><div class="muted">{{ customerMeta(order) }}</div></td><td>{{ order.date }}</td><td>@if (canViewAdminRate()) { <select [attr.aria-label]="'Update status for order ' + order.id" [disabled]="!order.apiId || workStatusSavingId() !== null" [value]="''" (change)="updateWorkStatus(order, $any($event.target).value); $any($event.target).value = ''"><option value="">Change status</option><option value="NOT_BOLLED" [disabled]="order.rawWorkStatus === 'NOT_BOLLED'">Not billed</option><option value="DISPATCHED" [disabled]="order.rawWorkStatus !== 'CONFIRM'">Dispatch</option></select> } @else { <span class="booking-pill order-status" [class]="'booking-pill order-status ' + orderStatusClass(workStatusLabel(order))">{{ workStatusLabel(order) }}</span> }<div class="muted queue-hint" [class.status-confirmed]="order.rawWorkStatus === 'CONFIRM'">{{ workStatusSavingId() === order.apiId ? 'Updating status…' : 'Status: ' + notBilledStatusLabel(order) }}</div></td><td>{{ order.items.length }}</td><td><button type="button" class="btn small" (click)="open(order)">Open order</button></td></tr>
         } @empty { <tr><td colspan="6" class="empty">No orders awaiting billing or dispatch.</td></tr> }
       </tbody></table></div>
       <div class="notice">Orders awaiting billing or dispatch appear here. Use the status control to update an order.</div>
@@ -63,7 +66,7 @@
     <section class="card queue-card">
       <div class="queue-card-head"><div><h2>Dispatched</h2><div class="muted">Dispatched orders with their original order IDs and recorded quantities.</div></div><span class="pill gold">{{ queueOrders().length }} order(s)</span></div>
       <div class="table-wrap"><table class="queue-table assigned-table"><thead><tr><th>ORDER</th><th>CUSTOMER / ID</th><th>DATE</th><th>STATUS</th><th>LINES</th><th>ACTIONS</th></tr></thead><tbody>
-        @for (order of queueOrders(); track order.id) { <tr><td><strong>{{ order.id }}</strong></td><td><strong>{{ customerLabel(order) }}</strong><div class="muted">{{ customerMeta(order) }}</div></td><td>{{ order.date }}</td><td><span class="booking-pill">Dispatched</span></td><td>{{ order.items.length }}</td><td><button type="button" class="btn small" (click)="open(order)">Open order</button></td></tr> }
+        @for (order of queueOrders(); track order.id) { <tr><td><strong>{{ order.id }}</strong></td><td><strong>{{ customerLabel(order) }}</strong><div class="muted">{{ customerMeta(order) }}</div></td><td>{{ order.date }}</td><td><span class="booking-pill order-status status-dispatched">Dispatched</span></td><td>{{ order.items.length }}</td><td><button type="button" class="btn small" (click)="open(order)">Open order</button></td></tr> }
         @empty { <tr><td colspan="6" class="empty">No dispatched orders found.</td></tr> }
       </tbody></table></div>
       <div class="notice">Dispatch is complete. Open an order to review its saved product lines and quantities.</div>
@@ -77,7 +80,7 @@
             <td><strong>{{ order.id }}</strong></td>
             <td><strong>{{ customerLabel(order) }}</strong><div class="muted">{{ customerMeta(order) }}</div></td>
             <td>{{ order.date }}</td>
-            <td><span class="booking-pill">{{ bookingLabel(order) }}</span><div class="muted queue-hint">{{ workLabel(order) }}</div></td>
+            <td><span class="booking-pill order-status" [class]="'booking-pill order-status ' + orderStatusClass(bookingLabel(order))">{{ bookingLabel(order) }}</span><div class="muted queue-hint">{{ workLabel(order) }}</div></td>
             <td>
               <select class="assignment-control" [disabled]="!canViewAdminRate() || backendUsersLoading() || backendUsersError() || assigningOrderId() !== null" [attr.aria-label]="'Backend User for order ' + order.id" (change)="setAssignmentSelection(order, +$any($event.target).value)">
                 <option value="0" [selected]="assignmentSelection(order) === 0">Unassigned</option>
@@ -103,9 +106,9 @@
   }
 } @else {
   <div class="page-head"><div><h1>{{ isCustomer() ? 'My orders' : 'Orders' }}</h1><div class="subtitle">Submitted orders are shown below.</div></div><button class="btn primary" (click)="newOrder()"><span class="action-icon" aria-hidden="true">＋</span>{{ isCustomer() ? 'New order' : 'Create order' }}</button></div>
-  <div class="toolbar orders-toolbar"><input class="search" placeholder="Search order ID, customer, date or product…" [value]="search()" (input)="search.set($any($event.target).value)" />@if (isCustomer()) { <select class="orders-status-filter" aria-label="Filter my orders by status" [value]="customerStatusFilter()" (change)="customerStatusFilter.set($any($event.target).value)"><option value="">All statuses</option><option value="Pending">Pending</option><option value="Confirmed">Confirmed</option><option value="Processing">Processing</option><option value="Dispatched">Dispatched</option><option value="Delivered">Delivered</option></select> }</div>
+  <div class="toolbar orders-toolbar"><input class="search" placeholder="Search order ID, customer, date or product…" [value]="search()" (input)="search.set($any($event.target).value)" />@if (isCustomer()) { <select class="orders-status-filter" aria-label="Filter my orders by status" [value]="customerStatusFilter()" (change)="customerStatusFilter.set($any($event.target).value)"><option value="">All statuses</option>@for (status of customerStatuses(); track status) { <option [value]="status">{{ status }}</option> }</select> }</div>
   @if (loading()) { <div class="card empty">Loading orders…</div> } @else if (error()) { <div class="notice error">{{ error() }}</div> } @else {
-    <div class="card"><div class="table-wrap"><table><thead><tr><th>ORDER</th><th>CUSTOMER</th><th>DATE</th><th>STATUS</th><th>LINES</th><th></th></tr></thead><tbody>@for (order of filtered(); track order.id) { <tr><td><strong>{{ order.id }}</strong></td><td>{{ order.customer }}</td><td>{{ order.date }}</td><td><span class="pill" [class]="'pill ' + statusClass(order.status)">{{ order.status }}</span></td><td>{{ order.items.length }}</td><td><button class="btn small" (click)="open(order)">Details</button></td></tr> } @empty { <tr><td colspan="6" class="empty">No orders found.</td></tr> }</tbody></table></div></div>
+    <div class="card"><div class="table-wrap"><table><thead><tr><th>ORDER</th><th>CUSTOMER</th><th>DATE</th><th>STATUS</th><th>LINES</th><th></th></tr></thead><tbody>@for (order of filtered(); track order.id) { <tr><td><strong>{{ order.id }}</strong></td><td>{{ order.customer }}</td><td>{{ order.date }}</td><td><span class="pill order-status" [class]="'pill order-status ' + orderStatusClass(isCustomer() ? customerOrderStatus(order) : order.status)">{{ isCustomer() ? customerOrderStatus(order) : order.status }}</span></td><td>{{ order.items.length }}</td><td><button class="btn small" (click)="open(order)">Details</button></td></tr> } @empty { <tr><td colspan="6" class="empty">No orders found.</td></tr> }</tbody></table></div></div>
   }
 }
 
@@ -115,7 +118,7 @@
 
     <div class="prototype-order-summary">
       <div><div class="muted label">Customer</div><strong>{{ customerLabel(order) }}</strong><div class="muted label summary-gap">Assigned to</div><strong>{{ assignmentLabel(order) }}</strong></div>
-      <div><div class="muted label">Order status</div><span class="booking-pill">{{ bookingLabel(order) }}</span><div class="muted label summary-gap">Work status</div><span class="pill" [class]="'pill ' + statusClass(order.workStatus ?? order.status)">{{ workStatusLabel(order) }}</span></div>
+      <div><div class="muted label">Order status</div><span class="booking-pill order-status" [class]="'booking-pill order-status ' + orderStatusClass(isCustomer() ? customerOrderStatus(order) : bookingLabel(order))">{{ isCustomer() ? customerOrderStatus(order) : bookingLabel(order) }}</span><div class="muted label summary-gap">Work status</div><span class="pill order-status" [class]="'pill order-status ' + orderStatusClass(workStatusLabel(order))">{{ workStatusLabel(order) }}</span></div>
     </div>
 
     @if (isNewOrdersView() && queueTab() === 'dispatched') {
@@ -168,7 +171,7 @@
           </td>
           <td class="ready-pairs">{{ hasPackingChoices(order, item, lineIndex) || item.rows[0]?.packedQuantityPairs != null ? readyPairs(order, item, lineIndex) : '—' }}
           </td>
-          <td><span class="pill blue">{{ isNewOrdersView() && queueTab() === 'dispatched' ? 'Dispatched' : editingLine(item) ? 'Editing' : lineWorkStatus(order, item, lineIndex) }}</span></td>
+          <td><span class="pill order-status" [class]="'pill order-status ' + orderStatusClass(isNewOrdersView() && queueTab() === 'dispatched' ? 'Dispatched' : editingLine(item) ? 'Editing' : lineWorkStatus(order, item, lineIndex))">{{ isNewOrdersView() && queueTab() === 'dispatched' ? 'Dispatched' : editingLine(item) ? 'Editing' : lineWorkStatus(order, item, lineIndex) }}</span></td>
           @if (!(isNewOrdersView() && queueTab() === 'dispatched')) { <td>@if (canViewAdminRate() && !editingLine(item)) { <button type="button" class="btn small" [disabled]="!canEditPacking(order, item) || savingPackingLineId() !== null || editingPackingLineId() !== null" (click)="editingPackingLineId.set(item.apiId ?? null)">Edit</button> } @else { <button class="btn small primary" [disabled]="!canEditPacking(order, item) || !lineChoicesComplete(order, item, lineIndex) || lineHasPackedErrors(order, item, lineIndex) || savingPackingLineId() !== null || (!!linePackingResult(order, item) && !canViewAdminRate())" (click)="finishPacking(order, item, lineIndex)">{{ savingPackingLineId() === item.apiId ? 'Saving…' : 'Save' }}</button> @if (canViewAdminRate() && editingLine(item)) { <button type="button" class="btn small" [disabled]="savingPackingLineId() !== null" (click)="cancelPackingEdit(order, item, lineIndex)">Cancel</button> } }</td> }
         </tr>
       }
