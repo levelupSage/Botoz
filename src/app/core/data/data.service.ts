@@ -5,6 +5,7 @@ import {
   LoginCredentials,
   LoginResult,
   RegisterAccountRequest,
+  RegisterableAccountRole,
   RegistrationMenuOption,
   Order,
   OrderItem,
@@ -57,7 +58,7 @@ export abstract class DataService {
 
   // ---- Auth -----------------------------------------------------------
   abstract login(credentials: LoginCredentials): Observable<LoginResult>;
-  abstract getRegistrationMenuOptions(): Observable<RegistrationMenuOption[]>;
+  abstract getRegistrationMenuOptions(role: RegisterableAccountRole): Observable<RegistrationMenuOption[]>;
   abstract registerAccount(request: RegisterAccountRequest): Observable<void>;
 
   // ---- Brands ---------------------------------------------------------

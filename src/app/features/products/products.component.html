@@ -186,19 +186,17 @@
           } @else {
             <div class="shoe-placeholder">👟</div>
           }
-          <span class="product-chip pill" [class.gray]="!p.active || p.archived" [class.archived-chip]="p.archived" [class.inactive-chip]="!p.active && !p.archived">{{ statusLabel(p) }}</span>
+          @if (!orderingMode()) { <span class="product-chip pill" [class.gray]="!p.active || p.archived" [class.archived-chip]="p.archived" [class.inactive-chip]="!p.active && !p.archived">{{ statusLabel(p) }}</span> }
         </div>
         @if (orderingMode() || isCustomer()) {
         <div class="compact-info">
-          <div class="compact-title" [title]="p.name + ' · ' + p.code + ' · ' + p.brand">
-            <span class="compact-code">{{ p.code }} · {{ p.brand }}</span>
+          <div class="compact-title" [title]="p.name">
             <strong>{{ p.name }}</strong>
           </div>
-          <span class="compact-price">MRP {{ money(p.mrp) }}</span>
           @if (orderingMode() || isCustomer()) {
             @if (showOrderButton()) {
-              <button type="button" class="btn small primary compact-order" [attr.aria-label]="'Choose sizes for ' + p.name" [disabled]="preparingOrderProductId() !== null" (click)="openOrder(p)">
-                {{ preparingOrderProductId() === p.id ? 'Loading…' : 'Choose sizes' }} <span aria-hidden="true">→</span>
+              <button type="button" class="btn small primary compact-order" [attr.aria-label]="'Order ' + p.name" [disabled]="preparingOrderProductId() !== null" (click)="openOrder(p)">
+                {{ preparingOrderProductId() === p.id ? 'Loading…' : 'Order' }} <span aria-hidden="true">→</span>
               </button>
             }
           } @else {

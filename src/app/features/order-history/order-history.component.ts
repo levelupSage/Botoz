@@ -62,7 +62,7 @@ export class OrderHistoryComponent implements OnInit {
 
   pageRows(rows: HistoryRow[], page: number): HistoryRow[] {
     const index = Math.min(page, Math.max(0, Math.ceil(rows.length / this.pageSize) - 1));
-    return rows.slice(index * this.pageSize, (index + 1) * this.pageSize);
+    return rows.slice(0, (index + 1) * this.pageSize);
   }
 
   setSearch(value: string): void {
