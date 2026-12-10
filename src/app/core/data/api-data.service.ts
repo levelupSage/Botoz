@@ -357,23 +357,28 @@ export class ApiDataService extends DataService {
   }
 
   getCustomerProfileCandidates(): Observable<Customer[]> {
-    return this.paged<Json>('/api/admin/customers', { status: 'ALL' }, ['customers']).pipe(map((rows) => rows.map((row) => this.toCustomer(row))));
+    return this.paged<Json>('/api/admin/customers', { status: 'ALL' }, ['customers']).pipe(map((rows) => rows.map((row) => ({ ...this.toCustomer(row), profileAddressKnown: Object.prototype.hasOwnProperty.call(row, 'shippingAddress') }))));
   }
 
-  updateCustomerContact(id: number, contact: { phone: string; whatsapp: string; email: string; address: string }): Observable<Customer> {
-    return this.request<Json>(this.http.get(`${this.baseUrl}/api/admin/customers/${id}`)).pipe(
-      switchMap((detail) => {
-        if (!detail['businessName'] || !detail['loginId'] || !detail['stationId'] || !detail['priceCategory'] || !detail['weeklyReminderDay'] || !Array.isArray(detail['brandDiscounts'])) {
-          return throwError(() => new Error('Full account details are unavailable. Contact your account manager.'));
-        }
-        const discounts = (detail['brandDiscounts'] as unknown[]).map((item) => {
-          const discount = this.asJson(item);
-          return { brandId: discount['brandId'], discountPercent: discount['discountPercent'], lockSize: discount['lockSize'] };
-        });
-        const body = { businessName: detail['businessName'], loginId: detail['loginId'], stationId: detail['stationId'], priceCategory: detail['priceCategory'], weeklyReminderDay: detail['weeklyReminderDay'], contactPerson: detail['contactPerson'], brandDiscounts: discounts, whatsappNumber: contact.whatsapp, phoneNumber: contact.phone, email: contact.email, shippingAddress: contact.address };
-        return this.request<Json>(this.http.put(`${this.baseUrl}/api/admin/customers/${id}`, body)).pipe(map((saved) => this.toCustomer(saved)));
-      }),
-    );
+  getCustomerStations(): Observable<Station[]> {
+    const toStations = (rows: unknown[]) => rows.map((value) => {
+      const row = this.asJson(value);
+      return { id: this.number(row['id']), name: this.text(row['name']) };
+    }).filter((station) => station.id > 0 && !!station.name);
+    return this.paged<Json>('/api/admin/stations', { status: 'ACTIVE' }).pipe(map(toStations));
+  }
+
+  updateCustomerProfile(customer: Customer, contact: { phone: string; whatsapp: string; email: string; address: string }): Observable<Customer> {
+    if (!customer.name.trim() || !customer.loginId?.trim() || !customer.stationId || customer.stationId <= 0) {
+      return throwError(() => new Error('Your profile is missing required account details. Please contact your account manager.'));
+    }
+    const body = { businessName: customer.name, loginId: customer.loginId, stationId: customer.stationId, whatsappNumber: contact.whatsapp.trim(), phoneNumber: contact.phone.trim(), email: contact.email.trim(), shippingAddress: contact.address.trim() };
+    return this.request<Json>(this.http.put(`${this.baseUrl}/api/customer/profile`, body)).pipe(map((value) => {
+      const saved = this.asJson(value);
+      if (saved['id'] != null && this.number(saved['id']) !== customer.id) throw new Error('The updated profile did not match your account.');
+      const field = (name: string, fallback: string) => typeof saved[name] === 'string' ? this.text(saved[name]) : fallback;
+      return { ...customer, name: field('businessName', customer.name), code: field('customerCode', customer.code), loginId: field('loginId', customer.loginId!), station: field('stationName', customer.station ?? ''), stationId: this.number(saved['stationId']) || customer.stationId, whatsapp: field('whatsappNumber', body.whatsappNumber), phone: field('phoneNumber', body.phoneNumber), email: field('email', body.email), address: field('shippingAddress', body.shippingAddress), profileAddressKnown: true };
+    }));
   }
 
   getCustomer(id: number): Observable<Customer> {
@@ -452,12 +457,17 @@ export class ApiDataService extends DataService {
         ...(Array.isArray(row['menuIds']) ? { menuIds: row['menuIds'].map((id: unknown) => this.number(id)).filter((id: number) => id > 0) } : {}),
         ...(Array.isArray(row['orderTabIds']) ? { orderTabIds: row['orderTabIds'].map((id: unknown) => this.number(id)).filter((id: number) => id > 0) } : {}),
         active: this.text(row['status']).toUpperCase() === 'ACTIVE',
+        isPresent: typeof row['isPresent'] === 'boolean' ? row['isPresent'] : null,
       }))),
     );
   }
 
   setStaffActive(id: number, active: boolean): Observable<void> {
     return this.request<unknown>(this.http.patch(`${this.baseUrl}/api/admin/staff/${id}/status`, { active })).pipe(map(() => undefined));
+  }
+
+  setStaffAttendance(id: number, isPresent: boolean): Observable<void> {
+    return this.request<unknown>(this.http.patch(`${this.baseUrl}/api/admin/staff/${id}/attendance`, { isPresent })).pipe(map(() => undefined));
   }
 
   deleteStaff(id: number): Observable<void> {
@@ -492,6 +502,7 @@ export class ApiDataService extends DataService {
         orderTabIds: Array.isArray(result['orderTabIds']) ? result['orderTabIds'].map((id: unknown) => this.number(id)).filter((id: number) => id > 0) : staff.orderTabIds,
         active: this.text(result['status'])
           ? this.text(result['status']).toUpperCase() === 'ACTIVE' : staff.active,
+        isPresent: typeof result['isPresent'] === 'boolean' ? result['isPresent'] : staff.isPresent,
       };
     }));
   }
@@ -984,7 +995,7 @@ export class ApiDataService extends DataService {
       code: this.text(row['customerCode']) || this.text(row['loginId']) || fallback?.code || '',
       customerId: this.text(row['customerCode']) || fallback?.customerId,
       loginId: this.text(row['loginId']) || fallback?.loginId,
-      phone: this.text(row['phoneNumber']) || this.text(row['whatsappNumber']) || fallback?.phone || '',
+      phone: typeof row['phoneNumber'] === 'string' ? this.text(row['phoneNumber']) : (fallback?.phone ?? ''),
       whatsapp: this.text(row['whatsappNumber']) || fallback?.whatsapp,
       email: this.text(row['email']) || fallback?.email || '',
       category: (['A', 'B', 'C'].includes(category) ? category : 'A') as Customer['category'],

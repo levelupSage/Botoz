@@ -3,17 +3,19 @@
 @else if (error()) { <div class="notice error" role="alert">{{ error() }} <button class="btn small" (click)="load()">Retry</button></div> }
 @else if (customer(); as customer) {
   <section class="card account-card" aria-labelledby="profile-title">
-    <h2 id="profile-title">Profile</h2>
+    <div class="account-card-head"><h2 id="profile-title">Profile</h2><p>Manage your business and contact details.</p></div>
     <form [formGroup]="form" (ngSubmit)="save()"><div class="account-grid">
-      <label class="field"><span>Business name</span><input [value]="customer.name" readonly /></label>
+      @if (editing()) { <label class="field"><span>Business name</span><input formControlName="name" maxlength="180" /><small class="help" [hidden]="!form.controls.name.touched || form.controls.name.valid">Enter a business name.</small></label> }
+      @else { <label class="field"><span>Business name</span><input [value]="customer.name" readonly /></label> }
       <label class="field"><span>Customer ID</span><input [value]="customer.code || 'Not available'" readonly /></label>
-      <label class="field"><span>Station</span><input [value]="customer.station || 'Not available'" readonly /></label>
-      <label class="field"><span>Login ID</span><input [value]="customer.loginId || 'Not available'" readonly /></label>
+      @if (editing()) { <label class="field"><span>Station</span><select formControlName="stationId"><option [ngValue]="0" disabled>{{ stationsLoading() ? 'Loading stations…' : 'Select your station' }}</option>@if (customer.stationId && !hasStation(customer.stationId)) { <option [ngValue]="customer.stationId">{{ customer.station || 'Current station' }}</option> } @for (station of stations(); track station.id) { <option [ngValue]="station.id">{{ station.name }}</option> }</select><small class="help" [hidden]="!form.controls.stationId.touched || form.controls.stationId.valid">Select your station.</small>@if (stationsError()) { <small class="help">Station list unavailable. <button type="button" class="btn small" (click)="loadStations()">Retry</button></small> }</label> }
+      @else { <label class="field"><span>Station</span><input [value]="customer.station || 'Not available'" readonly /></label> }
+      <label class="field"><span>Login ID</span><span class="locked-field"><input [value]="customer.loginId || 'Not available'" disabled aria-describedby="login-id-help" /><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span><small id="login-id-help" class="locked-help">Login ID cannot be changed.</small></label>
       @if (editing()) {
-        <label class="field"><span>WhatsApp</span><input formControlName="whatsapp" type="tel" /><small class="help" [hidden]="!form.controls.whatsapp.touched || form.controls.whatsapp.valid">Enter a valid WhatsApp number.</small></label>
+        <label class="field"><span>WhatsApp</span><input formControlName="whatsapp" type="tel" maxlength="20" /><small class="help" [hidden]="!form.controls.whatsapp.touched || form.controls.whatsapp.valid">Enter a valid WhatsApp number.</small></label>
         <label class="field"><span>Phone</span><input formControlName="phone" type="tel" /><small class="help" [hidden]="!form.controls.phone.touched || form.controls.phone.valid">Enter a valid phone number.</small></label>
-        <label class="field"><span>Email</span><input formControlName="email" type="email" /><small class="help" [hidden]="!form.controls.email.touched || form.controls.email.valid">Enter a valid email.</small></label>
-        <label class="field"><span>Shipping address</span><input formControlName="address" maxlength="1000" /></label>
+        <label class="field account-full"><span>Email</span><input formControlName="email" type="email" /><small class="help" [hidden]="!form.controls.email.touched || form.controls.email.valid">Enter a valid email.</small></label>
+        <label class="field account-full"><span>Shipping address</span><textarea formControlName="address" rows="3" maxlength="1000"></textarea>@if (!customer.profileAddressKnown) { <small class="help">Your current address was not provided. Enter it before saving.</small> }<small class="help" [hidden]="!form.controls.address.touched || form.controls.address.valid">Enter your shipping address.</small></label>
       } @else {
         <label class="field"><span>WhatsApp</span><input [value]="customer.whatsapp || 'Not available'" readonly /></label>
         <label class="field"><span>Phone</span><input [value]="customer.phone || 'Not available'" readonly /></label>
@@ -21,8 +23,7 @@
         <label class="field account-full"><span>Shipping address</span><textarea rows="3" readonly [value]="customer.address || 'Not available'"></textarea></label>
       }
     </div>
-    @if (message()) { <p class="help" role="status">{{ message() }}</p> }
-    <div class="account-actions">@if (editing()) { <button type="button" class="btn" [disabled]="saving()" (click)="editing.set(false)">Cancel</button><button type="submit" class="btn primary" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button> } @else { <button type="button" class="btn" (click)="edit()">Change</button><button type="button" class="btn primary" disabled>Save</button> }</div></form>
-    <p class="help">Profile editing is currently unavailable. Contact your account manager to update your details.</p>
+    @if (message()) { <p class="help" role="status">{{ message() }} @if (!profileDetailsAvailable()) { <button type="button" class="btn small" (click)="load()">Retry</button> }</p> }
+    <div class="account-actions">@if (editing()) { <button type="button" class="btn" [disabled]="saving()" (click)="editing.set(false); message.set('')">Cancel</button><button type="submit" class="btn primary" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save changes' }}</button> } @else { <button type="button" class="btn primary" [disabled]="!profileDetailsAvailable()" (click)="edit()">Edit profile</button> }</div></form>
   </section>
 } @else { <div class="card empty">Account details unavailable. Please sign in again.</div> }

@@ -138,6 +138,45 @@
   font-size: 20px;
 }
 
+.pending-table { min-width: 760px; }
+.pending-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.modal-backdrop > .pending-order-modal { width: min(960px, calc(100vw - 32px)); }
+.pending-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 4px; }
+.pending-summary { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 16px; margin: 20px 0 24px; }
+.pending-summary span, .pending-summary strong { display: block; }
+.pending-summary span { color: var(--muted); font-size: 12px; margin-bottom: 5px; }
+.pending-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.pending-section-head h3 { margin: 0 0 3px; font-size: 15px; }
+.pending-section-head p { margin: 0; color: var(--muted); font-size: 12px; }
+.pending-details { border: 1px solid var(--line); border-radius: 10px; }
+.pending-details table { min-width: 600px; }
+.pending-sizes { display: flex; flex-wrap: wrap; gap: 6px; }
+.pending-sizes span { padding: 5px 8px; border-radius: 7px; background: var(--panel2); white-space: nowrap; font-size: 12px; }
+.pending-assignment { margin-top: 22px; }
+.pending-assignment > label { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; font-size: 13px; font-weight: 700; }
+.pending-assignment > label svg, .pending-modal-actions svg, .pending-save-assignment svg { width: 16px; height: 16px; }
+.pending-assignment > label svg { color: var(--gold); }
+.pending-assignment-controls { display: flex; align-items: center; gap: 8px; }
+.pending-assignment-controls select { flex: 1; min-width: 0; }
+.pending-assignment-controls .btn { align-self: stretch; }
+.pending-assignment > small { display: block; margin: 7px 0 0; color: var(--muted); font-size: 12px; }
+.pending-order-modal .pending-modal-actions { justify-content: space-between; margin-top: 24px; }
+.pending-modal-actions .btn, .pending-save-assignment { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.pending-modal-actions .btn:last-child { margin-left: auto; }
+
+@media (max-width: 560px) {
+  .pending-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .pending-summary > div:first-child { grid-column: 1 / -1; }
+  .pending-details table { min-width: 0; }
+  .pending-details thead { display: none; }
+  .pending-details tr, .pending-details td { display: block; }
+  .pending-details tr + tr { border-top: 1px solid var(--line); }
+  .pending-details td[data-label] { display: grid; grid-template-columns: 100px 1fr; gap: 4px; border: 0; text-align: left; }
+  .pending-details td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: 12px; }
+  .pending-details td[data-label="Product"] > .muted { grid-column: 2; }
+  .pending-assignment-controls { align-items: stretch; flex-direction: column; }
+}
+
 .queue-hint {
   margin-top: 4px;
   font-size: 11px;
@@ -279,7 +318,7 @@ tr:last-child td {
 }
 
 .billing-table .queue-hint.status-confirmed {
-  color: #75d5a4;
+  color: light-dark(#24704f, #8fd3b4);;
   font-size: 11px;
   font-weight: 600;
 }
@@ -1241,7 +1280,7 @@ input.size-qty::-webkit-outer-spin-button {
   }
 }
 
-.order-actions .btn svg {
+.queue-card .btn svg {
   width: 15px;
   height: 15px;
   flex: none;

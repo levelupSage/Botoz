@@ -52,12 +52,21 @@
     <div class="card empty">Loading orders…</div>
   } @else if (error()) {
     <div class="notice error">{{ error() }}</div>
+  } @else if (queueTab() === 'pending') {
+    <section class="card queue-card">
+      <div class="queue-card-head"><div><h2>Pending Orders</h2><div class="muted">Review orders with Pending status and their product quantities.</div></div><span class="pill order-status status-pending">{{ queueOrders().length }} pending</span></div>
+      <div class="table-wrap"><table class="pending-table"><thead><tr><th>ORDER ID</th><th>CUSTOMER</th><th>BRAND</th><th>PAIRS</th><th>ASSIGNMENT</th><th>ACTIONS</th></tr></thead><tbody>
+        @for (order of visibleOrders(); track order.id) {
+          <tr><td><strong>{{ order.id }}</strong><div class="muted">{{ order.date }}</div></td><td><strong>{{ customerLabel(order) }}</strong></td><td>{{ pendingBrands(order) }}</td><td>{{ orderPairs(order) }}</td><td>{{ order.assignedUserId ? assignmentLabel(order) : 'Unassigned' }}</td><td><div class="pending-actions"><button type="button" class="btn small" (click)="open(order)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> Open</button>@if (canViewAdminRate()) { <button type="button" class="btn small danger" [disabled]="!order.apiId || deletingOrderId() !== null" (click)="deleteOrder(order)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/></svg> {{ deletingOrderId() === order.apiId ? 'Deleting…' : 'Delete' }}</button> }</div></td></tr>
+        } @empty { <tr><td colspan="6" class="empty">No pending orders found.</td></tr> }
+      </tbody></table></div>
+    </section>
   } @else if (queueTab() === 'not-billed') {
     <section class="card queue-card">
       <div class="queue-card-head"><div><h2>Not Billed</h2><div class="muted">Orders awaiting billing or dispatch appear together. Dispatched orders move to the Dispatched tab.</div></div><span class="pill gold">{{ queueOrders().length }} order(s)</span></div>
       <div class="table-wrap"><table class="queue-table assigned-table billing-table"><thead><tr><th>ORDER</th><th>CUSTOMER / ID</th><th>DATE</th><th>STATUS</th><th>LINES</th><th>ACTIONS</th></tr></thead><tbody>
         @for (order of visibleOrders(); track order.id) {
-          <tr><td><strong>{{ order.id }}</strong></td><td><strong>{{ customerLabel(order) }}</strong><div class="muted">{{ customerMeta(order) }}</div></td><td>{{ order.date }}</td><td>@if (canViewAdminRate()) { <select [attr.aria-label]="'Update status for order ' + order.id" [disabled]="!order.apiId || workStatusSavingId() !== null" [value]="''" (change)="updateWorkStatus(order, $any($event.target).value); $any($event.target).value = ''"><option value="">Change status</option><option value="NOT_BOLLED" [disabled]="order.rawWorkStatus === 'NOT_BOLLED'">Not billed</option><option value="DISPATCHED" [disabled]="order.rawWorkStatus !== 'CONFIRM'">Dispatch</option></select> } @else { <span class="booking-pill order-status" [class]="'booking-pill order-status ' + orderStatusClass(workStatusLabel(order))">{{ workStatusLabel(order) }}</span> }<div class="muted queue-hint" [class.status-confirmed]="order.rawWorkStatus === 'CONFIRM'">{{ workStatusSavingId() === order.apiId ? 'Updating status…' : 'Status: ' + notBilledStatusLabel(order) }}</div></td><td>{{ order.items.length }}</td><td><button type="button" class="btn small" (click)="open(order)">Open order</button></td></tr>
+          <tr><td><strong>{{ order.id }}</strong></td><td><strong>{{ customerLabel(order) }}</strong><div class="muted">{{ customerMeta(order) }}</div></td><td>{{ order.date }}</td><td>@if (canViewAdminRate()) { <select [attr.aria-label]="'Update status for order ' + order.id" [disabled]="!order.apiId || workStatusSavingId() !== null" [value]="''" (change)="updateWorkStatus(order, $any($event.target).value); $any($event.target).value = ''"><option value="">Change status</option><option value="NOT_BOLLED" [disabled]="order.rawWorkStatus === 'NOT_BOLLED'">Not billed</option><option value="DISPATCHED" [disabled]="order.rawWorkStatus !== 'CONFIRM'">Dispatch</option></select> } @else { <span class="booking-pill order-status" [class]="'booking-pill order-status ' + orderStatusClass(workStatusLabel(order))">{{ workStatusLabel(order) }}</span> }<div class="muted queue-hint" [class.status-confirmed]="order.rawWorkStatus === 'CONFIRM'">{{ workStatusSavingId() === order.apiId ? 'Updating status…' : 'Status: ' + notBilledStatusLabel(order) }}</div></td><td>{{ order.items.length }}</td><td><button type="button" class="btn small" (click)="open(order)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> Open order</button></td></tr>
         } @empty { <tr><td colspan="6" class="empty">No orders awaiting billing or dispatch.</td></tr> }
       </tbody></table></div>
       <div class="notice">Orders awaiting billing or dispatch appear here. Use the status control to update an order.</div>
@@ -66,7 +75,7 @@
     <section class="card queue-card">
       <div class="queue-card-head"><div><h2>Dispatched</h2><div class="muted">Dispatched orders with their original order IDs and recorded quantities.</div></div><span class="pill gold">{{ queueOrders().length }} order(s)</span></div>
       <div class="table-wrap"><table class="queue-table assigned-table"><thead><tr><th>ORDER</th><th>CUSTOMER / ID</th><th>DATE</th><th>STATUS</th><th>LINES</th><th>ACTIONS</th></tr></thead><tbody>
-        @for (order of visibleOrders(); track order.id) { <tr><td><strong>{{ order.id }}</strong></td><td><strong>{{ customerLabel(order) }}</strong><div class="muted">{{ customerMeta(order) }}</div></td><td>{{ order.date }}</td><td><span class="booking-pill order-status status-dispatched">Dispatched</span></td><td>{{ order.items.length }}</td><td><button type="button" class="btn small" (click)="open(order)">Open order</button></td></tr> }
+        @for (order of visibleOrders(); track order.id) { <tr><td><strong>{{ order.id }}</strong></td><td><strong>{{ customerLabel(order) }}</strong><div class="muted">{{ customerMeta(order) }}</div></td><td>{{ order.date }}</td><td><span class="booking-pill order-status status-dispatched">Dispatched</span></td><td>{{ order.items.length }}</td><td><button type="button" class="btn small" (click)="open(order)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> Open order</button></td></tr> }
         @empty { <tr><td colspan="6" class="empty">No dispatched orders found.</td></tr> }
       </tbody></table></div>
       <div class="notice">Dispatch is complete. Open an order to review its saved product lines and quantities.</div>
@@ -117,6 +126,30 @@
 }
 
 @if (selected(); as order) {
+  @if (isNewOrdersView() && queueTab() === 'pending') {
+    <div class="modal-backdrop" (click)="close()"><section class="modal pending-order-modal" role="dialog" aria-modal="true" aria-labelledby="pending-order-title" (keydown.escape)="close()" (click)="$event.stopPropagation()">
+      <div class="modal-head pending-modal-head">
+        <div><div class="pending-heading"><h2 id="pending-order-title">Order {{ order.id }}</h2><span class="pill order-status status-pending">Pending</span></div><div class="muted">Review order details and assignment</div></div>
+        <button type="button" class="icon-btn" [disabled]="assigningOrderId() !== null" (click)="close()" aria-label="Close">×</button>
+      </div>
+      @if (detailLoading()) { <p class="muted" role="status">Loading order details…</p> }
+      @else if (detailError()) { <div class="notice error" role="alert">{{ detailError() }}</div> }
+      @else {
+        <div class="pending-summary"><div><span>Customer</span><strong>{{ customerLabel(order) }}</strong></div><div><span>Date received</span><strong>{{ order.date }}</strong></div><div><span>Order quantity</span><strong>{{ orderPairs(order) }} pairs</strong></div></div>
+        <div class="pending-section-head"><div><h3>Product details</h3><p>Sizes and quantities are read-only.</p></div><span class="pending-line-count">{{ order.items.length }} {{ order.items.length === 1 ? 'item' : 'items' }}</span></div>
+        <div class="table-wrap pending-details"><table><thead><tr><th>PRODUCT</th><th>TYPE</th><th>SIZE QUANTITIES</th><th>PAIRS</th></tr></thead><tbody>
+          @for (item of order.items; track $index) { <tr><td data-label="Product"><strong>{{ item.productName }}</strong><div class="muted">{{ item.code }}</div></td><td data-label="Type">{{ typeLabel(item) }}</td><td data-label="Size quantities"><div class="pending-sizes">@for (row of item.rows; track row.size) { <span>Size {{ row.size }}: <strong>{{ row.qty }}</strong></span> } @empty { <span class="muted">—</span> }</div></td><td data-label="Pairs"><strong>{{ item.total }}</strong></td></tr> }
+          @empty { <tr><td colspan="4" class="empty">No product lines available.</td></tr> }
+        </tbody></table></div>
+        @if (canViewAdminRate()) {
+          <div class="pending-assignment"><label for="pending-assignee"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 10-4.5M16 18l2 2 4-5"/></svg> Assign to backend user</label><div class="pending-assignment-controls"><select id="pending-assignee" [value]="assignmentSelection(order)" [disabled]="!order.apiId || backendUsersLoading() || backendUsersError() || assigningOrderId() !== null" (change)="stagePendingAssignment(order, +$any($event.target).value)"><option [value]="0">Unassigned</option>@if (order.assignedUserId && !isBackendUserListed(order.assignedUserId)) { <option [value]="order.assignedUserId">{{ assignmentLabel(order) }}</option> } @for (user of backendUsers(); track user.id) { <option [value]="user.id">{{ user.fullName }} · {{ user.loginId }}</option> }</select><button type="button" class="btn pending-save-assignment" [disabled]="!order.apiId || backendUsersLoading() || backendUsersError() || assigningOrderId() !== null || assignmentSelection(order) === (order.assignedUserId ?? 0)" (click)="saveAssignment(order)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 10-4.5M16 18l2 2 4-5"/></svg>{{ assigningOrderId() === order.apiId ? 'Saving…' : 'Save assignment' }}</button></div>
+            @if (backendUsersError()) { <small role="alert">Could not load backend users. <button type="button" class="btn small" (click)="loadBackendUsers()">Retry</button></small> } @else if (assignmentSelection(order) !== (order.assignedUserId ?? 0)) { <small>Save to apply this assignment.</small> } @else { <small>Assignment applies to the whole order.</small> }
+          </div>
+        }
+      }
+      <div class="modal-actions pending-modal-actions">@if (canViewAdminRate()) { <button type="button" class="btn danger" [disabled]="!order.apiId || deletingOrderId() !== null || detailLoading() || assigningOrderId() !== null" (click)="deleteOrder(order)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/></svg>{{ deletingOrderId() === order.apiId ? 'Deleting…' : 'Delete order' }}</button> }<button type="button" class="btn" [disabled]="assigningOrderId() !== null" (click)="close()">Close</button></div>
+    </section></div>
+  } @else {
   <div class="modal-backdrop" (click)="close()"><div class="modal order-detail-modal" [class.dispatched-order-modal]="isNewOrdersView() && queueTab() === 'dispatched'" role="dialog" aria-modal="true" aria-label="Order details" (keydown.escape)="close()" (click)="$event.stopPropagation()">
     <div class="modal-head"><h2>Order {{ order.id }}</h2><button class="icon-btn" (click)="close()" aria-label="Close">×</button></div>
 
@@ -126,7 +159,7 @@
     </div>
 
     @if (isNewOrdersView() && queueTab() === 'dispatched') {
-      <div class="notice order-context-note">Dispatched / Done lines only · Order {{ order.id }} · Other product lines stay in New Orders.</div>
+      <div class="notice order-context-note">Review the saved product lines and packing quantities for order {{ order.id }}.</div>
     }
 
     @if (detailLoading()) { <p class="muted" role="status">Loading full order details…</p> }
@@ -181,9 +214,10 @@
       }
     </tbody></table></div>
 
-    <div class="notice order-readonly-note">@if (isNewOrdersView() && queueTab() === 'dispatched') { Completed ready (green) quantities are shown above. Pending (red) quantities have been sent to Pending Orders and are not counted here. Dispatch status remains separate from Work Done. } @else if (canViewAdminRate()) { Select Edit to change packed pairs and size status, then save the line. } @else { Assigned staff can mark sizes ready or pending and save each line. }</div>
+    <div class="notice order-readonly-note">@if (isNewOrdersView() && queueTab() === 'dispatched') { Review the saved packing quantities above. Dispatch status remains separate from Work Done. } @else if (canViewAdminRate()) { Select Edit to change packed pairs and size status, then save the line. } @else { Assigned staff can mark sizes ready or pending and save each line. }</div>
     <div class="modal-actions">@if (canViewAdminRate()) { <button class="btn primary" [disabled]="!billRows(order).length" (click)="showBill.set(true)"><span aria-hidden="true">&#128438;</span> View Bill</button> }<button class="btn" (click)="close()">Close</button></div>
   </div></div>
+  }
 }
 
 @if (previewImage(); as image) {
