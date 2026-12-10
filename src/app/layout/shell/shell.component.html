@@ -53,7 +53,15 @@
           <span>{{ isDarkMode() ? 'Light mode' : 'Dark mode' }}</span>
         </button>
         <span class="pill gray">{{ role() }}</span>
-        <div class="avatar">{{ initial() }}</div>
+        <div class="profile-menu" #profileMenu (focusout)="closeProfileOnFocusOut($event)">
+          <button #profileButton type="button" class="avatar" (click)="profileOpen.set(!profileOpen())" [attr.aria-expanded]="profileOpen()" aria-controls="profile-menu-content" aria-label="User menu">{{ initial() }}</button>
+          @if (profileOpen()) {
+            <div id="profile-menu-content" class="profile-dropdown">
+              <div class="profile-details"><strong>{{ user()?.name }}</strong><span>{{ role() }}</span></div>
+              <button type="button" class="profile-logout" (click)="logout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M14 3h4a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-4"/></svg> Sign out</button>
+            </div>
+          }
+        </div>
       </div>
     </header>
 
