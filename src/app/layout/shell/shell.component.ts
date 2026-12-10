@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, HostListener, inject, signal, ViewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
@@ -47,6 +47,8 @@ function toSlug(label: string): string {
 })
 export class ShellComponent {
   @ViewChild('mainScroll') private mainScroll?: ElementRef<HTMLElement>;
+  @ViewChild('profileMenu') private profileMenu?: ElementRef<HTMLElement>;
+  @ViewChild('profileButton') private profileButton?: ElementRef<HTMLButtonElement>;
   private readonly appState = inject(AppStateService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -69,6 +71,23 @@ export class ShellComponent {
   readonly role = this.appState.role;
   readonly toasts = this.toast.toasts;
   readonly isDarkMode = this.theme.isDark;
+  readonly profileOpen = signal(false);
+
+  @HostListener('document:click', ['$event'])
+  closeProfileOnOutsideClick(event: MouseEvent): void {
+    if (this.profileOpen() && event.target instanceof Node && !this.profileMenu?.nativeElement.contains(event.target)) this.profileOpen.set(false);
+  }
+
+  @HostListener('document:keydown.escape')
+  closeProfileOnEscape(): void {
+    if (!this.profileOpen()) return;
+    this.profileOpen.set(false);
+    this.profileButton?.nativeElement.focus();
+  }
+
+  closeProfileOnFocusOut(event: FocusEvent): void {
+    if (event.relatedTarget instanceof Node && !this.profileMenu?.nativeElement.contains(event.relatedTarget)) this.profileOpen.set(false);
+  }
 
   toggleTheme(): void {
     this.theme.toggle();
@@ -115,6 +134,7 @@ export class ShellComponent {
   });
 
   logout(): void {
+    this.profileOpen.set(false);
     this.auth.logout();
     this.router.navigateByUrl('/login');
   }

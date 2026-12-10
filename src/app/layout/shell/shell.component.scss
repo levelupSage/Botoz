@@ -232,7 +232,18 @@ main {
   background: #eadbb8;
   color: #352a17;
   font-weight: 800;
+  border: 0;
+  cursor: pointer;
 }
+
+.avatar:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.profile-menu { position: relative; }
+.profile-dropdown { position: absolute; z-index: 20; top: calc(100% + 10px); right: 0; width: min(240px, calc(100vw - 24px)); padding: 8px; border: 1px solid var(--line); border-radius: 12px; color: var(--text); background: var(--panel); box-shadow: 0 12px 28px rgb(0 0 0 / 18%); }
+.profile-details { display: grid; gap: 3px; padding: 9px 10px 12px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.profile-details span { color: var(--muted); font-size: 12px; }
+.profile-logout { display: flex; align-items: center; gap: 9px; width: 100%; margin-top: 5px; padding: 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
+.profile-logout:hover, .profile-logout:focus-visible { background: var(--panel2); }
+.profile-logout svg { width: 17px; height: 17px; flex: none; }
 
 :host-context(:root[data-theme='light']) .avatar {
   background: #efe0bd;
