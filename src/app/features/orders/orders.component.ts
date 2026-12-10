@@ -190,7 +190,7 @@ export class OrdersComponent implements OnInit {
   readonly visibleOrders = computed(() => {
     const orders = this.paginatedSource();
     const page = Math.min(this.page(), Math.max(0, Math.ceil(orders.length / this.pageSize) - 1));
-    return orders.slice(page * this.pageSize, (page + 1) * this.pageSize);
+    return orders.slice(0, (page + 1) * this.pageSize);
   });
 
   constructor() {

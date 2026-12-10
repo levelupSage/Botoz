@@ -23,6 +23,7 @@ import {
   LoginCredentials,
   LoginResult,
   RegisterAccountRequest,
+  RegisterableAccountRole,
   RegistrationMenuOption,
   Order,
   OrderItem,
@@ -122,8 +123,16 @@ export class ApiDataService extends DataService {
       );
   }
 
-  getRegistrationMenuOptions(): Observable<RegistrationMenuOption[]> {
-    return this.request<unknown>(this.http.get(`${this.baseUrl}/api/auth/menu-options`)).pipe(
+  getRegistrationMenuOptions(role: RegisterableAccountRole): Observable<RegistrationMenuOption[]> {
+    return this.request<unknown>(this.http.get(`${this.baseUrl}/api/admin/staff/role-options`)).pipe(
+      switchMap((value) => {
+        const key = (name: string) => name.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const roles = Array.isArray(value) ? value.map((item) => this.asJson(item)) : [];
+        const match = roles.find((item) => key(this.text(item['name'])) === key(role));
+        const roleId = this.number(match?.['id']);
+        if (!Number.isInteger(roleId) || roleId <= 0) return throwError(() => new Error(`Role options do not include ${role}.`));
+        return this.request<unknown>(this.http.get(`${this.baseUrl}/api/auth/menu-options`, { params: new HttpParams().set('roleId', roleId) }));
+      }),
       map((value) => Array.isArray(value) ? value.map((item) => {
         const row = this.asJson(item);
         const tabs = Array.isArray(row['tabs']) ? row['tabs'] : [];

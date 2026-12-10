@@ -228,9 +228,15 @@
           @if (!editing()) { <span>{{ selectedMenuIds().length }} selected</span> }
         </div>
 
-        @if (editing() && !editPermissionsAvailable() && !loadingMenus()) {
-        <div class="notice error">Permissions cannot be matched safely. You can still save staff details; existing
-          permissions will be preserved.</div>
+        @if (editing() && !loadingMenus() && permissionsCanBeReplaced()) {
+        <div class="notice error permission-warning" role="alert">
+          <div><strong>Some saved permissions are not available for this role:</strong> {{ unmatchedPermissions().join(', ') }}.
+            <p>Ask your administrator to make these permissions available in the role's menu options. Alternatively, you may explicitly replace access with the available selections below; the unlisted permissions will be removed when you save. Saving is disabled until this is resolved.</p>
+            <label><input type="checkbox" [checked]="editPermissionsAvailable()" (change)="setReplacePermissions($any($event.target).checked)" /><span>I understand that saving access changes will remove the unlisted permissions.</span></label>
+          </div>
+        </div>
+        } @else if (editing() && !editPermissionsAvailable() && !loadingMenus()) {
+        <div class="notice error" role="alert">Saved permissions could not be verified. Saving is disabled until they can be verified.</div>
         }
 
         @if (loadingMenus()) {
@@ -286,7 +292,7 @@
       <footer class="modal-actions">
         <button type="button" class="btn" (click)="closeModal()">Cancel</button>
         <button type="submit" class="btn gold"
-          [disabled]="saving() || (!editing() && (loadingMenus() || !menuOptions().length))">
+          [disabled]="saving() || loadingMenus() || (!!editing() && !editPermissionsAvailable()) || (!editing() && !menuOptions().length)">
           {{ saving() ? 'Saving…' : editing() ? 'Save changes' : 'Save staff' }}
         </button>
       </footer>

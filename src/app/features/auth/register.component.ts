@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, Subscription } from 'rxjs';
 import {
   RegisterableAccountRole,
   RegisterAccountRequest,
@@ -19,10 +19,12 @@ const STRONG_PASSWORD = /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss',
 })
-export class RegisterComponent implements OnInit {
+export class RegisterComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly data = inject(DataService);
   private readonly auth = inject(AuthService);
+  private menuRequest?: Subscription;
+  private roleChanges?: Subscription;
 
   readonly currentRole = this.auth.role;
   readonly canCreateElevatedAccounts = computed(() => this.currentRole() === 'Super Admin');
@@ -52,7 +54,20 @@ export class RegisterComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.data.getRegistrationMenuOptions().pipe(
+    this.loadMenuOptions();
+    this.roleChanges = this.form.controls.role.valueChanges.subscribe(() => this.loadMenuOptions());
+  }
+
+  ngOnDestroy(): void { this.menuRequest?.unsubscribe(); this.roleChanges?.unsubscribe(); }
+
+  private loadMenuOptions(): void {
+    this.menuRequest?.unsubscribe();
+    this.menuOptions.set([]);
+    this.selectedMenuIds.set([]);
+    this.selectedTabIds.set([]);
+    this.loadingOptions.set(true);
+    this.error.set(null);
+    this.menuRequest = this.data.getRegistrationMenuOptions(this.form.controls.role.value).pipe(
       finalize(() => this.loadingOptions.set(false)),
     ).subscribe({
       next: (options) => this.menuOptions.set(options),

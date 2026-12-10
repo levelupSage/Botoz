@@ -1,11 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { finalize, Subscription } from 'rxjs';
 import { DataService } from '../../core/data/data.service';
 import { RegisterAccountRequest, RegisterableAccountRole, RegistrationMenuOption, Staff } from '../../core/models';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { PaginationComponent, pageItems } from '../../shared/pagination.component';
+import { mapStaffPermissions } from './permission-mapping.util';
 
 const STRONG_PASSWORD = /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,72}$/;
 const LOGIN_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{2,99}$/;
@@ -17,7 +18,7 @@ const LOGIN_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{2,99}$/;
   templateUrl: './team.component.html',
   styleUrl: './team.component.scss',
 })
-export class TeamComponent implements OnInit {
+export class TeamComponent implements OnInit, OnDestroy {
   readonly pageItems = pageItems;
   readonly staffPage = signal(0);
   private readonly confirmDialog = inject(ConfirmDialogService);
@@ -26,11 +27,15 @@ export class TeamComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly host = inject(ElementRef<HTMLElement>);
+  private menuRequest?: Subscription;
+  private roleChanges?: Subscription;
 
   readonly staff = signal<Staff[]>([]);
   readonly menuOptions = signal<RegistrationMenuOption[]>([]);
   readonly allMenuOptions = signal<RegistrationMenuOption[]>([]);
   readonly editPermissionsAvailable = signal(false);
+  readonly unmatchedPermissions = signal<string[]>([]);
+  readonly permissionsCanBeReplaced = signal(false);
   readonly loading = signal(true);
   readonly loadingMenus = signal(false);
   readonly menuError = signal<string | null>(null);
@@ -44,7 +49,7 @@ export class TeamComponent implements OnInit {
   readonly selectedMenuIds = signal<number[]>([]);
   readonly selectedTabIds = signal<number[]>([]);
   readonly orderTabs = computed(() => {
-    const orderMenu = this.menuOptions().find((menu) => menu.title.trim().toLowerCase() === 'orders');
+    const orderMenu = this.menuOptions().find((menu) => this.isOrdersMenu(menu));
     return orderMenu?.tabs ?? [];
   });
   readonly roleOptions = computed(() => {
@@ -79,9 +84,12 @@ export class TeamComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadStaff();
-    this.loadMenus();
-    this.form.controls.role.valueChanges.subscribe((role) => this.applyRoleDefaults(role));
+    this.roleChanges = this.form.controls.role.valueChanges.subscribe(() => {
+      if (this.modalOpen()) this.loadMenus();
+    });
   }
+
+  ngOnDestroy(): void { this.menuRequest?.unsubscribe(); this.roleChanges?.unsubscribe(); }
 
   loadStaff(): void {
     this.loading.set(true);
@@ -126,31 +134,26 @@ export class TeamComponent implements OnInit {
   }
 
   private loadMenus(): void {
+    this.menuRequest?.unsubscribe();
+    this.menuOptions.set([]);
+    this.allMenuOptions.set([]);
+    this.selectedMenuIds.set([]);
+    this.selectedTabIds.set([]);
+    this.editPermissionsAvailable.set(false);
+    this.unmatchedPermissions.set([]);
+    this.permissionsCanBeReplaced.set(false);
     this.loadingMenus.set(true);
     this.menuError.set(null);
-    this.data.getRegistrationMenuOptions().pipe(finalize(() => this.loadingMenus.set(false))).subscribe({
+    const role = this.form.controls.role.value;
+    this.menuRequest = this.data.getRegistrationMenuOptions(role).pipe(finalize(() => this.loadingMenus.set(false))).subscribe({
       next: (options) => {
         this.allMenuOptions.set(options);
-        const excludedTitles = new Set([
-          'dashboard', 'settings', 'order history',
-          'photo order', 'photo orders', 'photos order', 'photos orders',
-        ]);
-        const orderMenu = options.find((menu) => menu.title.trim().toLowerCase() === 'orders')
-          ?? options.find((menu) => ['new order', 'new orders'].includes(menu.title.trim().toLowerCase()));
-        const visibleMenus = options
-          .filter((menu) => {
-            const title = menu.title.trim().toLowerCase();
-            if (excludedTitles.has(title)) return false;
-            if (['new order', 'new orders'].includes(title) && orderMenu?.title.trim().toLowerCase() === 'orders') return false;
-            return true;
-          })
-          .map((menu) => menu.id === orderMenu?.id ? { ...menu, title: 'Orders' } : menu);
-        this.menuOptions.set(visibleMenus);
-        if (this.modalOpen() && !this.selectedMenuIds().length) {
-          const current = this.editing();
-          if (current) this.setEditMenuSelection(current);
-          else this.applyRoleDefaults(this.form.controls.role.value);
-        }
+        this.menuOptions.set(options);
+        const current = this.editing();
+        const originalRole = current?.role === 'Admin' ? 'ADMIN' : current?.role === 'Super Admin' ? 'SUPER_ADMIN' : 'BACKEND_USER';
+        if (current && role === originalRole) this.setEditMenuSelection(current);
+        else if (current) this.editPermissionsAvailable.set(options.length > 0);
+        else this.applyRoleDefaults(role);
       },
       error: (error: unknown) => {
         const message = this.errorMessage(error, 'Could not load staff permissions.');
@@ -170,15 +173,15 @@ export class TeamComponent implements OnInit {
     const role: RegisterableAccountRole = this.auth.role() === 'Admin' || this.auth.role() === 'Super Admin'
       ? 'ADMIN'
       : 'BACKEND_USER';
-    this.form.reset({ fullName: '', loginId: '', email: '', password: '', role, active: true });
+    this.form.reset({ fullName: '', loginId: '', email: '', password: '', role, active: true }, { emitEvent: false });
     this.selectedMenuIds.set([]);
     this.selectedTabIds.set([]);
     this.editPermissionsAvailable.set(false);
     this.showPassword.set(false);
     this.permissionError.set(false);
     this.setPasswordRequired(true);
-    this.applyRoleDefaults(role);
     this.modalOpen.set(true);
+    this.loadMenus();
   }
 
   private applyRoleDefaults(role: RegisterableAccountRole): void {
@@ -189,9 +192,9 @@ export class TeamComponent implements OnInit {
       : role === 'BACKEND_USER' ? ['orders'] : [];
     const selected = role === 'SUPER_ADMIN'
       ? menus
-      : menus.filter((menu) => defaultTitles.includes(menu.title.trim().toLowerCase()));
+      : menus.filter((menu) => defaultTitles.includes(menu.title.trim().toLowerCase()) || (defaultTitles.includes('orders') && this.isOrdersMenu(menu)));
     this.selectedMenuIds.set(selected.map((menu) => menu.id));
-    const orders = selected.find((menu) => menu.title.trim().toLowerCase() === 'orders');
+    const orders = selected.find((menu) => this.isOrdersMenu(menu));
     this.selectedTabIds.set(role === 'ADMIN' || role === 'SUPER_ADMIN' ? (orders?.tabs.map((tab) => tab.id) ?? []) : []);
   }
 
@@ -206,18 +209,19 @@ export class TeamComponent implements OnInit {
       password: '',
       role: staff.role === 'Admin' ? 'ADMIN' : staff.role === 'Super Admin' ? 'SUPER_ADMIN' : 'BACKEND_USER',
       active: staff.active,
-    });
+    }, { emitEvent: false });
     this.selectedMenuIds.set([]);
     this.selectedTabIds.set([]);
     this.showPassword.set(false);
     this.permissionError.set(false);
     this.setPasswordRequired(false);
-    this.setEditMenuSelection(staff);
     this.modalOpen.set(true);
+    this.loadMenus();
   }
 
   closeModal(): void {
     if (this.saving()) return;
+    this.menuRequest?.unsubscribe();
     this.modalOpen.set(false);
     this.editing.set(null);
   }
@@ -245,12 +249,12 @@ export class TeamComponent implements OnInit {
   }
 
   showAdminOrderTabs(): boolean {
-    const orderMenu = this.menuOptions().find((menu) => menu.title.trim().toLowerCase() === 'orders');
+    const orderMenu = this.menuOptions().find((menu) => this.isOrdersMenu(menu));
     return this.form.controls.role.value === 'ADMIN' && !!orderMenu?.tabs.length;
   }
 
   ordersFeatureSelected(): boolean {
-    const orderMenu = this.menuOptions().find((menu) => menu.title.trim().toLowerCase() === 'orders');
+    const orderMenu = this.menuOptions().find((menu) => this.isOrdersMenu(menu));
     return !!orderMenu && this.hasMenu(orderMenu.id);
   }
 
@@ -275,12 +279,22 @@ export class TeamComponent implements OnInit {
     const password = value.password;
     const current = this.editing();
 
+    if (current && (this.loadingMenus() || !this.editPermissionsAvailable())) {
+      this.toast.error('Resolve the staff permissions before saving this account.');
+      return;
+    }
+
     if (value.role === 'SUPER_ADMIN' && (!current || current.role !== 'Super Admin')) {
       this.toast.error('A Super Admin account cannot be created here.');
       return;
     }
 
-    if (!current && this.selectedMenuIds().length === 0) {
+    const originalRole = current?.role === 'Admin' ? 'ADMIN' : current?.role === 'Super Admin' ? 'SUPER_ADMIN' : 'BACKEND_USER';
+    if (current && value.role !== originalRole && (this.loadingMenus() || !this.editPermissionsAvailable())) {
+      this.toast.error('Load the permissions for the selected role before saving.');
+      return;
+    }
+    if ((!current || value.role !== originalRole) && this.selectedMenuIds().length === 0) {
       this.permissionError.set(true);
       this.toast.error('Select at least one allowed feature for this account.');
       return;
@@ -344,24 +358,24 @@ export class TeamComponent implements OnInit {
 
   private setEditMenuSelection(staff: Staff): void {
     if (!this.menuOptions().length) return;
-    if (staff.menuIds && staff.orderTabIds) {
-      this.selectedMenuIds.set([...staff.menuIds]);
-      this.selectedTabIds.set([...staff.orderTabIds]);
-      this.editPermissionsAvailable.set(true);
-      return;
-    }
-    if (!staff.permissionNamesKnown || !staff.orderTabNames) return;
-    const options = this.allMenuOptions();
-    const menus = staff.permissions.map((name) => options.filter((menu) => this.menuKey(menu.title) === this.menuKey(name)));
-    const tabs = staff.orderTabNames.map((name) => options.flatMap((menu) => menu.tabs).filter((tab) => this.menuKey(tab.title) === this.menuKey(name)));
-    if (menus.some((matches) => matches.length !== 1) || tabs.some((matches) => matches.length !== 1)) return;
-    this.selectedMenuIds.set(menus.map((matches) => matches[0].id));
-    this.selectedTabIds.set(tabs.map((matches) => matches[0].id));
-    this.editPermissionsAvailable.set(true);
+    const result = mapStaffPermissions(staff, this.allMenuOptions());
+    this.selectedMenuIds.set(result.menuIds);
+    this.selectedTabIds.set(result.tabIds);
+    this.unmatchedPermissions.set(result.unmatched);
+    this.permissionsCanBeReplaced.set(result.complete && result.unmatched.length > 0);
+    this.editPermissionsAvailable.set(result.complete && result.unmatched.length === 0);
+  }
+
+  setReplacePermissions(confirmed: boolean): void {
+    if (this.permissionsCanBeReplaced()) this.editPermissionsAvailable.set(confirmed);
   }
 
   private menuKey(value: string): string {
     return value.toLowerCase().replace(/[^a-z0-9]/g, '');
+  }
+
+  private isOrdersMenu(menu: RegistrationMenuOption): boolean {
+    return ['orders', 'neworder', 'neworders'].includes(this.menuKey(menu.title));
   }
 
   private focusFirstInvalid(): void {
