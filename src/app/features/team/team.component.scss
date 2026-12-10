@@ -67,6 +67,7 @@
 }
 
 .table-wrap {
+  container-type: inline-size;
   overflow-x: auto;
 }
 
@@ -97,8 +98,15 @@ td {
 .account-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: nowrap;
+  gap: 8px;
 }
+
+.staff-table td:nth-child(3), .staff-actions-cell { white-space: nowrap; }
+.staff-actions-cell { width: 1%; }
+
+.account-toggle { color: light-dark(#8a5b14, #eac779); border-color: light-dark(#c8a96f, #795f31); background: light-dark(#f6ecd8, #352c1b); }
+.account-toggle.activate { color: light-dark(#24704f, #a8e1c3); border-color: light-dark(#9acfb5, #39765c); background: light-dark(#e5f4ed, #1e3b30); }
 
 .action-btn {
   display: inline-flex;
@@ -793,4 +801,26 @@ td:first-child small {
 .staff-status:disabled {
   cursor: not-allowed;
   opacity: .65;
+}
+
+.attendance-unknown { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.attendance-choices { display: flex; gap: 4px; margin-top: 6px; }
+
+@container (max-width: 1150px) {
+  .staff-table { min-width: 0; }
+  .staff-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .staff-table, .staff-table tbody { display: block; }
+  .staff-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; }
+  .staff-row + .staff-row { margin-top: 12px; }
+  .staff-row td { display: block; min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
+  .staff-row td::before { content: attr(data-label); display: block; margin-bottom: 5px; color: var(--muted); font-size: 11px; font-weight: 700; }
+  .staff-row .staff-person, .staff-row .staff-features, .staff-row .staff-actions-cell { grid-column: 1 / -1; }
+  .staff-row .staff-actions-cell { width: auto; padding-top: 12px; border-top: 1px solid var(--line); white-space: normal; }
+  .staff-row .account-actions { flex-wrap: wrap; }
+}
+
+@media (max-width: 480px) {
+  .staff-panel { padding: 16px; }
+  .staff-row { padding: 14px; }
+  .staff-row .account-actions .btn { flex: 1 1 auto; }
 }

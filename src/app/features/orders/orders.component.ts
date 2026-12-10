@@ -10,6 +10,7 @@ import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
 import { assignedBookingLabel, filterAssignedOrders } from './assigned-orders.util';
 import { orderStatusClass } from '../../core/utils/order-status.util';
+import { isPendingOrder } from './pending-orders.util';
 import { PaginationComponent } from '../../shared/pagination.component';
 
 interface LiveBasket {
@@ -276,6 +277,11 @@ export class OrdersComponent implements OnInit {
     if (userId !== (order.assignedUserId ?? 0)) this.saveAssignment(order);
   }
 
+  stagePendingAssignment(order: Order, userId: number): void {
+    if (!this.canViewAdminRate()) return;
+    this.assignmentDrafts.update((drafts) => ({ ...drafts, [order.id]: userId }));
+  }
+
   toggleAssignment(order: Order): void {
     if (order.assignedUserId && this.assignmentSelection(order) === order.assignedUserId) {
       this.assignmentDrafts.update((drafts) => ({ ...drafts, [order.id]: 0 }));
@@ -292,11 +298,24 @@ export class OrdersComponent implements OnInit {
       next: () => this.data.getOrder(id).subscribe({
         next: (updated) => {
           this.assigningOrderId.set(null);
-          this.orders.update((orders) => orders.map((item) => item.apiId === id ? updated : item));
+          this.orders.update((orders) => orders.map((item) => item.apiId === id ? {
+            ...item, ...updated,
+            customer: updated.customer || item.customer,
+            customerId: updated.customerId || item.customerId,
+            date: updated.date || item.date,
+            items: updated.items.length ? updated.items : item.items,
+          } : item));
           if ((updated.assignedUserId ?? 0) !== userId) {
             this.toast.error('The API did not confirm the selected assignment.');
             return;
           }
+          if (this.selected()?.apiId === id) this.selected.update((current) => current ? {
+            ...current, ...updated,
+            customer: updated.customer || current.customer,
+            customerId: updated.customerId || current.customerId,
+            date: updated.date || current.date,
+            items: updated.items.length ? updated.items : current.items,
+          } : current);
           this.assignmentDrafts.update((drafts) => { const next = { ...drafts }; delete next[order.id]; return next; });
           this.toast.success(userId ? 'Order assigned.' : 'Order unassigned.');
         },
@@ -331,6 +350,15 @@ export class OrdersComponent implements OnInit {
 
   productBrand(item: OrderItem): string {
     return item.brand || this.catalog.products().find((product) => product.id === item.productId)?.brand || '—';
+  }
+
+  pendingBrands(order: Order): string {
+    const brands = order.items.map((item) => this.productBrand(item)).filter((brand) => brand !== '—');
+    return [...new Set(brands)].join(', ') || '—';
+  }
+
+  orderPairs(order: Order): number {
+    return order.items.reduce((total, item) => total + item.total, 0);
   }
 
   productImage(item: OrderItem): string | null {
@@ -497,12 +525,14 @@ export class OrdersComponent implements OnInit {
 
   private inQueue(order: Order, tab: QueueTab): boolean {
     if (tab === 'basket') return false;
+    if (tab === 'pending') return isPendingOrder(order);
+    if (isPendingOrder(order)) return false;
     const dispatched = ['Dispatched', 'Delivered'].includes(order.status) || /DISPATCH|DELIVER/.test(order.bookingStatus ?? '') || order.rawWorkStatus === 'DISPATCHED';
     const done = ['DONE', 'COMPLETED', 'NOT_BOLLED', 'NOT_BILLED', 'BILLED', 'CONFIRM'].includes(order.rawWorkStatus ?? '');
     if (tab === 'new') return !dispatched && !done && order.status !== 'Processing';
     if (tab === 'not-billed') return !dispatched && (done || order.status === 'Processing');
     if (tab === 'dispatched') return dispatched;
-    return !done && !dispatched && order.status === 'Pending';
+    return false;
   }
 
   ngOnInit(): void {
@@ -544,8 +574,8 @@ export class OrdersComponent implements OnInit {
   }
 
   async deleteOrder(order: Order): Promise<void> {
-    if (!this.canViewAdminRate() || this.queueTab() !== 'new' || !order.apiId || this.deletingOrderId() !== null) return;
-    if (!await this.confirmDialog.confirm(`Delete order ${order.id}?`)) return;
+    if (!this.canViewAdminRate() || !['new', 'pending'].includes(this.queueTab()) || !order.apiId || this.deletingOrderId() !== null) return;
+    if (!await this.confirmDialog.confirm(`Permanently delete order ${order.id}?`)) return;
     const id = order.apiId;
     this.deletingOrderId.set(id);
     this.data.deleteOrder(id).subscribe({
@@ -605,7 +635,11 @@ export class OrdersComponent implements OnInit {
   }
 
   close(): void {
-    if (this.savingPackingLineId() !== null) return;
+    if (this.savingPackingLineId() !== null || (this.queueTab() === 'pending' && this.assigningOrderId() !== null)) return;
+    const selected = this.selected();
+    if (this.queueTab() === 'pending' && selected) this.assignmentDrafts.update((drafts) => {
+      const next = { ...drafts }; delete next[selected.id]; return next;
+    });
     this.detailSession++;
     this.detailLoading.set(false);
     this.showBill.set(false);

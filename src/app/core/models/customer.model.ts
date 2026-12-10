@@ -9,6 +9,8 @@ export interface Customer {
   /** Wholesale tier that selects the display price. */
   category: PriceTier;
   address: string;
+  /** Whether the profile response included the current shipping address. */
+  profileAddressKnown?: boolean;
   active: boolean;
   /** Per-product price overrides keyed by productId. */
   overrides: Record<number, number>;

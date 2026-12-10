@@ -42,27 +42,27 @@
   </div>
   } @else {
   <div class="table-wrap">
-    <table>
+    <table class="staff-table">
       <thead>
         <tr>
           <th>Name / email</th>
           <th>Login ID</th>
           <th>Role</th>
           <th>Allowed features</th>
-          <th>Status</th>
-          <th>Action</th>
+          <th>Attendance</th>
+          <th>Actions</th>
         </tr>
       </thead>
       <tbody>
         @for (account of pageItems(staff(), staffPage()); track account.id) {
-        <tr>
-          <td>
+        <tr class="staff-row">
+          <td class="staff-person" data-label="Name / email">
             <strong>{{ account.name }}</strong>
             <small>{{ account.email }}</small>
           </td>
-          <td><strong>{{ account.loginId || '—' }}</strong></td>
-          <td>{{ account.role }}</td>
-          <td>
+          <td data-label="Login ID"><strong>{{ account.loginId || '—' }}</strong></td>
+          <td data-label="Role">{{ account.role }}</td>
+          <td class="staff-features" data-label="Allowed features">
             @if (account.role === 'Super Admin') {
             <span class="feature-chip full">Full access</span>
             } @else if (account.permissions.length) {
@@ -75,17 +75,25 @@
             <span class="muted">No features assigned</span>
             }
           </td>
-          <td>
-            <button type="button" class="staff-status" [class.absent]="!account.active"
-              [disabled]="!canManageAccount(account) || staffActionId() !== null" [attr.aria-pressed]="account.active"
-              [attr.aria-label]="(account.active ? 'Deactivate ' : 'Activate ') + account.name + ' account'"
-              [title]="account.active ? 'Active account · click to deactivate' : 'Inactive account · click to activate'"
-              (click)="toggleStaffStatus(account)">
-              <span class="status-switch" aria-hidden="true"><span></span></span><span>{{ staffActionId() === account.id
-                ? 'Saving…' : account.active ? 'Present' : 'Absent' }}</span>
-            </button>
+          <td class="staff-attendance" data-label="Attendance">
+            @if (account.isPresent == null) {
+              <span class="attendance-unknown">Not recorded</span>
+              @if (canManageAccount(account)) {
+                <div class="attendance-choices">
+                  <button type="button" class="btn small" [disabled]="staffActionId() !== null" (click)="setStaffAttendance(account, true)" [attr.aria-label]="'Mark ' + account.name + ' present'">Present</button>
+                  <button type="button" class="btn small" [disabled]="staffActionId() !== null" (click)="setStaffAttendance(account, false)" [attr.aria-label]="'Mark ' + account.name + ' absent'">Absent</button>
+                </div>
+              }
+            } @else {
+              <button type="button" class="staff-status" [class.absent]="!account.isPresent"
+                [disabled]="!canManageAccount(account) || staffActionId() !== null" [attr.aria-pressed]="account.isPresent"
+                [attr.aria-label]="(account.isPresent ? 'Mark absent: ' : 'Mark present: ') + account.name"
+                (click)="setStaffAttendance(account, !account.isPresent)">
+                <span class="status-switch" aria-hidden="true"><span></span></span><span>{{ account.isPresent ? 'Present' : 'Absent' }}</span>
+              </button>
+            }
           </td>
-          <td>
+          <td class="staff-actions-cell" data-label="Actions">
             <div class="account-actions">
               <button class="btn small action-btn edit-action" (click)="openEdit(account)" [disabled]="staffActionId() !== null">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -94,6 +102,14 @@
                 </svg>
                 <span>Edit</span>
               </button>
+              @if (canManageAccount(account)) {
+              <button type="button" class="btn small action-btn account-toggle" [class.activate]="!account.active" [disabled]="staffActionId() !== null"
+                [attr.aria-label]="(account.active ? 'Deactivate ' : 'Activate ') + account.name + ' account'"
+                (click)="toggleStaffStatus(account)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v10M6.5 5.8a8 8 0 1 0 11 0" /></svg>
+                <span>{{ account.active ? 'Deactivate' : 'Activate' }}</span>
+              </button>
+              }
               @if (canDeleteAccount(account)) {
               <button class="btn small danger action-btn delete-action" [disabled]="staffActionId() !== null"
                 (click)="deleteStaffAccount(account)">

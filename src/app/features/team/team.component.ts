@@ -123,6 +123,15 @@ export class TeamComponent implements OnInit, OnDestroy {
     });
   }
 
+  setStaffAttendance(account: Staff, isPresent: boolean): void {
+    if (!this.canManageAccount(account) || this.staffActionId() !== null || account.isPresent === isPresent) return;
+    this.staffActionId.set(account.id);
+    this.data.setStaffAttendance(account.id, isPresent).pipe(finalize(() => this.staffActionId.set(null))).subscribe({
+      next: () => { this.staff.update((rows) => rows.map((row) => row.id === account.id ? { ...row, isPresent } : row)); this.toast.success(isPresent ? 'Staff marked present.' : 'Staff marked absent.'); },
+      error: (error: unknown) => this.toast.error(this.errorMessage(error, 'Could not update attendance.')),
+    });
+  }
+
   async deleteStaffAccount(account: Staff): Promise<void> {
     if (!this.canDeleteAccount(account) || this.staffActionId() !== null) return;
     if (!await this.confirmDialog.confirm(`Permanently delete staff account "${account.name}" (${account.loginId})?`)) return;

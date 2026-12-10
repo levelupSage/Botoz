@@ -12,4 +12,5 @@ export interface Staff {
   menuIds?: number[];
   orderTabIds?: number[];
   active: boolean;
+  isPresent?: boolean | null;
 }

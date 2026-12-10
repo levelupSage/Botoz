@@ -10,13 +10,22 @@
   margin-bottom: 22px;
 }
 
-.account-card { width: 100%; max-width: 900px; }
-.account-card h2 { margin: 0 0 18px; }
+.account-card { width: 100%; }
+.account-card-head { margin-bottom: 22px; }
+.account-card-head h2 { margin: 0 0 4px; }
+.account-card-head p { margin: 0; color: var(--muted); font-size: 12px; }
 .account-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.account-grid .field { align-content: start; }
 .account-grid input { width: 100%; }
+.account-grid select { width: 100%; }
 .account-grid textarea { width: 100%; resize: vertical; }
+.locked-field { position: relative; display: block; }
+.locked-field input:disabled { padding-right: 42px; color: light-dark(#665f55, #b3b0a9); background: light-dark(#e6e2dc, #252528); border-color: var(--line); opacity: 1; cursor: not-allowed; }
+.locked-field svg { position: absolute; top: 50%; right: 14px; width: 16px; height: 16px; color: var(--muted); transform: translateY(-50%); pointer-events: none; }
+.locked-help { display: block; color: var(--muted); font-size: 11px; }
 .account-full { grid-column: 1 / -1; }
 .help { margin: 16px 0 0; color: var(--muted); font-size: 12px; }
+.account-grid .help { margin: 0; }
 .account-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 @media (max-width: 700px) { .account-grid { grid-template-columns: 1fr; } .account-full { grid-column: auto; } }
 
