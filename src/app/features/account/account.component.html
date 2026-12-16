@@ -4,11 +4,22 @@
 @else if (customer(); as customer) {
   <section class="card account-card" aria-labelledby="profile-title">
     <div class="account-card-head"><h2 id="profile-title">Profile</h2><p>Manage your business and contact details.</p></div>
-    <form [formGroup]="form" (ngSubmit)="save()"><div class="account-grid">
+    <form [formGroup]="form" (ngSubmit)="save()" autocomplete="off"><div class="account-grid">
       @if (editing()) { <label class="field"><span>Business name</span><input formControlName="name" maxlength="180" /><small class="help" [hidden]="!form.controls.name.touched || form.controls.name.valid">Enter a business name.</small></label> }
       @else { <label class="field"><span>Business name</span><input [value]="customer.name" readonly /></label> }
       <label class="field"><span>Customer ID</span><input [value]="customer.code || 'Not available'" readonly /></label>
-      @if (editing()) { <label class="field"><span>Station</span><select formControlName="stationId"><option [ngValue]="0" disabled>{{ stationsLoading() ? 'Loading stations…' : 'Select your station' }}</option>@if (customer.stationId && !hasStation(customer.stationId)) { <option [ngValue]="customer.stationId">{{ customer.station || 'Current station' }}</option> } @for (station of stations(); track station.id) { <option [ngValue]="station.id">{{ station.name }}</option> }</select><small class="help" [hidden]="!form.controls.stationId.touched || form.controls.stationId.valid">Select your station.</small>@if (stationsError()) { <small class="help">Station list unavailable. <button type="button" class="btn small" (click)="loadStations()">Retry</button></small> }</label> }
+      @if (editing()) {
+        <div class="field station-field">
+          <div class="station-heading"><label for="profile-station">Station</label>@if (!addingStation()) { <button type="button" class="station-add" [disabled]="stationsLoading() || saving()" (click)="startAddingStation()">＋ Add station</button> }</div>
+          <select id="profile-station" formControlName="stationId" [attr.aria-invalid]="form.controls.stationId.touched && form.controls.stationId.invalid"><option [ngValue]="0" disabled>{{ stationsLoading() ? 'Loading stations…' : 'Select your station' }}</option>@if (customer.stationId && !hasStation(customer.stationId)) { <option [ngValue]="customer.stationId">{{ customer.station || 'Current station' }}</option> } @for (station of stations(); track station.id) { <option [ngValue]="station.id">{{ station.name }}</option> }</select>
+          <small class="help" [hidden]="!form.controls.stationId.touched || form.controls.stationId.valid">Select your station.</small>
+          @if (stationsError()) { <small class="help">Station list unavailable. <button type="button" class="btn small" (click)="loadStations()">Retry</button></small> }
+          @if (addingStation()) {
+            <div class="station-create"><label for="new-profile-station">New station name</label><div class="station-create-controls"><input id="new-profile-station" type="text" maxlength="100" autocomplete="off" placeholder="Enter station name" [value]="stationName()" [disabled]="stationSaving()" [attr.aria-invalid]="!!stationError()" (input)="stationName.set($any($event.target).value); stationError.set('')" (keydown.enter)="$event.preventDefault(); saveStation()" /><button type="button" class="btn small primary" [disabled]="stationSaving()" (click)="saveStation()">{{ stationSaving() ? 'Saving…' : 'Add' }}</button><button type="button" class="btn small" [disabled]="stationSaving()" (click)="cancelAddingStation()">Cancel</button></div>@if (stationError()) { <small class="station-error" role="alert">{{ stationError() }}</small> }</div>
+          }
+          @if (stationMessage()) { <small class="help" role="status">{{ stationMessage() }}</small> }
+        </div>
+      }
       @else { <label class="field"><span>Station</span><input [value]="customer.station || 'Not available'" readonly /></label> }
       <label class="field"><span>Login ID</span><span class="locked-field"><input [value]="customer.loginId || 'Not available'" disabled aria-describedby="login-id-help" /><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span><small id="login-id-help" class="locked-help">Login ID cannot be changed.</small></label>
       @if (editing()) {
@@ -24,6 +35,6 @@
       }
     </div>
     @if (message()) { <p class="help" role="status">{{ message() }} @if (!profileDetailsAvailable()) { <button type="button" class="btn small" (click)="load()">Retry</button> }</p> }
-    <div class="account-actions">@if (editing()) { <button type="button" class="btn" [disabled]="saving()" (click)="editing.set(false); message.set('')">Cancel</button><button type="submit" class="btn primary" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save changes' }}</button> } @else { <button type="button" class="btn primary" [disabled]="!profileDetailsAvailable()" (click)="edit()">Edit profile</button> }</div></form>
+    <div class="account-actions">@if (editing()) { <button type="button" class="btn" [disabled]="saving() || stationSaving()" (click)="editing.set(false); message.set('')">Cancel</button><button type="submit" class="btn primary" [disabled]="saving() || stationSaving() || addingStation()">{{ saving() ? 'Saving…' : 'Save changes' }}</button> } @else { <button type="button" class="btn primary" [disabled]="!profileDetailsAvailable()" (click)="edit()">Edit profile</button> }</div></form>
   </section>
 } @else { <div class="card empty">Account details unavailable. Please sign in again.</div> }

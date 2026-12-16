@@ -119,6 +119,12 @@ th {
   white-space: nowrap;
 }
 
+/* Keep the status heading directly above its centred status pill. */
+th:nth-child(5),
+td:nth-child(5) {
+  text-align: center;
+}
+
 td {
   padding: 12px 9px;
   border-bottom: 1px solid var(--line);
@@ -306,6 +312,38 @@ tr:last-child td {
   color: #c55353;
 }
 
+.modal .optional {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.customer-id-control {
+  position: relative;
+}
+
+.customer-id-control input:disabled {
+  padding-right: 42px;
+  border-color: #4a4640;
+  color: #c6c0b6;
+  background: #242323;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.customer-id-control svg {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 16px;
+  height: 16px;
+  color: #d0ad66;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.field .locked-help { color: #d0ad66; }
+
 /* ---- Overrides ------------------------------------------------------- */
 .overrides {
   margin-top: 20px;
@@ -372,6 +410,56 @@ tr:last-child td {
   min-width: 142px;
 }
 
+.order-rights-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  margin-right: auto;
+  padding: 7px 11px;
+  border: 1px solid #4b5059;
+  border-radius: 9px;
+  color: #d6d9de;
+  background: #282b31;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.order-rights-toggle.enabled {
+  border-color: #278652;
+  color: #d2f5df;
+  background: #16733f;
+}
+
+.switch-track {
+  display: inline-flex;
+  align-items: center;
+  width: 28px;
+  height: 16px;
+  padding: 2px;
+  border-radius: 999px;
+  background: #777d87;
+  transition: background 160ms ease;
+}
+
+.switch-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 160ms ease;
+}
+
+.order-rights-toggle.enabled .switch-track { background: #9aefb9; }
+.order-rights-toggle.enabled .switch-thumb { transform: translateX(12px); }
+
+.order-rights-toggle:focus-visible {
+  outline: 2px solid var(--gold2);
+  outline-offset: 2px;
+}
+
 /* ---- Station picker -------------------------------------------------- */
 .station-row {
   display: flex;
@@ -398,6 +486,58 @@ tr:last-child td {
 
 .section h3 {
   margin-bottom: 4px;
+}
+
+.customer-actions {
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid #4b4230;
+  border-radius: 12px;
+  background: #211f19;
+}
+
+.customer-actions h3 {
+  margin: 0 0 4px;
+  color: var(--gold2);
+  font-size: 14px;
+}
+
+.customer-actions .help {
+  margin-bottom: 12px;
+}
+
+.customer-actions-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.customer-actions-grid .btn {
+  min-height: 40px;
+}
+
+.customer-actions-grid .activate-action {
+  border-color: #2c8655;
+  color: #bff0d0;
+  background: #1c603d;
+}
+
+.customer-actions-grid .activate-action:hover:not(:disabled) {
+  border-color: #52bb7b;
+  color: #e4ffed;
+  background: #24754a;
+}
+
+.customer-actions-grid .deactivate-action {
+  border-color: #97424a;
+  color: #ffd0d2;
+  background: #6e252c;
+}
+
+.customer-actions-grid .deactivate-action:hover:not(:disabled) {
+  border-color: #d35a65;
+  color: #ffe5e6;
+  background: #8f3039;
 }
 
 .chips-grid {
@@ -565,6 +705,17 @@ tr:last-child td {
   color: #938877;
 }
 
+:host-context(:root[data-theme='light']) .modal .customer-id-control input:disabled {
+  border-color: #ddd4c8;
+  color: #786f65;
+  background: #eee9e1;
+}
+
+:host-context(:root[data-theme='light']) .modal .customer-id-control svg,
+:host-context(:root[data-theme='light']) .modal .field .locked-help {
+  color: #826027;
+}
+
 :host-context(:root[data-theme='light']) .modal .field input:focus,
 :host-context(:root[data-theme='light']) .modal .field select:focus,
 :host-context(:root[data-theme='light']) .modal .field textarea:focus,
@@ -604,9 +755,42 @@ tr:last-child td {
   background: #eee1c8;
 }
 
+:host-context(:root[data-theme='light']) .modal .order-rights-toggle {
+  border-color: #d5c8b2;
+  color: #56462f;
+  background: #f5eee2;
+}
+
+:host-context(:root[data-theme='light']) .modal .order-rights-toggle.enabled {
+  border-color: #5eaf7b;
+  color: #145331;
+  background: #dff4e5;
+}
+
 :host-context(:root[data-theme='light']) .modal .section,
 :host-context(:root[data-theme='light']) .modal .overrides {
   border-color: #e7ddcb;
+}
+
+:host-context(:root[data-theme='light']) .modal .customer-actions {
+  border-color: #ddc99e;
+  background: #fbf4e6;
+}
+
+:host-context(:root[data-theme='light']) .modal .customer-actions h3 {
+  color: #72531e;
+}
+
+:host-context(:root[data-theme='light']) .modal .customer-actions .activate-action {
+  border-color: #78b58d;
+  color: #175b35;
+  background: #e2f3e7;
+}
+
+:host-context(:root[data-theme='light']) .modal .customer-actions .deactivate-action {
+  border-color: #d39196;
+  color: #8e2d35;
+  background: #f9e3e4;
 }
 
 :host-context(:root[data-theme='light']) .modal .chip-row,
@@ -685,5 +869,9 @@ tr:last-child td {
 
   .discount-editor > button {
     grid-column: 1 / -1;
+  }
+
+  .customer-actions-grid .btn {
+    flex: 1 1 150px;
   }
 }

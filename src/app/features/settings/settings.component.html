@@ -42,10 +42,10 @@
   </div>
   <p class="payment-intro">Enter your real business bank and contact details. These values will be shown to customers on their payment help card.</p>
 
-  <form class="payment-form" [formGroup]="paymentForm" (ngSubmit)="savePaymentDetails()" novalidate>
+  <form class="payment-form" [formGroup]="paymentForm" (ngSubmit)="savePaymentDetails()" novalidate autocomplete="off">
     <label class="payment-field">
       <span>Account holder / business name <b aria-hidden="true">*</b></span>
-      <input formControlName="accountHolder" maxlength="120" autocomplete="organization" placeholder="Business or account holder name"
+      <input formControlName="accountHolder" maxlength="120" autocomplete="off" placeholder="Business or account holder name"
         [attr.aria-invalid]="paymentForm.controls.accountHolder.touched && paymentForm.controls.accountHolder.invalid" />
       @if (paymentForm.controls.accountHolder.touched && paymentForm.controls.accountHolder.invalid) {
         <small>Enter a business or account-holder name.</small>
@@ -81,7 +81,7 @@
 
     <label class="payment-field">
       <span>Phone number</span>
-      <input formControlName="phoneNumber" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="Business phone"
+      <input formControlName="phoneNumber" type="tel" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="Business phone"
         [attr.aria-invalid]="paymentForm.controls.phoneNumber.touched && paymentForm.controls.phoneNumber.invalid" />
       @if (paymentForm.controls.phoneNumber.touched && paymentForm.controls.phoneNumber.invalid) {
         <small>Use a valid 10-digit mobile number.</small>
@@ -90,7 +90,7 @@
 
     <label class="payment-field">
       <span>WhatsApp number</span>
-      <input formControlName="whatsappNumber" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="Business WhatsApp"
+      <input formControlName="whatsappNumber" type="tel" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="Business WhatsApp"
         [attr.aria-invalid]="paymentForm.controls.whatsappNumber.touched && paymentForm.controls.whatsappNumber.invalid" />
       @if (paymentForm.controls.whatsappNumber.touched && paymentForm.controls.whatsappNumber.invalid) {
         <small>Use a valid 10-digit mobile number.</small>

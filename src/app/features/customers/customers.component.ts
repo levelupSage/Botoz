@@ -86,6 +86,10 @@ export class CustomersComponent implements OnInit {
   readonly stationDraft = signal('');
   readonly stationDraftError = signal('');
   readonly stationSaving = signal(false);
+  /** Temporary UI state until the order-rights API is available. */
+  readonly orderRightsEnabled = signal(true);
+  /** True while Phone No. is mirroring the WhatsApp number. */
+  private readonly phoneMirrorsWhatsapp = signal(true);
   private scrollToOverrides = false;
   readonly supportsProductPriceOverrides = this.data.supportsProductPriceOverrides;
   readonly canDeleteCustomers = computed(() => this.appState.role() === 'Super Admin');
@@ -197,6 +201,10 @@ export class CustomersComponent implements OnInit {
     return Object.keys(c.overrides ?? {}).length ? 'Category price + override' : 'Category price';
   }
 
+  toggleOrderRights(): void {
+    this.orderRightsEnabled.update((enabled) => !enabled);
+  }
+
   productCategoryPrice(product: Product): number | undefined {
     const category = this.form.controls.category.value;
     return this.tiers.includes(category as PriceTier)
@@ -209,6 +217,8 @@ export class CustomersComponent implements OnInit {
     this.brandService.load();
     this.refreshStations();
     this.editing.set(null);
+    this.orderRightsEnabled.set(true);
+    this.phoneMirrorsWhatsapp.set(true);
     this.customerSaveError.set('');
     this.setPasswordRequired(true);
     this.generatedId.set(this.nextCustomerId());
@@ -256,6 +266,8 @@ export class CustomersComponent implements OnInit {
 
   private populateEdit(customer: Customer): void {
     this.editing.set(customer);
+    this.orderRightsEnabled.set(true);
+    this.phoneMirrorsWhatsapp.set((customer.phone ?? '') === (customer.whatsapp ?? customer.phone ?? ''));
     this.customerSaveError.set('');
     this.setPasswordRequired(false);
     this.generatedId.set(customer.customerId ?? 'CUS-' + String(customer.id).padStart(4, '0'));
@@ -398,11 +410,21 @@ export class CustomersComponent implements OnInit {
     this.brandService.load(true);
   }
 
-  fillPhoneFromWhatsapp(): void {
-    const w = this.form.controls.whatsapp.value.trim();
-    if (w && !this.form.controls.phone.value.trim()) {
-      this.form.controls.phone.setValue(w);
+  onWhatsappInput(value: string): void {
+    const whatsapp = value.replace(/\D/g, '').slice(0, 10);
+    this.form.controls.whatsapp.setValue(whatsapp);
+    if (this.phoneMirrorsWhatsapp() || !this.form.controls.phone.value.trim()) {
+      this.form.controls.phone.setValue(whatsapp);
+      this.form.controls.phone.markAsTouched();
+      this.form.controls.phone.markAsDirty();
+      this.phoneMirrorsWhatsapp.set(true);
     }
+  }
+
+  onPhoneInput(value: string): void {
+    const phone = value.replace(/\D/g, '').slice(0, 10);
+    this.form.controls.phone.setValue(phone);
+    this.phoneMirrorsWhatsapp.set(phone === this.form.controls.whatsapp.value || !phone);
   }
 
   overrideValue(productId: number): number | null {
@@ -531,8 +553,12 @@ export class CustomersComponent implements OnInit {
     if (this.updatingStatusId() !== null) return;
     this.updatingStatusId.set(customer.id);
     this.catalog.setCustomerActive(customer, active).subscribe({
-      next: () => {
+      next: (saved) => {
         this.updatingStatusId.set(null);
+        if (this.editing()?.id === saved.id) {
+          this.editing.set(saved);
+          this.form.controls.active.setValue(saved.active ? 'ACTIVE' : 'INACTIVE');
+        }
         this.toast.success(active ? 'Customer activated.' : 'Customer deactivated.');
       },
       error: (error: unknown) => {
@@ -571,6 +597,7 @@ export class CustomersComponent implements OnInit {
           next: () => {
             this.deletingCustomerId.set(null);
             this.refreshStations();
+            if (this.editing()?.id === customer.id) this.close();
             this.toast.success('Customer deleted.');
           },
           error: (error: unknown) => {

@@ -19,6 +19,11 @@ export class AccountComponent {
   readonly stations = signal<Station[]>([]);
   readonly stationsError = signal(false);
   readonly stationsLoading = signal(false);
+  readonly addingStation = signal(false);
+  readonly stationName = signal('');
+  readonly stationError = signal('');
+  readonly stationSaving = signal(false);
+  readonly stationMessage = signal('');
   readonly form = inject(FormBuilder).nonNullable.group({ name: ['', [Validators.required, Validators.maxLength(180)]], stationId: [0, [Validators.required, Validators.min(1)]], phone: ['', [Validators.pattern(/^(?:[+]?[0-9() .-]{7,20})?$/), Validators.maxLength(20)]], whatsapp: ['', [Validators.required, Validators.pattern(/^[+]?[0-9() .-]{7,20}$/), Validators.maxLength(20)]], email: ['', [Validators.email, Validators.maxLength(180)]], address: ['', Validators.maxLength(1000)] });
 
   constructor() { this.load(); }
@@ -30,6 +35,10 @@ export class AccountComponent {
     this.form.controls.address.updateValueAndValidity();
     this.form.reset({ name: customer.name, stationId: customer.stationId ?? 0, phone: customer.phone || '', whatsapp: customer.whatsapp || '', email: customer.email || '', address: customer.address || '' });
     this.message.set('');
+    this.addingStation.set(false);
+    this.stationName.set('');
+    this.stationError.set('');
+    this.stationMessage.set('');
     this.editing.set(true);
     this.loadStations();
   }
@@ -51,9 +60,52 @@ export class AccountComponent {
 
   hasStation(id: number): boolean { return this.stations().some((station) => station.id === id); }
 
+  startAddingStation(): void {
+    this.stationName.set('');
+    this.stationError.set('');
+    this.stationMessage.set('');
+    this.addingStation.set(true);
+  }
+
+  cancelAddingStation(): void {
+    if (this.stationSaving()) return;
+    this.addingStation.set(false);
+    this.stationName.set('');
+    this.stationError.set('');
+  }
+
+  saveStation(): void {
+    if (this.stationSaving()) return;
+    const name = this.stationName().trim();
+    if (!name || name.length > 100 || /[\u0000-\u001f\u007f]/.test(name)) {
+      this.stationError.set(!name ? 'Enter a station name.' : 'Enter a valid station name of up to 100 characters.');
+      return;
+    }
+    const existing = this.stations().find((station) => station.name.trim().toLowerCase() === name.toLowerCase());
+    if (existing) {
+      this.form.controls.stationId.setValue(existing.id);
+      this.addingStation.set(false);
+      this.stationMessage.set('This station already exists and has been selected.');
+      return;
+    }
+    this.stationError.set('');
+    this.stationSaving.set(true);
+    this.data.createStation(name).pipe(finalize(() => this.stationSaving.set(false))).subscribe({
+      next: (station) => {
+        this.stations.update((stations) => [...stations.filter((item) => item.id !== station.id), station]);
+        this.form.controls.stationId.setValue(station.id);
+        this.form.controls.stationId.markAsDirty();
+        this.addingStation.set(false);
+        this.stationName.set('');
+        this.stationMessage.set('Station added and selected. Save changes to update your profile.');
+      },
+      error: (error: unknown) => this.stationError.set(error instanceof Error ? error.message : 'Could not add station. Please try again.'),
+    });
+  }
+
   save(): void {
     const c = this.customer();
-    if (!c || !this.editing() || !this.profileDetailsAvailable() || this.saving()) return;
+    if (!c || !this.editing() || !this.profileDetailsAvailable() || this.saving() || this.addingStation() || this.stationSaving()) return;
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     const value = this.form.getRawValue();
     const name = value.name.trim();

@@ -19,7 +19,7 @@ import { ToastService } from '../../core/services/toast.service';
 const MAX_PRODUCT_IMAGES = 12;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const PRODUCT_NAME = /^[A-Za-z0-9][A-Za-z0-9 .,'&()/+-]{1,119}$/;
+const PRODUCT_NAME = /^[A-Za-z0-9][A-Za-z0-9 .,'&()/_+-]{1,119}$/;
 const PRODUCT_CODE = /^[A-Za-z0-9][A-Za-z0-9._/-]{1,49}$/;
 const MAX_PRICE = 10_000_000;
 
@@ -215,16 +215,6 @@ export class ProductModalComponent {
     }
     const raw = this.form.getRawValue();
     const existing = this.product();
-    const duplicateCode = this.catalog.products().some((item) =>
-      item.id !== existing?.id && item.code.trim().toLowerCase() === raw.code.trim().toLowerCase(),
-    );
-    if (duplicateCode) {
-      this.toast.error('Product code already exists. Choose a unique code.');
-      this.form.controls.code.setErrors({ duplicate: true });
-      this.form.controls.code.markAsTouched();
-      this.focusFirstInvalid();
-      return;
-    }
     const categoryPrices: Product['categoryPrices'] = { A: 0, B: 0, C: 0 };
     if (raw.priceA > 0) categoryPrices.A = raw.priceA;
     if (raw.priceB > 0) categoryPrices.B = raw.priceB;

@@ -5,14 +5,14 @@
       <button class="icon-btn" (click)="cancel()" aria-label="Close">✕</button>
     </div>
 
-    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate autocomplete="off">
       <div class="form-grid">
         <div class="field">
           <label for="p-name">Product name <span class="required" aria-hidden="true">*</span></label>
           <input id="p-name" formControlName="name" placeholder="Aero Lite Runner" maxlength="120"
             [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
             [attr.aria-describedby]="form.controls.name.touched && form.controls.name.invalid ? 'p-name-help p-name-error' : 'p-name-help'" />
-          <span id="p-name-help" class="help">2–120 characters. Letters, numbers, spaces, and common product punctuation only.</span>
+          <span id="p-name-help" class="help">2–120 characters. Letters, numbers, spaces, hyphens, underscores, and common product punctuation only.</span>
           @if (form.controls.name.touched && form.controls.name.invalid) {
             <small id="p-name-error" class="err">Enter a valid product name.</small>
           }
@@ -24,7 +24,7 @@
             [attr.aria-describedby]="form.controls.code.touched && form.controls.code.invalid ? 'p-code-help p-code-error' : 'p-code-help'" />
           <span id="p-code-help" class="help">2–50 letters, numbers, dots, underscores, hyphens, or slashes.</span>
           @if (form.controls.code.touched && form.controls.code.invalid) {
-            <small id="p-code-error" class="err">{{ form.controls.code.hasError('duplicate') ? 'Product code already exists.' : 'Enter a valid unique product code.' }}</small>
+            <small id="p-code-error" class="err">Enter a valid product code.</small>
           }
         </div>
         <div class="field">
@@ -140,9 +140,9 @@
       </div>
 
       <div class="modal-actions">
-        <button type="button" class="btn" (click)="cancel()">Cancel</button>
-        <button type="submit" class="btn primary" [disabled]="saving()">
-          {{ saving() ? 'Saving…' : 'Save product' }}
+        <button type="button" class="btn action-btn" (click)="cancel()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12" /></svg><span>Cancel</span></button>
+        <button type="submit" class="btn primary action-btn" [disabled]="saving()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg><span>{{ saving() ? 'Saving…' : 'Save product' }}</span>
         </button>
       </div>
     </form>
