@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DataService } from '../../core/data/data.service';
 import { BackendUserOption, Customer, Order, OrderItem, OrderPackingResult, OrderStatus } from '../../core/models';
@@ -8,6 +8,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { BasketService } from '../../core/services/basket.service';
 import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
+import { AutoRefreshService } from '../../core/services/auto-refresh.service';
 import { assignedBookingLabel, filterAssignedOrders } from './assigned-orders.util';
 import { orderStatusClass } from '../../core/utils/order-status.util';
 import { isPendingOrder } from './pending-orders.util';
@@ -46,6 +47,8 @@ export class OrdersComponent implements OnInit {
   private readonly catalog = inject(CatalogService);
   private readonly toast = inject(ToastService);
   private readonly photoOrders = inject(AdminPhotoOrderService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly autoRefresh = inject(AutoRefreshService);
 
   readonly loading = signal(true);
   readonly supportsOrderStatusUpdate = this.data.supportsOrderStatusUpdate;
@@ -98,6 +101,7 @@ export class OrdersComponent implements OnInit {
   readonly supportsExistingOrderAssignment = this.data.supportsExistingOrderAssignment;
   readonly assigningOrderId = signal<number | null>(null);
   readonly assignmentDrafts = signal<Record<string, number>>({});
+  private ordersRequestInFlight = false;
 
   readonly isCustomer = computed(() => this.appState.role() === 'Customer');
   readonly isBackendUser = computed(() => this.appState.role() === 'Backend User');
@@ -200,6 +204,12 @@ export class OrdersComponent implements OnInit {
       this.statusFilter(); this.workStatusFilter(); this.queueTab(); this.dashboardDate();
       this.page.set(0);
     });
+    this.autoRefresh.start(
+      this.destroyRef,
+      () => this.refreshOrders(),
+      () => !this.loading() && !this.selected() && this.workStatusSavingId() === null
+        && this.assigningOrderId() === null && this.deletingOrderId() === null,
+    );
   }
 
   queueCount(tab: QueueTab): number {
@@ -209,6 +219,9 @@ export class OrdersComponent implements OnInit {
 
   selectQueue(tab: QueueTab): void {
     this.queueTab.set(tab);
+    // Customer baskets are the only queue that needs the customer catalogue.
+    // Keep the normal New Orders list independent of this extra request.
+    if (tab === 'basket') this.catalog.loadCustomers();
   }
 
   clearDashboardDate(): void {
@@ -217,7 +230,7 @@ export class OrdersComponent implements OnInit {
   }
 
   async updateWorkStatus(order: Order, value: string): Promise<void> {
-    if (!this.canViewAdminRate() || !order.apiId || this.workStatusSavingId() !== null || (value !== 'NOT_BOLLED' && value !== 'BILLED' && value !== 'DISPATCHED' && value !== 'CONFIRM')) return;
+    if (!this.canViewAdminRate() || !order.apiId || this.workStatusSavingId() !== null || (value !== 'NOT_BILLED' && value !== 'BILLED' && value !== 'DISPATCHED' && value !== 'CONFIRM')) return;
     if (value === 'DISPATCHED' && order.rawWorkStatus !== 'CONFIRM') { this.toast.error('Confirm ready before dispatch.'); return; }
     if (value === 'CONFIRM' && this.editingPackingLineId() !== null) { this.toast.error('Save or cancel your edits first.'); return; }
     if (order.rawWorkStatus === 'DISPATCHED' || order.status === 'Dispatched' || order.status === 'Delivered') {
@@ -234,7 +247,7 @@ export class OrdersComponent implements OnInit {
   }
 
   statusOptionLabel(value: string): string {
-    if (value === 'NOT_BOLLED') return 'Not Billed';
+    if (value === 'NOT_BILLED') return 'Not Billed';
     return value.toLowerCase().replace(/(^|[_\s-])\w/g, (letter) => letter.toUpperCase().replace(/[_-]/, ' '));
   }
 
@@ -269,12 +282,31 @@ export class OrdersComponent implements OnInit {
     return this.assignmentDrafts()[order.id] ?? order.assignedUserId ?? 0;
   }
 
+  hasUnsavedAssignment(order: Order): boolean {
+    return this.assignmentSelection(order) !== (order.assignedUserId ?? 0);
+  }
+
+  assignmentActionLabel(order: Order): string {
+    const savedUserId = order.assignedUserId ?? 0;
+    const selectedUserId = this.assignmentSelection(order);
+    if (!selectedUserId && savedUserId) return 'Unassign';
+    if (selectedUserId !== savedUserId) return 'Save assignment';
+    return savedUserId ? 'Unassign' : 'Assign';
+  }
+
+  assignmentActionTitle(order: Order): string {
+    const selectedUserId = this.assignmentSelection(order);
+    if (this.hasUnsavedAssignment(order)) {
+      return selectedUserId ? 'Save the selected backend user' : 'Remove this assignment';
+    }
+    return selectedUserId ? 'Remove this assignment' : 'Select a backend user first';
+  }
+
   isBackendUserListed(id: number): boolean { return this.backendUsers().some((user) => user.id === id); }
 
   setAssignmentSelection(order: Order, userId: number): void {
     if (!this.canViewAdminRate()) return;
     this.assignmentDrafts.update((drafts) => ({ ...drafts, [order.id]: userId }));
-    if (userId !== (order.assignedUserId ?? 0)) this.saveAssignment(order);
   }
 
   stagePendingAssignment(order: Order, userId: number): void {
@@ -542,14 +574,36 @@ export class OrdersComponent implements OnInit {
       this.loadAssignedOrders();
       return;
     }
-    // Customer order rows already include their order and customer details. Avoid
-    // loading the staff catalog (products, customers, and customer options) here.
-    if (!this.isCustomer()) this.catalog.load();
+    // The order-list response already includes the customer and product-line
+    // information needed by the queue. Product images and MRP are only used in
+    // an opened order, so loading the catalogue here would make every New Orders
+    // visit issue two unnecessary requests (products + customers).
+    this.loadOrders(true, true);
+    if (this.canViewAdminRate()) this.loadBackendUsers();
+  }
+
+  /** Refreshes the visible queue without a browser reload or loading flicker. */
+  private refreshOrders(): void {
+    if (this.isBackendUser()) {
+      this.loadAssignedOrders(false);
+      return;
+    }
+    this.loadOrders(false);
+  }
+
+  private loadOrders(showLoading = true, openLinkedOrder = false): void {
+    if (this.ordersRequestInFlight) return;
+    this.ordersRequestInFlight = true;
+    if (showLoading) {
+      this.loading.set(true);
+      this.error.set(null);
+    }
     this.data.getOrders().subscribe({
       next: (orders) => {
         this.orders.set(orders);
         this.loading.set(false);
-        const orderId = Number(this.route.snapshot.queryParamMap.get('orderId'));
+        this.ordersRequestInFlight = false;
+        const orderId = openLinkedOrder ? Number(this.route.snapshot.queryParamMap.get('orderId')) : 0;
         if (orderId > 0) {
           const order = orders.find((item) => item.apiId === orderId);
           if (order) this.open(order);
@@ -557,19 +611,35 @@ export class OrdersComponent implements OnInit {
         }
       },
       error: () => {
-        this.error.set('Could not load orders.');
-        this.loading.set(false);
+        this.ordersRequestInFlight = false;
+        if (showLoading) {
+          this.error.set('Could not load orders.');
+          this.loading.set(false);
+        }
       },
     });
-    if (this.canViewAdminRate()) this.loadBackendUsers();
   }
 
-  loadAssignedOrders(): void {
-    this.loading.set(true);
-    this.error.set(null);
+  loadAssignedOrders(showLoading = true): void {
+    if (this.ordersRequestInFlight) return;
+    this.ordersRequestInFlight = true;
+    if (showLoading) {
+      this.loading.set(true);
+      this.error.set(null);
+    }
     this.data.getAssignedOrders().subscribe({
-      next: (orders) => { this.orders.set(orders); this.loading.set(false); },
-      error: () => { this.error.set('Could not load assigned orders. Please try again.'); this.loading.set(false); },
+      next: (orders) => {
+        this.orders.set(orders);
+        this.ordersRequestInFlight = false;
+        this.loading.set(false);
+      },
+      error: () => {
+        this.ordersRequestInFlight = false;
+        if (showLoading) {
+          this.error.set('Could not load assigned orders. Please try again.');
+          this.loading.set(false);
+        }
+      },
     });
   }
 
@@ -614,7 +684,9 @@ export class OrdersComponent implements OnInit {
     this.editingPackingLineId.set(null);
     this.statusDraft.set(order.status);
     this.statusError.set(null);
-    if (this.isCustomer() && !this.catalog.products().length) this.catalog.loadProducts();
+    // Load product-only enrichment (images, brand fallback and bill MRP) on
+    // demand. It is not needed for the New Orders list itself.
+    if (!this.catalog.products().length) this.catalog.loadProducts();
     if (!order.apiId || this.isCustomer() || this.isBackendUser()) return;
     this.detailLoading.set(true);
     this.data.getOrder(order.apiId).subscribe({

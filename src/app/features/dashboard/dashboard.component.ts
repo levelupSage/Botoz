@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { DailyOrderCounts, DataService } from '../../core/data/data.service';
 import { Order } from '../../core/models';
 import { AppStateService } from '../../core/services/app-state.service';
 import { Router } from '@angular/router';
+import { AutoRefreshService } from '../../core/services/auto-refresh.service';
 
 interface StatCard {
   label: string;
@@ -26,6 +27,9 @@ export class DashboardComponent {
   private readonly data = inject(DataService);
   private readonly appState = inject(AppStateService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly autoRefresh = inject(AutoRefreshService);
+  private requestInFlight = false;
   openOrders(date: string): void {
     this.router.navigate(['/app', 'new-orders'], { queryParams: { date } });
   }
@@ -112,24 +116,37 @@ export class DashboardComponent {
 
   constructor() {
     this.load();
+    this.autoRefresh.start(
+      this.destroyRef,
+      () => this.load(false),
+      () => !this.loading() && !this.requestInFlight,
+    );
   }
 
-  load(): void {
-    this.loading.set(true);
-    this.error.set(null);
+  load(showLoading = true): void {
+    if (this.requestInFlight) return;
+    this.requestInFlight = true;
+    if (showLoading) {
+      this.loading.set(true);
+      this.error.set(null);
+    }
     if (this.isAdmin()) {
       this.data.getDailyOrderCounts().subscribe({
         next: (counts) => {
+          this.requestInFlight = false;
           if (!counts?.today || !counts.yesterday || !counts.dayBeforeYesterday) {
-            this.error.set('Dashboard data is incomplete. Please try again.');
+            if (showLoading) this.error.set('Dashboard data is incomplete. Please try again.');
           } else {
             this.dailyCounts.set(counts);
           }
           this.loading.set(false);
         },
         error: () => {
-          this.error.set('Could not load dashboard data.');
-          this.loading.set(false);
+          this.requestInFlight = false;
+          if (showLoading) {
+            this.error.set('Could not load dashboard data.');
+            this.loading.set(false);
+          }
         },
       });
       return;
@@ -137,11 +154,15 @@ export class DashboardComponent {
     this.data.getAssignedOrders().subscribe({
       next: (orders) => {
         this.orders.set(orders);
+        this.requestInFlight = false;
         this.loading.set(false);
       },
       error: () => {
-        this.error.set('Could not load dashboard data.');
-        this.loading.set(false);
+        this.requestInFlight = false;
+        if (showLoading) {
+          this.error.set('Could not load dashboard data.');
+          this.loading.set(false);
+        }
       },
     });
   }

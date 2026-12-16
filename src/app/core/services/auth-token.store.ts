@@ -21,11 +21,11 @@ export class AuthTokenStore {
     this.refresh = refreshToken;
     if (accessToken) this.sessionExpired.set(false);
     try {
-      const raw = localStorage.getItem(this.storageKey);
+      const raw = sessionStorage.getItem(this.storageKey);
       if (!raw) return;
       const session = JSON.parse(raw) as Record<string, unknown>;
       if (session['user']) {
-        localStorage.setItem(
+        sessionStorage.setItem(
           this.storageKey,
           JSON.stringify({ ...session, token: accessToken, refreshToken }),
         );
