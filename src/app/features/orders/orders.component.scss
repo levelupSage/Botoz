@@ -390,7 +390,7 @@ tr:last-child td {
 }
 
 .assignment-feedback.unsaved {
-  color: light-dark(#a53333, #f27d7d);
+  color: light-dark(#815b17, #eac779);
 }
 
 .assignment-feedback.saved {
@@ -725,7 +725,7 @@ tr:last-child td {
 .confirm-order-ready.confirmed {
   border-color: #287451;
   background: #193b2c;
-  cursor: default;
+  cursor: pointer;
 }
 
 .confirm-order-ready.confirmed strong {

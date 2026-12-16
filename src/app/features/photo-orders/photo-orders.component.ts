@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { BackendUserOption, OrderItem, PictureOrderCounts, PictureOrderRequest, Product } from '../../core/models';
@@ -6,6 +6,7 @@ import { AdminPhotoOrderService } from '../../core/services/admin-photo-order.se
 import { CatalogService } from '../../core/services/catalog.service';
 import { AppStateService } from '../../core/services/app-state.service';
 import { ToastService } from '../../core/services/toast.service';
+import { AutoRefreshService } from '../../core/services/auto-refresh.service';
 import { activeImageSrc, isOrderableFor, money, priceFor } from '../../core/utils/pricing.util';
 import { PaginationComponent, pageItems } from '../../shared/pagination.component';
 
@@ -24,6 +25,9 @@ export class PhotoOrdersComponent {
   private readonly catalog = inject(CatalogService);
   private readonly appState = inject(AppStateService);
   private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly autoRefresh = inject(AutoRefreshService);
+  private refreshInFlight = false;
 
   readonly incoming = signal<PictureOrderRequest[]>([]);
   readonly pending = signal<PictureOrderRequest[]>([]);
@@ -96,7 +100,17 @@ export class PhotoOrdersComponent {
   readonly reviewedCount = computed(() => this.counts().pending);
   readonly doneCount = computed(() => this.counts().processed);
 
-  constructor() { this.catalog.loadProducts(); this.catalog.loadCustomers(); this.refresh(); }
+  constructor() {
+    this.catalog.loadProducts();
+    this.catalog.loadCustomers();
+    this.refresh();
+    this.autoRefresh.start(
+      this.destroyRef,
+      () => this.refresh(false, false),
+      () => !this.refreshInFlight && !this.saving() && !this.reviewRequest() && !this.detailRequest()
+        && !this.processedRequest() && !this.assignRequest(),
+    );
+  }
 
   readonly productsLoading = this.catalog.productsLoading;
   readonly productsError = this.catalog.productsError;
@@ -124,21 +138,34 @@ export class PhotoOrdersComponent {
     this.openDetails(pending);
   }
 
-  refresh(): void {
-    if (this.loading()) return;
-    this.incomingPage.set(0); this.pendingPage.set(0); this.processedPage.set(0);
-    this.loading.set(true);
-    this.loadError.set('');
+  refresh(resetPages = true, showLoading = true): void {
+    if (this.refreshInFlight) return;
+    this.refreshInFlight = true;
+    if (resetPages) {
+      this.incomingPage.set(0); this.pendingPage.set(0); this.processedPage.set(0);
+    }
+    if (showLoading) {
+      this.loading.set(true);
+      this.loadError.set('');
+    }
     const search = this.search();
     forkJoin({
       incoming: this.api.list('INCOMING', search), pending: this.api.list('PENDING', search),
       processed: this.api.list('PROCESSED', search), counts: this.api.counts(),
     }).subscribe({
       next: (result) => {
-        this.incoming.set(result.incoming); this.pending.set(result.pending); this.processed.set(result.processed); this.counts.set(result.counts); this.loading.set(false);
+        this.incoming.set(result.incoming); this.pending.set(result.pending); this.processed.set(result.processed); this.counts.set(result.counts);
+        this.refreshInFlight = false;
+        if (showLoading) this.loading.set(false);
         if (result.pending.length && this.canManage() && !this.usersLoaded() && !this.usersLoading()) this.loadBackendUsers();
       },
-      error: (error: unknown) => { this.loading.set(false); this.loadError.set(error instanceof Error ? error.message : 'Could not load picture orders.'); },
+      error: (error: unknown) => {
+        this.refreshInFlight = false;
+        if (showLoading) {
+          this.loading.set(false);
+          this.loadError.set(error instanceof Error ? error.message : 'Could not load picture orders.');
+        }
+      },
     });
   }
 

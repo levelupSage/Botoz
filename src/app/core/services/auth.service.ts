@@ -15,8 +15,8 @@ interface PersistedAuth {
 
 /**
  * Owns the authenticated session. Backed by the swappable {@link DataService}
- * for the actual credential check, and persists the session to localStorage so
- * a page refresh keeps the user logged in.
+ * for the actual credential check, and persists the session to sessionStorage
+ * so a page refresh keeps the user logged in until the browser tab is closed.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -28,12 +28,19 @@ export class AuthService {
   private readonly _user = signal<AuthUser | null>(this.restored?.user ?? null);
 
   constructor() {
+    // Auth used to be stored in localStorage. Do not retain its old, long-lived
+    // record now that sessions are intentionally scoped to a browser tab.
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
     this.tokens.setTokens(this.restored?.token ?? null, this.restored?.refreshToken ?? null);
     effect(() => {
       if (this.tokens.sessionExpired()) {
         this._user.set(null);
         try {
-          localStorage.removeItem(STORAGE_KEY);
+          sessionStorage.removeItem(STORAGE_KEY);
         } catch {
           /* ignore */
         }
@@ -62,7 +69,7 @@ export class AuthService {
     this.tokens.clear();
     this._user.set(null);
     try {
-      localStorage.removeItem(STORAGE_KEY);
+      sessionStorage.removeItem(STORAGE_KEY);
     } catch {
       /* ignore */
     }
@@ -74,7 +81,7 @@ export class AuthService {
 
   private persist(value: PersistedAuth): void {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(value));
     } catch {
       /* ignore */
     }
@@ -82,7 +89,7 @@ export class AuthService {
 
   private restore(): PersistedAuth | null {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = sessionStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
       const session = JSON.parse(raw) as PersistedAuth;
       return session;

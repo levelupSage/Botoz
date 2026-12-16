@@ -520,7 +520,7 @@ export class ApiDataService extends DataService {
     return this.paged<Json>('/api/backend/orders').pipe(map((rows) => rows.map((row) => this.toOrder(row))));
   }
 
-  updateOrderWorkStatus(id: number, status: 'NOT_BOLLED' | 'BILLED' | 'DISPATCHED' | 'CONFIRM'): Observable<Order> {
+  updateOrderWorkStatus(id: number, status: 'NOT_BILLED' | 'BILLED' | 'DISPATCHED' | 'CONFIRM'): Observable<Order> {
     return this.request<Json>(this.http.patch(`${this.baseUrl}/api/admin/orders/${id}/work-status`, { workStatus: status })).pipe(map((body) => this.toOrder(body)));
   }
 
