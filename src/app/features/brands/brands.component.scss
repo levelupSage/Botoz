@@ -316,6 +316,13 @@
 
 .brand-main .pill { flex: none; }
 
+/* Match the product deactivated status treatment so inactive brands are
+   immediately distinguishable from active ones. */
+.brand-main .pill.gray {
+  color: #ffd4d5;
+  background: #9b2634;
+}
+
 .brand-actions {
   display: flex;
   flex-wrap: wrap;

@@ -574,7 +574,6 @@ export class ProductsComponent implements OnInit {
   // ---- Product management (Admin / Super Admin) -----------------------
   openAdd(): void {
     this.editProduct.set(null);
-    this.toast.show('Opening add-product form…');
   }
 
   openEdit(product: Product): void {

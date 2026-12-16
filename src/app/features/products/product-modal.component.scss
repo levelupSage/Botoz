@@ -181,6 +181,19 @@ form {
   background: var(--panel);
 }
 
+.modal-actions .action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.modal-actions .action-btn svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
 @media (max-width: 560px) {
   .modal-backdrop { padding: 10px; }
   .modal { max-height: calc(100dvh - 20px); }

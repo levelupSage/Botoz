@@ -105,7 +105,7 @@ td {
 .staff-table td:nth-child(3), .staff-actions-cell { white-space: nowrap; }
 .staff-actions-cell { width: 1%; }
 
-.account-toggle { color: light-dark(#8a5b14, #eac779); border-color: light-dark(#c8a96f, #795f31); background: light-dark(#f6ecd8, #352c1b); }
+.account-toggle { color: light-dark(#8f3138, #ffd0d2); border-color: light-dark(#d89ca0, #97424a); background: light-dark(#f9e4e5, #6e252c); }
 .account-toggle.activate { color: light-dark(#24704f, #a8e1c3); border-color: light-dark(#9acfb5, #39765c); background: light-dark(#e5f4ed, #1e3b30); }
 
 .action-btn {
@@ -581,6 +581,38 @@ td:first-child small {
   font-weight: 650;
 }
 
+.staff-management-actions {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid #4b4230;
+  border-radius: 12px;
+  background: #211f19;
+}
+
+.staff-management-actions h3 {
+  margin: 0 0 4px;
+  color: var(--gold2);
+  font-size: 14px;
+}
+
+.staff-management-actions p {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.staff-management-actions-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.staff-management-actions-grid .btn,
+.staff-management-actions-grid .staff-status {
+  min-height: 40px;
+}
+
+
 .modal-actions {
   position: sticky;
   bottom: -20px;
@@ -635,6 +667,16 @@ td:first-child small {
 :host-context(:root[data-theme='light']) .field {
   color: #342b21;
 }
+
+:host-context(:root[data-theme='light']) .staff-management-actions {
+  border-color: #ddc99e;
+  background: #fbf4e6;
+}
+
+:host-context(:root[data-theme='light']) .staff-management-actions h3 {
+  color: #72531e;
+}
+
 
 :host-context(:root[data-theme='light']) .close-btn {
   border-color: #ddcfba;
@@ -801,6 +843,10 @@ td:first-child small {
 .staff-status:disabled {
   cursor: not-allowed;
   opacity: .65;
+}
+
+.staff-attendance-display {
+  cursor: default;
 }
 
 .attendance-unknown { color: var(--muted); font-size: 12px; white-space: nowrap; }

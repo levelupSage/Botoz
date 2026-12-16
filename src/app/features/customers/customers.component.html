@@ -97,43 +97,6 @@
                     </svg>
                     <span>{{ loadingDetails() ? 'Loading...' : 'Edit' }}</span>
                   </button>
-                  <button class="btn small primary action-btn" [disabled]="!c.active || updatingStatusId() !== null" (click)="startOrder(c)">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <path d="M3 3h2l2.1 10.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L20 7H6" />
-                      <circle cx="9" cy="20" r="1" /><circle cx="17" cy="20" r="1" />
-                    </svg>
-                    <span>Take order</span>
-                  </button>
-                  <button
-                    class="btn small action-btn"
-                    [attr.title]="supportsProductPriceOverrides ? 'Edit per-product price overrides' : 'Not supported by the connected API'"
-                    (click)="openPriceOverrides(c)"
-                  >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <path d="M4 21v-7M10 21V3M16 21v-11M22 21V6" />
-                    </svg>
-                    <span>Price overrides</span>
-                  </button>
-                  <button class="btn small action-btn" [disabled]="updatingStatusId() !== null" (click)="setCustomerStatus(c, !c.active)">
-                    @if (c.active) {
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18.36 6.64a9 9 0 1 1-12.73 0M12 2v10" /></svg>
-                    } @else {
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v10M18.36 6.64a9 9 0 1 1-12.73 0" /></svg>
-                    }
-                    <span>{{ updatingStatusId() === c.id ? 'Saving...' : c.active ? 'Deactivate' : 'Activate' }}</span>
-                  </button>
-                  @if (canDeleteCustomers()) {
-                    <button
-                      class="btn small danger action-btn"
-                      [disabled]="deletingCustomerId() !== null"
-                      (click)="deleteCustomer(c)"
-                    >
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5" />
-                      </svg>
-                      <span>{{ deletingCustomerId() === c.id ? 'Deleting...' : 'Delete' }}</span>
-                    </button>
-                  }
                 </div>
               </td>
             </tr>
@@ -169,7 +132,7 @@
         <button type="button" class="icon-btn" [disabled]="saving()" (click)="close()" aria-label="Close dialog">×</button>
       </div>
 
-      <form #customerForm [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <form #customerForm [formGroup]="form" (ngSubmit)="save()" novalidate autocomplete="off">
         @if (customerSaveError()) {
           <div class="notice error customer-save-error" role="alert">{{ customerSaveError() }}</div>
         }
@@ -182,7 +145,7 @@
               formControlName="name"
               placeholder="Business name"
               maxlength="120"
-              autocomplete="organization"
+              autocomplete="off"
               [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
               [attr.aria-describedby]="form.controls.name.touched && form.controls.name.invalid ? 'c-name-error' : null"
             />
@@ -196,8 +159,11 @@
           </div>
           <div class="field">
             <label for="c-id">Customer ID</label>
-            <input id="c-id" [value]="generatedId()" disabled />
-            <span class="help">Unique ID generated for this customer.</span>
+            <div class="customer-id-control">
+              <input id="c-id" [value]="generatedId()" disabled aria-describedby="c-id-help" />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
+            </div>
+            <span class="help locked-help" id="c-id-help">Auto-generated and cannot be changed.</span>
           </div>
 
           <div class="field">
@@ -205,7 +171,7 @@
             <input
               id="c-login"
               formControlName="loginId"
-              autocomplete="username"
+              autocomplete="off"
               maxlength="80"
               placeholder="Enter a unique login ID"
               [attr.aria-invalid]="form.controls.loginId.touched && form.controls.loginId.invalid"
@@ -225,7 +191,7 @@
             <input
               id="c-pass"
               type="password"
-              autocomplete="new-password"
+              autocomplete="off"
               inputmode="text"
               maxlength="72"
               formControlName="loginPassword"
@@ -304,11 +270,11 @@
               id="c-whatsapp"
               type="tel"
               inputmode="numeric"
-              autocomplete="tel"
+              autocomplete="off"
               maxlength="10"
               formControlName="whatsapp"
               placeholder="10-digit WhatsApp number"
-              (input)="fillPhoneFromWhatsapp()"
+              (input)="onWhatsappInput($any($event.target).value)"
               [attr.aria-invalid]="form.controls.whatsapp.touched && form.controls.whatsapp.invalid"
             />
             @if (form.controls.whatsapp.touched && form.controls.whatsapp.invalid) {
@@ -321,8 +287,9 @@
             }
           </div>
           <div class="field">
-            <label for="c-phone">Phone No.</label>
-            <input id="c-phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" formControlName="phone" placeholder="Optional, 10 digits"
+            <label for="c-phone">Phone No. <span class="optional">(optional)</span></label>
+            <input id="c-phone" type="tel" inputmode="numeric" autocomplete="off" maxlength="10" formControlName="phone" placeholder="Optional, 10 digits"
+              (input)="onPhoneInput($any($event.target).value)"
               [attr.aria-invalid]="form.controls.phone.touched && form.controls.phone.invalid" />
             @if (form.controls.phone.touched && form.controls.phone.invalid) {
               <small class="err" role="alert">
@@ -432,8 +399,9 @@
                   <span class="suffix">%</span>
                 </div>
               </div>
-              <button type="button" class="btn" (click)="applyBrandDiscount()">
-                {{ hasBrandDiscount(selectedDiscountBrand()) ? 'Update discount' : '+ Add / update' }}
+              <button type="button" class="btn action-btn" (click)="applyBrandDiscount()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                <span>{{ hasBrandDiscount(selectedDiscountBrand()) ? 'Update discount' : 'Add / update' }}</span>
               </button>
             </div>
             <div class="discount-list">
@@ -479,10 +447,55 @@
           </div>
         }
 
+        @if (editing(); as customer) {
+          <section class="customer-actions" aria-labelledby="customer-actions-title">
+            <div>
+              <h3 id="customer-actions-title">Customer actions</h3>
+              <p class="help">Manage ordering, pricing access, and account status.</p>
+            </div>
+            <div class="customer-actions-grid">
+              <button type="button" class="btn primary action-btn" [disabled]="!customer.active || updatingStatusId() !== null" (click)="startOrder(customer)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h2l2.1 10.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L20 7H6" /><circle cx="9" cy="20" r="1" /><circle cx="17" cy="20" r="1" /></svg>
+                <span>Take order</span>
+              </button>
+              @if (supportsProductPriceOverrides) {
+                <button type="button" class="btn action-btn" (click)="openPriceOverrides(customer)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21v-7M10 21V3M16 21v-11M22 21V6" /></svg>
+                  <span>Price overrides</span>
+                </button>
+              }
+              <button type="button" class="btn action-btn" [class.activate-action]="!customer.active" [class.deactivate-action]="customer.active" [disabled]="updatingStatusId() !== null" (click)="setCustomerStatus(customer, !customer.active)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v10M18.36 6.64a9 9 0 1 1-12.73 0" /></svg>
+                <span>{{ updatingStatusId() === customer.id ? 'Saving...' : customer.active ? 'Deactivate' : 'Activate' }}</span>
+              </button>
+              @if (canDeleteCustomers()) {
+                <button type="button" class="btn danger action-btn" [disabled]="deletingCustomerId() !== null" (click)="deleteCustomer(customer)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5" /></svg>
+                  <span>{{ deletingCustomerId() === customer.id ? 'Deleting...' : 'Delete customer' }}</span>
+                </button>
+              }
+            </div>
+          </section>
+        }
+
         <div class="modal-actions">
-          <button type="button" class="btn" [disabled]="saving()" (click)="close()">Cancel</button>
-          <button type="submit" class="btn primary" [disabled]="saving()">
-            {{ saving() ? 'Saving...' : editing() ? 'Edit customer' : 'Add customer' }}
+          <button
+            type="button"
+            class="order-rights-toggle"
+            [class.enabled]="orderRightsEnabled()"
+            [attr.aria-pressed]="orderRightsEnabled()"
+            (click)="toggleOrderRights()"
+          >
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+            <span>Order Rights: {{ orderRightsEnabled() ? 'ON' : 'OFF' }}</span>
+          </button>
+          <button type="button" class="btn action-btn" [disabled]="saving()" (click)="close()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12" /></svg>
+            <span>Cancel</span>
+          </button>
+          <button type="submit" class="btn primary action-btn" [disabled]="saving()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            <span>{{ saving() ? 'Saving...' : editing() ? 'Edit customer' : 'Add customer' }}</span>
           </button>
         </div>
       </form>

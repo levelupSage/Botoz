@@ -58,7 +58,7 @@
         <tr class="staff-row">
           <td class="staff-person" data-label="Name / email">
             <strong>{{ account.name }}</strong>
-            <small>{{ account.email }}</small>
+            <small>{{ account.email || '—' }}</small>
           </td>
           <td data-label="Login ID"><strong>{{ account.loginId || '—' }}</strong></td>
           <td data-label="Role">{{ account.role }}</td>
@@ -78,19 +78,10 @@
           <td class="staff-attendance" data-label="Attendance">
             @if (account.isPresent == null) {
               <span class="attendance-unknown">Not recorded</span>
-              @if (canManageAccount(account)) {
-                <div class="attendance-choices">
-                  <button type="button" class="btn small" [disabled]="staffActionId() !== null" (click)="setStaffAttendance(account, true)" [attr.aria-label]="'Mark ' + account.name + ' present'">Present</button>
-                  <button type="button" class="btn small" [disabled]="staffActionId() !== null" (click)="setStaffAttendance(account, false)" [attr.aria-label]="'Mark ' + account.name + ' absent'">Absent</button>
-                </div>
-              }
             } @else {
-              <button type="button" class="staff-status" [class.absent]="!account.isPresent"
-                [disabled]="!canManageAccount(account) || staffActionId() !== null" [attr.aria-pressed]="account.isPresent"
-                [attr.aria-label]="(account.isPresent ? 'Mark absent: ' : 'Mark present: ') + account.name"
-                (click)="setStaffAttendance(account, !account.isPresent)">
+              <span class="staff-status staff-attendance-display" [class.absent]="!account.isPresent">
                 <span class="status-switch" aria-hidden="true"><span></span></span><span>{{ account.isPresent ? 'Present' : 'Absent' }}</span>
-              </button>
+              </span>
             }
           </td>
           <td class="staff-actions-cell" data-label="Actions">
@@ -102,23 +93,6 @@
                 </svg>
                 <span>Edit</span>
               </button>
-              @if (canManageAccount(account)) {
-              <button type="button" class="btn small action-btn account-toggle" [class.activate]="!account.active" [disabled]="staffActionId() !== null"
-                [attr.aria-label]="(account.active ? 'Deactivate ' : 'Activate ') + account.name + ' account'"
-                (click)="toggleStaffStatus(account)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v10M6.5 5.8a8 8 0 1 0 11 0" /></svg>
-                <span>{{ account.active ? 'Deactivate' : 'Activate' }}</span>
-              </button>
-              }
-              @if (canDeleteAccount(account)) {
-              <button class="btn small danger action-btn delete-action" [disabled]="staffActionId() !== null"
-                (click)="deleteStaffAccount(account)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5" />
-                </svg>
-                <span>Delete</span>
-              </button>
-              }
             </div>
           </td>
         </tr>
@@ -157,7 +131,7 @@
       <button type="button" class="close-btn" aria-label="Close" (click)="closeModal()">×</button>
     </header>
 
-    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate autocomplete="off">
       <div class="form-grid">
         <label class="field">
           <span>Full name <b aria-hidden="true">*</b></span>
@@ -169,10 +143,10 @@
           }
         </label>
         <label class="field">
-          <span>Email <b aria-hidden="true">*</b></span>
+          <span>Email </span>
           <input type="email" formControlName="email" placeholder="name@company.com" maxlength="180"
             autocapitalize="none" [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid" />
-          <small class="help">Used for account communication and recovery.</small>
+          <small class="help">Optional. Used for account communication and recovery.</small>
           @if (form.controls.email.touched && form.controls.email.invalid) {
           <small class="err">Enter a valid email address.</small>
           }
@@ -198,7 +172,7 @@
         <label class="field">
           <span>Password @if (!editing()) { <b aria-hidden="true">*</b> }</span>
           <div class="password-control">
-            <input [type]="showPassword() ? 'text' : 'password'" formControlName="password" autocomplete="new-password"
+            <input [type]="showPassword() ? 'text' : 'password'" formControlName="password" autocomplete="off"
               [placeholder]="editing() ? 'No change' : '8+ characters, mixed case, number and symbol'" maxlength="72"
               [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid" />
             <button type="button" class="btn small password-toggle" (click)="togglePassword()"
@@ -305,11 +279,32 @@
         }
       </section>
 
+      @if (editing(); as account) {
+      <section class="staff-management-actions" aria-labelledby="staff-management-actions-title">
+        <div>
+          <h3 id="staff-management-actions-title">Staff actions</h3>
+          <p>Manage account access and removal.</p>
+        </div>
+        <div class="staff-management-actions-grid">
+          @if (canManageAccount(account)) {
+          <button type="button" class="btn action-btn account-toggle" [class.activate]="!account.active" [disabled]="staffActionId() !== null" (click)="toggleStaffStatus(account)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v10M6.5 5.8a8 8 0 1 0 11 0" /></svg><span>{{ account.active ? 'Deactivate account' : 'Activate account' }}</span>
+          </button>
+          }
+          @if (canDeleteAccount(account)) {
+          <button type="button" class="btn danger action-btn delete-action" [disabled]="staffActionId() !== null" (click)="deleteStaffAccount(account)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5" /></svg><span>Delete staff</span>
+          </button>
+          }
+        </div>
+      </section>
+      }
+
       <footer class="modal-actions">
-        <button type="button" class="btn" (click)="closeModal()">Cancel</button>
-        <button type="submit" class="btn gold"
+        <button type="button" class="btn action-btn" (click)="closeModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12" /></svg><span>Cancel</span></button>
+        <button type="submit" class="btn gold action-btn"
           [disabled]="saving() || loadingMenus() || (!!editing() && !editPermissionsAvailable()) || (!editing() && !menuOptions().length)">
-          {{ saving() ? 'Saving…' : editing() ? 'Save changes' : 'Save staff' }}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg><span>{{ saving() ? 'Saving…' : editing() ? 'Save changes' : 'Save staff' }}</span>
         </button>
       </footer>
     </form>

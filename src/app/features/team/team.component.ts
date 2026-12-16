@@ -76,7 +76,7 @@ export class TeamComponent implements OnInit, OnDestroy {
   readonly form = this.fb.nonNullable.group({
     fullName: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(120)]],
     loginId: ['', [Validators.required, Validators.pattern(LOGIN_ID)]],
-    email: ['', [Validators.required, Validators.email, Validators.maxLength(180)]],
+    email: ['', [Validators.email, Validators.maxLength(180)]],
     password: ['', [Validators.required, Validators.pattern(STRONG_PASSWORD)]],
     role: ['BACKEND_USER' as RegisterableAccountRole, Validators.required],
     active: [true],
@@ -118,7 +118,14 @@ export class TeamComponent implements OnInit, OnDestroy {
     const active = !account.active;
     this.staffActionId.set(account.id);
     this.data.setStaffActive(account.id, active).pipe(finalize(() => this.staffActionId.set(null))).subscribe({
-      next: () => { this.staff.update((rows) => rows.map((row) => row.id === account.id ? { ...row, active } : row)); this.toast.success(active ? 'Staff account activated.' : 'Staff account deactivated.'); },
+      next: () => {
+        this.staff.update((rows) => rows.map((row) => row.id === account.id ? { ...row, active } : row));
+        if (this.editing()?.id === account.id) {
+          this.editing.update((staff) => staff ? { ...staff, active } : staff);
+          this.form.controls.active.setValue(active);
+        }
+        this.toast.success(active ? 'Staff account activated.' : 'Staff account deactivated.');
+      },
       error: (error: unknown) => this.toast.error(this.errorMessage(error, 'Could not update staff status.')),
     });
   }
@@ -127,7 +134,11 @@ export class TeamComponent implements OnInit, OnDestroy {
     if (!this.canManageAccount(account) || this.staffActionId() !== null || account.isPresent === isPresent) return;
     this.staffActionId.set(account.id);
     this.data.setStaffAttendance(account.id, isPresent).pipe(finalize(() => this.staffActionId.set(null))).subscribe({
-      next: () => { this.staff.update((rows) => rows.map((row) => row.id === account.id ? { ...row, isPresent } : row)); this.toast.success(isPresent ? 'Staff marked present.' : 'Staff marked absent.'); },
+      next: () => {
+        this.staff.update((rows) => rows.map((row) => row.id === account.id ? { ...row, isPresent } : row));
+        if (this.editing()?.id === account.id) this.editing.update((staff) => staff ? { ...staff, isPresent } : staff);
+        this.toast.success(isPresent ? 'Staff marked present.' : 'Staff marked absent.');
+      },
       error: (error: unknown) => this.toast.error(this.errorMessage(error, 'Could not update attendance.')),
     });
   }
@@ -137,7 +148,11 @@ export class TeamComponent implements OnInit, OnDestroy {
     if (!await this.confirmDialog.confirm(`Permanently delete staff account "${account.name}" (${account.loginId})?`)) return;
     this.staffActionId.set(account.id);
     this.data.deleteStaff(account.id).pipe(finalize(() => this.staffActionId.set(null))).subscribe({
-      next: () => { this.staff.update((rows) => rows.filter((row) => row.id !== account.id)); this.toast.success('Staff account deleted.'); },
+      next: () => {
+        this.staff.update((rows) => rows.filter((row) => row.id !== account.id));
+        if (this.editing()?.id === account.id) this.closeModal();
+        this.toast.success('Staff account deleted.');
+      },
       error: (error: unknown) => this.toast.error(this.errorMessage(error, 'Could not delete staff account.')),
     });
   }

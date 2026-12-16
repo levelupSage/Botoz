@@ -26,8 +26,18 @@
 .account-full { grid-column: 1 / -1; }
 .help { margin: 16px 0 0; color: var(--muted); font-size: 12px; }
 .account-grid .help { margin: 0; }
+.station-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.station-add { padding: 0; border: 0; color: var(--gold2); background: transparent; font-size: 12px; font-weight: 700; cursor: pointer; }
+.station-add:disabled { opacity: .5; cursor: not-allowed; }
+.station-create { display: grid; gap: 7px; margin-top: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); }
+.station-create > label { color: var(--muted); font-size: 12px; }
+.station-create-controls { display: flex; align-items: center; gap: 8px; }
+.station-create-controls input { flex: 1; min-width: 0; }
+.station-create-controls .btn { flex: none; }
+.station-error { color: var(--message-error-text); }
 .account-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 @media (max-width: 700px) { .account-grid { grid-template-columns: 1fr; } .account-full { grid-column: auto; } }
+@media (max-width: 420px) { .station-create-controls { flex-wrap: wrap; } .station-create-controls input { flex-basis: 100%; } }
 
 .two {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

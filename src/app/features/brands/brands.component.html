@@ -19,7 +19,7 @@
       <button type="button" class="modal-close" aria-label="Close dialog" [disabled]="saving()"
         (click)="closeAdd()">x</button>
     </div>
-    <form [formGroup]="form" (ngSubmit)="add()" novalidate>
+    <form [formGroup]="form" (ngSubmit)="add()" novalidate autocomplete="off">
       <div class="field">
         <label for="brand-name">Brand name <span aria-hidden="true">*</span></label>
         <input #brandNameInput id="brand-name" formControlName="name" placeholder="For example, Puma" maxlength="120"

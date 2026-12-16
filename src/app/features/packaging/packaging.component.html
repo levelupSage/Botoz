@@ -35,14 +35,14 @@
     </div>
     <div class="step-actions">
       @if (selectedGroupId()) {
-        <button type="button" class="btn primary" [disabled]="saving()" (click)="saveGroupChanges()">{{ saving() ? 'Saving...' : 'Save group changes' }}</button>
+        <button type="button" class="btn primary action-btn" [disabled]="saving()" (click)="saveGroupChanges()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg><span>{{ saving() ? 'Saving...' : 'Save group changes' }}</span></button>
         @if (!selectedGroupAssigned()) {
-          <button type="button" class="btn danger" [disabled]="saving()" (click)="deleteGroup()">Delete unused group</button>
+          <button type="button" class="btn danger action-btn" [disabled]="saving()" (click)="deleteGroup()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5" /></svg><span>Delete unused group</span></button>
         }
       } @else {
-        <button type="button" class="btn primary" [disabled]="saving()" (click)="createGroup()">{{ saving() ? 'Saving...' : '+ Create group' }}</button>
+        <button type="button" class="btn primary action-btn" [disabled]="saving()" (click)="createGroup()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg><span>{{ saving() ? 'Saving...' : 'Create group' }}</span></button>
       }
-      <button type="button" class="btn" (click)="selectGroup('0')">New group</button>
+      <button type="button" class="btn action-btn" (click)="selectGroup('0')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg><span>New group</span></button>
     </div>
     <p class="help">The name is only a label. For example, a group named 5x8 uses exactly the sizes you enter. Groups can be reused on many products.</p>
   </section>
@@ -55,22 +55,16 @@
     @if (productsError()) {
       <div class="notice error">{{ productsError() }} <button type="button" class="btn small" (click)="retryProducts()">Retry products</button></div>
     }
-    <label class="field">
-      <span>Search product by name or code</span>
-      <input type="search" [value]="productSearch()" (input)="productSearch.set($any($event.target).value)" placeholder="Type product name or code..." />
-    </label>
     <label class="field product-select">
-      <span>Product</span>
+      <span>Choose a product</span>
       <select [value]="selectedProductId() ?? 0" (change)="selectProduct($any($event.target).value)">
         <option value="0">Select a product...</option>
-        @for (product of filteredProducts(); track product.id) {
+        @for (product of products(); track product.id) {
           <option [value]="product.id">{{ product.code }} · {{ product.name }}</option>
         }
       </select>
-      @if (!filteredProducts().length) { <small class="muted">No products match that search.</small> }
     </label>
     @if (selectedProduct(); as product) {
-      <p class="selected-product">Selected: <strong>{{ product.code }} - {{ product.name }}</strong></p>
       <label class="field">
         <span>Assign a saved group to this product</span>
         <span class="assign-row">
@@ -80,7 +74,7 @@
               <option [value]="group.id">{{ group.name }} · {{ group.sizes.join(', ') }}</option>
             }
           </select>
-          <button type="button" class="btn primary" [disabled]="saving() || !selectedGroup()" (click)="assignGroup()">+ Assign group</button>
+          <button type="button" class="btn primary action-btn" [disabled]="saving() || !selectedGroup()" (click)="assignGroup()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg><span>Assign group</span></button>
         </span>
       </label>
       <div class="assigned-groups">
@@ -112,7 +106,7 @@
           <div class="apply-all">
             <div><strong>Set pairs for all sizes</strong><p class="help">Apply one quantity to every size in this group. You can still edit sizes individually.</p></div>
             <label class="field"><span>Pairs per size</span><input type="number" min="0" step="1" inputmode="numeric" [value]="allPairs()" [disabled]="saving()" [attr.aria-invalid]="!!allPairsError()" [attr.aria-describedby]="allPairsError() ? 'all-pairs-error' : null" (input)="allPairs.set($any($event.target).value); allPairsError.set('')" /></label>
-            <button type="button" class="btn primary" [disabled]="saving()" (click)="applyAllPairs()">Apply to all sizes</button>
+            <button type="button" class="btn primary action-btn" [disabled]="saving()" (click)="applyAllPairs()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg><span>Apply to all sizes</span></button>
             @if (allPairsError()) { <span id="all-pairs-error" class="apply-error" role="alert">{{ allPairsError() }}</span> }
           </div>
         }
@@ -137,8 +131,8 @@
           <small class="muted">Enter at least one pair per carton before saving.</small>
         }
         <div class="step-actions">
-          <button type="button" class="btn primary" [disabled]="saving() || draftTotal() < 1" (click)="saveTemplate()">{{ saving() ? 'Saving...' : 'Save carton packing' }}</button>
-          <button type="button" class="btn danger" [disabled]="saving()" (click)="removeGroupFromProduct()">Remove group from product</button>
+          <button type="button" class="btn primary action-btn" [disabled]="saving() || draftTotal() < 1" (click)="saveTemplate()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg><span>{{ saving() ? 'Saving...' : 'Save carton packing' }}</span></button>
+          <button type="button" class="btn danger action-btn" [disabled]="saving()" (click)="removeGroupFromProduct()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5" /></svg><span>Remove group from product</span></button>
         </div>
       }
     } @else {

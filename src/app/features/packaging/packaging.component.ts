@@ -28,7 +28,6 @@ export class PackagingComponent implements OnInit {
   readonly groupsError = this.packingGroups.error;
   readonly products = this.catalog.products;
   readonly selectedProductId = signal<number | null>(null);
-  readonly productSearch = signal('');
   readonly saving = signal(false);
   readonly editingPackingId = signal<number | null>(null);
   readonly groupName = signal('');
@@ -41,13 +40,6 @@ export class PackagingComponent implements OnInit {
   readonly selectedProduct = computed<Product | null>(() => {
     const id = this.selectedProductId();
     return id ? (this.catalog.productById(id) ?? null) : null;
-  });
-
-  readonly filteredProducts = computed(() => {
-    const query = this.productSearch().trim().toLowerCase();
-    return this.products().filter((product) =>
-      `${product.name} ${product.code} ${product.brand}`.toLowerCase().includes(query),
-    );
   });
 
   readonly savedGroups = computed<ProductSizeGroup[]>(() => {
@@ -102,8 +94,9 @@ export class PackagingComponent implements OnInit {
 
   selectProduct(value: string): void {
     const id = Number(value);
-    this.selectedProductId.set(id > 0 ? id : null);
-    const firstGroup = this.productGroups(this.catalog.productById(id))[0];
+    const product = id > 0 ? this.catalog.productById(id) : null;
+    this.selectedProductId.set(product?.id ?? null);
+    const firstGroup = this.productGroups(product)[0];
     this.editingPackingId.set(null);
     this.draftRows.set([]);
     if (firstGroup) this.selectAssignedGroup(firstGroup.id);
