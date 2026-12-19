@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, OnInit, signal } from '@angular/core';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DataService } from '../../core/data/data.service';
 import { BackendUserOption, Customer, Order, OrderItem, OrderPackingResult, OrderStatus } from '../../core/models';
@@ -13,6 +14,8 @@ import { assignedBookingLabel, filterAssignedOrders } from './assigned-orders.ut
 import { orderStatusClass } from '../../core/utils/order-status.util';
 import { isPendingOrder } from './pending-orders.util';
 import { PaginationComponent } from '../../shared/pagination.component';
+import { AssignmentPickerComponent } from './assignment-picker.component';
+import { WorkStatusPickerComponent } from './work-status-picker.component';
 
 interface LiveBasket {
   customer: Customer;
@@ -28,7 +31,7 @@ type SizeDisposition = 'ready' | 'pending';
  */
 @Component({
   selector: 'app-orders',
-  imports: [PaginationComponent],
+  imports: [NgTemplateOutlet, PaginationComponent, AssignmentPickerComponent, WorkStatusPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './orders.component.html',
   styleUrl: './orders.component.scss',
@@ -49,6 +52,7 @@ export class OrdersComponent implements OnInit {
   private readonly photoOrders = inject(AdminPhotoOrderService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly autoRefresh = inject(AutoRefreshService);
+  private readonly document = inject(DOCUMENT);
 
   readonly loading = signal(true);
   readonly supportsOrderStatusUpdate = this.data.supportsOrderStatusUpdate;
@@ -80,8 +84,44 @@ export class OrdersComponent implements OnInit {
   readonly packedDrafts = signal<Record<string, number>>({});
   readonly packedErrors = signal<Record<string, boolean>>({});
   readonly editingPackingLineId = signal<number | null>(null);
+  readonly orderDetailView = signal<'card' | 'table'>(this.readOrderDetailView());
+  readonly hasPackedInputErrors = computed(() => Object.values(this.packedErrors()).some(Boolean));
+
+  setOrderDetailView(view: 'card' | 'table'): void {
+    if (this.hasPackedInputErrors() || this.savingPackingLineId() !== null) return;
+    this.orderDetailView.set(view);
+    try { this.document.defaultView?.localStorage.setItem('botoz.order-detail-view', view); } catch { /* Preference is optional. */ }
+  }
+
+  private readOrderDetailView(): 'card' | 'table' {
+    try { return this.document.defaultView?.localStorage.getItem('botoz.order-detail-view') === 'table' ? 'table' : 'card'; }
+    catch { return 'card'; }
+  }
 
   editingLine(item: OrderItem): boolean { return !!item.apiId && this.editingPackingLineId() === item.apiId; }
+
+  startPackingEdit(order: Order, item: OrderItem, lineIndex: number): void {
+    if (!this.canEditPacking(order, item) || !item.apiId || this.editingPackingLineId() !== null || this.savingPackingLineId() !== null) return;
+    // API responses may initialize new lines with zero packed pairs. Prefill
+    // only an untouched open order; a saved zero can mean intentionally pending.
+    const untouched = (order.rawWorkStatus ?? '').toUpperCase() === 'OPEN'
+      && !this.linePackingResult(order, item)
+      && item.rows.every((row) => (row.packedQuantityPairs ?? 0) === 0)
+      && !this.hasPackingChoices(order, item, lineIndex);
+    if (untouched) {
+      this.packedDrafts.update((drafts) => {
+        const next = { ...drafts };
+        for (const row of item.rows) next[this.sizeDispositionKey(order, lineIndex, row.size)] = row.qty;
+        return next;
+      });
+      this.sizeDispositions.update((drafts) => {
+        const next = { ...drafts };
+        for (const row of item.rows) next[this.sizeDispositionKey(order, lineIndex, row.size)] = row.qty > 0 ? 'ready' : 'pending';
+        return next;
+      });
+    }
+    this.editingPackingLineId.set(item.apiId);
+  }
 
   cancelPackingEdit(order: Order, item: OrderItem, lineIndex: number): void {
     if (this.savingPackingLineId() !== null) return;
@@ -101,6 +141,7 @@ export class OrdersComponent implements OnInit {
   readonly supportsExistingOrderAssignment = this.data.supportsExistingOrderAssignment;
   readonly assigningOrderId = signal<number | null>(null);
   readonly assignmentDrafts = signal<Record<string, number>>({});
+  readonly openAssignmentPickerId = signal<string | null>(null);
   private ordersRequestInFlight = false;
 
   readonly isCustomer = computed(() => this.appState.role() === 'Customer');
@@ -207,7 +248,7 @@ export class OrdersComponent implements OnInit {
     this.autoRefresh.start(
       this.destroyRef,
       () => this.refreshOrders(),
-      () => !this.loading() && !this.selected() && this.workStatusSavingId() === null
+      () => !this.loading() && !this.selected() && !this.openAssignmentPickerId() && this.workStatusSavingId() === null
         && this.assigningOrderId() === null && this.deletingOrderId() === null,
     );
   }
@@ -280,6 +321,11 @@ export class OrdersComponent implements OnInit {
 
   assignmentSelection(order: Order): number {
     return this.assignmentDrafts()[order.id] ?? order.assignedUserId ?? 0;
+  }
+
+  setAssignmentPickerOpen(orderId: string, open: boolean): void {
+    if (open) this.openAssignmentPickerId.set(orderId);
+    else if (this.openAssignmentPickerId() === orderId) this.openAssignmentPickerId.set(null);
   }
 
   hasUnsavedAssignment(order: Order): boolean {
@@ -430,6 +476,13 @@ export class OrdersComponent implements OnInit {
   packedQuantity(order: Order, item: OrderItem, lineIndex: number, size: number): number {
     const row = item.rows.find((entry) => entry.size === size);
     return this.packedDrafts()[this.sizeDispositionKey(order, lineIndex, size)] ?? row?.packedQuantityPairs ?? 0;
+  }
+
+  displayedPackedQuantity(order: Order, item: OrderItem, lineIndex: number, size: number): number {
+    if (this.canViewAdminRate()) return this.packedQuantity(order, item, lineIndex, size);
+    const row = item.rows.find((entry) => entry.size === size);
+    const choice = this.sizeDispositions()[this.sizeDispositionKey(order, lineIndex, size)];
+    return choice ? (choice === 'ready' ? row?.qty ?? 0 : 0) : row?.packedQuantityPairs ?? 0;
   }
 
   setPackedQuantity(order: Order, lineIndex: number, size: number, value: string): void {
