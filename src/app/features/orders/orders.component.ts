@@ -34,7 +34,7 @@ type SizeDisposition = 'ready' | 'pending';
   imports: [NgTemplateOutlet, PaginationComponent, AssignmentPickerComponent, WorkStatusPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './orders.component.html',
-  styleUrl: './orders.component.scss',
+  styleUrls: ['./orders.component.scss', './orders-modal.component.scss', './orders-detail.component.scss'],
 })
 export class OrdersComponent implements OnInit {
   readonly orderStatusClass = orderStatusClass;
