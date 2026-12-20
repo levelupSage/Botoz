@@ -22,13 +22,20 @@ export class AutoRefreshService {
   ): void {
     const windowRef = this.document.defaultView;
     const triggers: Observable<unknown>[] = [interval(intervalMs)];
+    // Browsers commonly emit focus and visibility events while the route is
+    // mounting. The owner has already loaded its initial data, so accepting
+    // those events causes an immediate duplicate background refresh.
+    const startedAt = Date.now();
+    const startupGraceMs = 1_500;
     if (windowRef) triggers.push(fromEvent(windowRef, 'focus'));
     triggers.push(fromEvent(this.document, 'visibilitychange'));
 
     merge(...triggers).pipe(
       // A focus event and visibility event commonly fire together.
       auditTime(150),
-      filter(() => this.document.visibilityState === 'visible' && canRefresh()),
+      filter(() => Date.now() - startedAt >= startupGraceMs
+        && this.document.visibilityState === 'visible'
+        && canRefresh()),
       takeUntilDestroyed(destroyRef),
     ).subscribe(() => refresh());
   }

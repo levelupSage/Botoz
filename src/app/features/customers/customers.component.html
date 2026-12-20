@@ -129,7 +129,7 @@
           <span class="modal-kicker">CUSTOMER MANAGEMENT</span>
           <h2 id="customer-modal-title">{{ editing() ? 'Edit customer account' : 'Add customer account' }}</h2>
         </div>
-        <button type="button" class="icon-btn" [disabled]="saving()" (click)="close()" aria-label="Close dialog">×</button>
+        <button type="button" class="icon-btn" [disabled]="saving() || orderRightsSaving()" (click)="close()" aria-label="Close dialog">×</button>
       </div>
 
       <form #customerForm [formGroup]="form" (ngSubmit)="save()" novalidate autocomplete="off">
@@ -454,7 +454,7 @@
               <p class="help">Manage ordering, pricing access, and account status.</p>
             </div>
             <div class="customer-actions-grid">
-              <button type="button" class="btn primary action-btn" [disabled]="!customer.active || updatingStatusId() !== null" (click)="startOrder(customer)">
+              <button type="button" class="btn primary action-btn" [disabled]="!customer.active || updatingStatusId() !== null || orderRightsSaving()" (click)="startOrder(customer)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h2l2.1 10.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L20 7H6" /><circle cx="9" cy="20" r="1" /><circle cx="17" cy="20" r="1" /></svg>
                 <span>Take order</span>
               </button>
@@ -464,12 +464,12 @@
                   <span>Price overrides</span>
                 </button>
               }
-              <button type="button" class="btn action-btn" [class.activate-action]="!customer.active" [class.deactivate-action]="customer.active" [disabled]="updatingStatusId() !== null" (click)="setCustomerStatus(customer, !customer.active)">
+              <button type="button" class="btn action-btn" [class.activate-action]="!customer.active" [class.deactivate-action]="customer.active" [disabled]="updatingStatusId() !== null || orderRightsSaving()" (click)="setCustomerStatus(customer, !customer.active)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v10M18.36 6.64a9 9 0 1 1-12.73 0" /></svg>
                 <span>{{ updatingStatusId() === customer.id ? 'Saving...' : customer.active ? 'Deactivate' : 'Activate' }}</span>
               </button>
               @if (canDeleteCustomers()) {
-                <button type="button" class="btn danger action-btn" [disabled]="deletingCustomerId() !== null" (click)="deleteCustomer(customer)">
+                <button type="button" class="btn danger action-btn" [disabled]="deletingCustomerId() !== null || orderRightsSaving()" (click)="deleteCustomer(customer)">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5" /></svg>
                   <span>{{ deletingCustomerId() === customer.id ? 'Deleting...' : 'Delete customer' }}</span>
                 </button>
@@ -479,21 +479,24 @@
         }
 
         <div class="modal-actions">
-          <button
-            type="button"
-            class="order-rights-toggle"
-            [class.enabled]="orderRightsEnabled()"
-            [attr.aria-pressed]="orderRightsEnabled()"
-            (click)="toggleOrderRights()"
-          >
-            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
-            <span>Order Rights: {{ orderRightsEnabled() ? 'ON' : 'OFF' }}</span>
-          </button>
-          <button type="button" class="btn action-btn" [disabled]="saving()" (click)="close()">
+          @if (editing()) {
+            <div class="order-rights-control">
+              <button type="button" class="order-rights-toggle" role="switch"
+                [class.enabled]="orderRightsEnabled() === true" [attr.aria-checked]="orderRightsEnabled() === true"
+                [disabled]="orderRightsEnabled() === null || orderRightsSaving() || saving() || updatingStatusId() !== null || deletingCustomerId() !== null"
+                (click)="toggleOrderRights()">
+                <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                <span>{{ orderRightsSaving() ? 'Saving order rights…' : orderRightsEnabled() === null ? 'Order rights unavailable' : orderRightsEnabled() ? 'Order Rights: ON' : 'Order Rights: OFF' }}</span>
+              </button>
+              @if (orderRightsError()) { <small class="order-rights-error" role="alert">{{ orderRightsError() }}</small> }
+              @else if (orderRightsEnabled() === null) { <small class="help">Order rights were not returned. Reopen the customer to try again.</small> }
+            </div>
+          }
+          <button type="button" class="btn action-btn" [disabled]="saving() || orderRightsSaving()" (click)="close()">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12" /></svg>
             <span>Cancel</span>
           </button>
-          <button type="submit" class="btn primary action-btn" [disabled]="saving()">
+          <button type="submit" class="btn primary action-btn" [disabled]="saving() || orderRightsSaving()">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
             <span>{{ saving() ? 'Saving...' : editing() ? 'Edit customer' : 'Add customer' }}</span>
           </button>

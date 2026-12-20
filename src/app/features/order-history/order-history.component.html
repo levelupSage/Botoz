@@ -45,7 +45,7 @@
 @if (loading()) {
   <div class="card empty">Loading order history…</div>
 } @else if (error()) {
-  <div class="notice error">{{ error() }}</div>
+  <div class="notice error">{{ error() }} <button type="button" class="btn small" (click)="loadHistory()">Retry</button></div>
 } @else {
   <!-- Current month -->
   <div class="card month-card">

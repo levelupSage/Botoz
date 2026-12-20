@@ -10,7 +10,7 @@
 } @else if (isAdmin()) {
   <section class="kpi-grid" aria-label="Order summary for the last three days">
     @for (metric of metrics(); track metric.kind) {
-      <article [class]="'kpi tone-' + metric.kind">
+      <button type="button" [class]="'kpi kpi-link tone-' + metric.kind" [disabled]="!canViewOrders()" (click)="openMetric(metric.kind)" [attr.aria-label]="'Open ' + (metric.kind === 'total' || metric.kind === 'progress' ? 'New Orders' : metric.label + ' orders')">
         <div class="kpi-heading"><span>{{ metric.label }}</span><span class="metric-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             @switch (metric.kind) {
@@ -21,7 +21,7 @@
             }
           </svg></span></div>
         <strong>{{ metric.value }}</strong><span class="kpi-foot">Last 3 days</span>
-      </article>
+      </button>
     }
   </section>
 

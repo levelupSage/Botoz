@@ -12,6 +12,8 @@ export interface Customer {
   /** Whether the profile response included the current shipping address. */
   profileAddressKnown?: boolean;
   active: boolean;
+  /** Whether the backend allows this customer to place orders, if provided. */
+  orderRight?: boolean;
   /** Per-product price overrides keyed by productId. */
   overrides: Record<number, number>;
 

@@ -8,6 +8,10 @@
 .kpi, .panel { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
 .kpi { height: 118px; padding: 13px 16px; transition: border-color .2s; }
 .kpi:hover { border-color: var(--gold); }
+.kpi-link { width: 100%; color: var(--text); text-align: left; cursor: pointer; }
+.kpi-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.kpi-link:disabled { cursor: default; opacity: 1; }
+.kpi-link:disabled:hover { border-color: var(--line); }
 .kpi-heading { color: var(--muted); font-size: 12px; font-weight: 650; }
 .metric-icon, .action-icon { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 9px; color: var(--tone, var(--gold2)); background: color-mix(in srgb, var(--tone, var(--gold)) 13%, transparent); }
 .metric-icon svg { width: 17px; }

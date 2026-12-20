@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal, WritableSignal } from '@angular/core';
-import { forkJoin, Observable, of, tap, timeout } from 'rxjs';
+import { defer, finalize, forkJoin, Observable, of, shareReplay, tap, timeout } from 'rxjs';
 import { DataService } from '../data/data.service';
 import { Customer, Product } from '../models';
 
@@ -22,6 +22,8 @@ export class CatalogService {
   private readonly _error = signal<string | null>(null);
   private readonly _customersError = signal<string | null>(null);
   private readonly _productsError = signal<string | null>(null);
+  private productsRequest: Observable<Product[]> | null = null;
+  private customersRequest: Observable<Customer[]> | null = null;
 
   readonly products = this._products.asReadonly();
   readonly customers = this._customers.asReadonly();
@@ -35,68 +37,69 @@ export class CatalogService {
 
   /** Loads products and customers once; force=true refreshes both. */
   load(force = false): void {
-    const loadProducts = force || !this._productsLoaded();
-    const loadCustomers = force || !this._customersLoaded();
-    if (this._loading() || (!loadProducts && !loadCustomers)) return;
+    if (this._loading() || (!force && this._productsLoaded() && this._customersLoaded())) return;
     this._loading.set(true);
     this._error.set(null);
-
     forkJoin({
-      products: loadProducts ? this.data.getProducts() : of(this._products()),
-      customers: loadCustomers ? this.data.getCustomers() : of(this._customers()),
-    }).pipe(timeout({ first: 60_000 })).subscribe({
-      next: ({ products, customers }) => {
-        if (loadProducts) {
-          this._products.set(products);
-          this._productsLoaded.set(true);
-        }
-        if (loadCustomers) {
-          this._customers.set(customers);
-          this._customersLoaded.set(true);
-        }
-        this._loading.set(false);
-      },
-      error: () => {
-        this._error.set('Could not load catalog data. Check the API connection and try again.');
-        this._loading.set(false);
-      },
+      products: this.productsLoad(force),
+      customers: this.customersLoad(force),
+    }).pipe(finalize(() => this._loading.set(false))).subscribe({
+      error: () => this._error.set('Could not load catalog data. Check the API connection and try again.'),
     });
   }
 
   /** Load only customers for features that do not need the product catalogue. */
   loadCustomers(force = false): void {
-    if (this._customersLoading() || (this._customersLoaded() && !force)) return;
-    this._customersLoading.set(true);
-    this._customersError.set(null);
-    this.data.getCustomers().pipe(timeout({ first: 60_000 })).subscribe({
-      next: (customers) => {
-        this._customers.set(customers);
-        this._customersLoaded.set(true);
-        this._customersLoading.set(false);
-      },
-      error: () => {
-        this._customersError.set('Could not load customers. Check the API connection and try again.');
-        this._customersLoading.set(false);
-      },
-    });
+    this.customersLoad(force).subscribe({ error: () => undefined });
   }
 
   /** Load products without coupling their request state to customer data. */
   loadProducts(force = false): void {
-    if (this._productsLoading() || (this._productsLoaded() && !force)) return;
-    this._productsLoading.set(true);
-    this._productsError.set(null);
-    this.data.getProducts().pipe(timeout({ first: 60_000 })).subscribe({
-      next: (products) => {
-        this._products.set(products);
-        this._productsLoaded.set(true);
+    this.productsLoad(force).subscribe({ error: () => undefined });
+  }
+
+  private productsLoad(force: boolean): Observable<Product[]> {
+    if (this.productsRequest) return this.productsRequest;
+    if (this._productsLoaded() && !force) return of(this._products());
+    this.productsRequest = defer(() => {
+      this._productsLoading.set(true);
+      this._productsError.set(null);
+      return this.data.getProducts();
+    }).pipe(
+      timeout({ first: 60_000 }),
+      tap({
+        next: (products) => { this._products.set(products); this._productsLoaded.set(true); },
+        error: () => this._productsError.set('Could not load products. Check the API connection and try again.'),
+      }),
+      finalize(() => {
         this._productsLoading.set(false);
-      },
-      error: () => {
-        this._productsError.set('Could not load products. Check the API connection and try again.');
-        this._productsLoading.set(false);
-      },
-    });
+        this.productsRequest = null;
+      }),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
+    return this.productsRequest;
+  }
+
+  private customersLoad(force: boolean): Observable<Customer[]> {
+    if (this.customersRequest) return this.customersRequest;
+    if (this._customersLoaded() && !force) return of(this._customers());
+    this.customersRequest = defer(() => {
+      this._customersLoading.set(true);
+      this._customersError.set(null);
+      return this.data.getCustomers();
+    }).pipe(
+      timeout({ first: 60_000 }),
+      tap({
+        next: (customers) => { this._customers.set(customers); this._customersLoaded.set(true); },
+        error: () => this._customersError.set('Could not load customers. Check the API connection and try again.'),
+      }),
+      finalize(() => {
+        this._customersLoading.set(false);
+        this.customersRequest = null;
+      }),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
+    return this.customersRequest;
   }
 
   productById(id: number): Product | undefined {
@@ -147,6 +150,14 @@ export class CatalogService {
   setCustomerActive(customer: Customer, active: boolean): Observable<Customer> {
     return this.data.setCustomerActive(customer, active).pipe(
       tap((saved) => this.mergeInto(this._customers, saved)),
+    );
+  }
+
+  setCustomerOrderRight(id: number, orderRight: boolean): Observable<void> {
+    return this.data.setCustomerOrderRight(id, orderRight).pipe(
+      tap(() => this._customers.update((customers) => customers.map((customer) =>
+        customer.id === id ? { ...customer, orderRight } : customer,
+      ))),
     );
   }
 

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { finalize, forkJoin, Subscription } from 'rxjs';
 import { BackendUserOption, OrderItem, PictureOrderCounts, PictureOrderRequest, Product } from '../../core/models';
 import { AdminPhotoOrderService } from '../../core/services/admin-photo-order.service';
 import { CatalogService } from '../../core/services/catalog.service';
@@ -28,10 +28,15 @@ export class PhotoOrdersComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly autoRefresh = inject(AutoRefreshService);
   private refreshInFlight = false;
+  private processedRequestSubscription: Subscription | null = null;
+  private appliedSearch = '';
 
   readonly incoming = signal<PictureOrderRequest[]>([]);
   readonly pending = signal<PictureOrderRequest[]>([]);
   readonly processed = signal<PictureOrderRequest[]>([]);
+  readonly processedExpanded = signal(false);
+  readonly processedLoading = signal(false);
+  readonly processedError = signal('');
   readonly counts = signal<PictureOrderCounts>({ incoming: 0, pending: 0, processed: 0 });
   readonly search = signal('');
   readonly previewSrc = signal<string | null>(null);
@@ -101,9 +106,8 @@ export class PhotoOrdersComponent {
   readonly doneCount = computed(() => this.counts().processed);
 
   constructor() {
-    this.catalog.loadProducts();
-    this.catalog.loadCustomers();
     this.refresh();
+    this.destroyRef.onDestroy(() => this.processedRequestSubscription?.unsubscribe());
     this.autoRefresh.start(
       this.destroyRef,
       () => this.refresh(false, false),
@@ -127,6 +131,28 @@ export class PhotoOrdersComponent {
   openDetails(request: PictureOrderRequest): void { this.detailRequest.set(request); }
   closeDetails(): void { this.detailRequest.set(null); }
 
+  onProcessedToggle(open: boolean): void {
+    this.processedExpanded.set(open);
+    if (open) this.loadProcessed();
+    else this.processedRequestSubscription?.unsubscribe();
+  }
+
+  loadProcessed(silent = false): void {
+    this.processedRequestSubscription?.unsubscribe();
+    if (!silent) {
+      this.processedLoading.set(true);
+      this.processedError.set('');
+    }
+    this.processedRequestSubscription = this.api.list('PROCESSED', this.appliedSearch, { silent }).pipe(
+      finalize(() => this.processedLoading.set(false)),
+    ).subscribe({
+      next: (requests) => { this.processed.set(requests); this.processedError.set(''); },
+      error: (error: unknown) => {
+        if (!silent) this.processedError.set(error instanceof Error ? error.message : 'Could not load processed requests.');
+      },
+    });
+  }
+
   pendingForPhoto(request: PictureOrderRequest, photoId: number): PictureOrderRequest | undefined {
     return this.pending().find((pending) => pending.id === request.id && pending.photos.some((photo) => photo.id === photoId));
   }
@@ -149,15 +175,18 @@ export class PhotoOrdersComponent {
       this.loadError.set('');
     }
     const search = this.search();
+    this.appliedSearch = search;
+    const options = { silent: !showLoading };
+    if (this.processedExpanded()) this.loadProcessed(!showLoading);
     forkJoin({
-      incoming: this.api.list('INCOMING', search), pending: this.api.list('PENDING', search),
-      processed: this.api.list('PROCESSED', search), counts: this.api.counts(),
+      incoming: this.api.list('INCOMING', search, options), pending: this.api.list('PENDING', search, options),
+      counts: this.api.counts(options),
     }).subscribe({
       next: (result) => {
-        this.incoming.set(result.incoming); this.pending.set(result.pending); this.processed.set(result.processed); this.counts.set(result.counts);
+        this.incoming.set(result.incoming); this.pending.set(result.pending); this.counts.set(result.counts);
         this.refreshInFlight = false;
         if (showLoading) this.loading.set(false);
-        if (result.pending.length && this.canManage() && !this.usersLoaded() && !this.usersLoading()) this.loadBackendUsers();
+        if (result.pending.length && this.canManage() && !this.usersLoaded() && !this.usersLoading()) this.loadBackendUsers(!showLoading);
       },
       error: (error: unknown) => {
         this.refreshInFlight = false;
@@ -188,6 +217,8 @@ export class PhotoOrdersComponent {
   }
 
   openPhotoComposer(photoId: number): void {
+    this.catalog.loadProducts();
+    this.catalog.loadCustomers();
     this.composerSession++;
     this.composerPhotoId.set(photoId);
     this.composerSearch.set(''); this.composerProduct.set(null); this.composerError.set('');
@@ -311,6 +342,7 @@ export class PhotoOrdersComponent {
       this.toast.error('Choose a Backend User for this picture order.');
       return;
     }
+    this.catalog.loadProducts();
     this.assigneeId.set(selectedId); this.lineDrafts.set({}); this.assignRequest.set(request);
     this.assignmentSubmitted.set(false);
   }
@@ -319,10 +351,10 @@ export class PhotoOrdersComponent {
     this.pendingAssignees.update((selected) => ({ ...selected, [requestId]: userId }));
   }
 
-  loadBackendUsers(): void {
+  loadBackendUsers(silent = false): void {
     if (this.usersLoading()) return;
     this.usersError.set(false); this.usersLoading.set(true);
-    this.api.backendUsers().subscribe({
+    this.api.backendUsers({ silent }).subscribe({
       next: (users) => { this.backendUsers.set(users); this.usersLoaded.set(true); this.usersLoading.set(false); },
       error: () => { this.backendUsers.set([]); this.usersLoaded.set(false); this.usersLoading.set(false); this.usersError.set(true); },
     });
