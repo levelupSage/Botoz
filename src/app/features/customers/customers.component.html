@@ -399,6 +399,20 @@
                   <span class="suffix">%</span>
                 </div>
               </div>
+              <div class="discount-field">
+                <label for="discount-quantity">Quantity</label>
+                <input
+                  id="discount-quantity"
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  step="1"
+                  required
+                  placeholder="e.g. 10"
+                  [value]="discountQuantityDraft()"
+                  (input)="discountQuantityDraft.set($any($event.target).value)"
+                />
+              </div>
               <button type="button" class="btn action-btn" (click)="applyBrandDiscount()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
                 <span>{{ hasBrandDiscount(selectedDiscountBrand()) ? 'Update discount' : 'Add / update' }}</span>
@@ -407,7 +421,7 @@
             <div class="discount-list">
               @for (discount of discountRows(); track discount.brand) {
                 <div class="discount-entry">
-                  <span>{{ discount.brand }} <strong>{{ discount.percent }}%</strong></span>
+                  <span>{{ discount.brand }} <strong>{{ discount.discountPercent }}% discount</strong><small class="discount-quantity">Min. qty {{ discount.quantity }}</small></span>
                   <button type="button" class="remove-discount" [attr.aria-label]="'Remove ' + discount.brand + ' discount'" (click)="removeBrandDiscount(discount.brand)">Remove</button>
                 </div>
               } @empty {

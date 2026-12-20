@@ -79,9 +79,16 @@
             @if (account.isPresent == null) {
               <span class="attendance-unknown">Not recorded</span>
             } @else {
-              <span class="staff-status staff-attendance-display" [class.absent]="!account.isPresent">
+              <button
+                type="button"
+                class="staff-status"
+                [class.absent]="!account.isPresent"
+                [disabled]="!canManageAccount(account) || staffActionId() !== null"
+                [attr.aria-label]="account.isPresent ? 'Mark ' + account.name + ' absent' : 'Mark ' + account.name + ' present'"
+                (click)="setStaffAttendance(account, !account.isPresent)"
+              >
                 <span class="status-switch" aria-hidden="true"><span></span></span><span>{{ account.isPresent ? 'Present' : 'Absent' }}</span>
-              </span>
+              </button>
             }
           </td>
           <td class="staff-actions-cell" data-label="Actions">

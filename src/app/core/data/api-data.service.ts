@@ -810,9 +810,11 @@ export class ApiDataService extends DataService {
   private customerRequest(customer: Customer, stationId: number): Json {
     const password = customer.loginPassword?.trim();
     if (!customer.id && !password) throw new Error('Enter a password when creating a customer.');
-    const brandDiscounts = Object.entries(customer.brandDiscounts ?? []).flatMap(([name, discountPercent]) => {
+    const brandDiscounts = Object.entries(customer.brandDiscounts ?? []).flatMap(([name, discount]) => {
       const brandId = this.brandByName.get(name.toLowerCase());
-      return brandId && discountPercent > 0 ? [{ brandId, discountPercent, lockSize: false }] : [];
+      return brandId && discount.discountPercent > 0 && discount.quantity > 0
+        ? [{ brandId, discountPercent: discount.discountPercent, quantity: discount.quantity, lockSize: false }]
+        : [];
     });
     return {
       businessName: customer.name,
@@ -984,11 +986,16 @@ export class ApiDataService extends DataService {
     const row = this.asJson(value);
     const category = this.text(row['priceCategory'] ?? row['category']);
     const discounts = Array.isArray(row['brandDiscounts']) ? row['brandDiscounts'] : [];
-    const brandDiscounts: Record<string, number> = {};
+    const brandDiscounts: Record<string, { discountPercent: number; quantity: number }> = {};
     for (const item of discounts) {
       const discount = this.asJson(item);
       const name = this.text(discount['brandName']) || this.brandById.get(this.number(discount['brandId']));
-      if (name) brandDiscounts[name] = this.number(discount['discountPercent']);
+      if (name) {
+        brandDiscounts[name] = {
+          discountPercent: this.number(discount['discountPercent']),
+          quantity: this.number(discount['quantity']) || 1,
+        };
+      }
     }
     const station = this.text(row['stationName']) || fallback?.station || '';
     const stationId = this.number(row['stationId']) || fallback?.stationId;

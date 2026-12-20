@@ -54,7 +54,11 @@ export class HomeComponent implements OnInit {
   retryBrands(): void { this.brands.load(true); }
 
   browseBrand(brand: string): void {
-    this.router.navigate(['/app', 'products'], { queryParams: { brand } });
+    this.router.navigate(['/app', 'products'], { queryParams: { brand, search: brand } });
+  }
+
+  browseProduct(product: Product): void {
+    this.router.navigate(['/app', 'products'], { queryParams: { search: product.code } });
   }
 
   retry(): void { this.catalog.loadProducts(true); }

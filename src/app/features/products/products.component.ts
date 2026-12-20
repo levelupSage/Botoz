@@ -222,6 +222,8 @@ export class ProductsComponent implements OnInit {
     return this.catalog.products().filter((p) => {
       // Ordering views only ever show orderable products.
       if (ordering) {
+        // Customers can browse every active product directly. A missing price
+        // prevents ordering, but must not make the product disappear.
         if (this.isCustomer()) {
           if (!p.active || p.archived) return false;
         } else if (!isOrderableFor(p, customer)) {
@@ -272,6 +274,7 @@ export class ProductsComponent implements OnInit {
 
   ngOnInit(): void {
     this.catalog.loadProducts();
+    if (this.isCustomer()) this.catalog.loadCustomers();
     // Admin/Super Admin can open the photo-order modal directly from this page.
     // Load its customer picker here as well, rather than relying on a prior route.
     if (this.isStaffOrdering() || this.canTakePhotoOrder()) this.catalog.loadCustomers();
@@ -297,6 +300,8 @@ export class ProductsComponent implements OnInit {
       this.brandFilter.set(brand);
       this.draftBrandFilter.set(brand);
     }
+    const search = this.route.snapshot.queryParamMap.get('search');
+    if (search && this.isCustomer()) this.search.set(search);
   }
 
   toggleAdvancedSearch(): void {
@@ -490,8 +495,8 @@ export class ProductsComponent implements OnInit {
 
   priceLabel(product: Product): string {
     if (this.orderingMode()) {
-      if (this.isCustomer()) return 'Customer price unavailable';
       const price = priceFor(product, this.activeCustomer());
+      if (this.isCustomer()) return price ? `Customer price ${money(price)}` : 'Customer price not assigned';
       return price ? money(price) : 'Not assigned';
     }
     const cp = product.categoryPrices;
@@ -519,6 +524,8 @@ export class ProductsComponent implements OnInit {
     const customer = this.activeCustomer();
     if (this.isCustomer()) {
       if (!this.appState.activeCustomerId()) { this.toast.error('Your account is not linked to a customer.'); return; }
+      if (!customer) { this.toast.show('Loading your customer price list. Please try again in a moment.'); return; }
+      if (!isOrderableFor(product, customer)) { this.toast.show('This product does not have a price assigned for your account.'); return; }
       this.preparingOrderProductId.set(product.id);
       this.basket.loadCurrent().pipe(finalize(() => this.preparingOrderProductId.set(null))).subscribe({
         next: () => this.orderProduct.set(product),
