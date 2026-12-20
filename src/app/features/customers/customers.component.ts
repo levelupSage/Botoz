@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Customer, PriceTier, Product, Station } from '../../core/models';
+import { BrandDiscount, Customer, PriceTier, Product, Station } from '../../core/models';
 import { DataService } from '../../core/data/data.service';
 import { AppStateService } from '../../core/services/app-state.service';
 import { BrandService } from '../../core/services/brand.service';
@@ -127,13 +127,14 @@ export class CustomersComponent implements OnInit {
 
   /** Per-product override working copy (productId -> price|null). */
   readonly overrides = signal<Record<number, number | null>>({});
-  /** Per-brand discount working copy (brand -> percent|null). */
-  readonly discounts = signal<Record<string, number | null>>({});
+  /** Per-brand discount working copy (brand -> discount rule|null). */
+  readonly discounts = signal<Record<string, BrandDiscount | null>>({});
   readonly selectedDiscountBrand = signal('');
   readonly discountDraft = signal('');
+  readonly discountQuantityDraft = signal('');
   readonly discountRows = computed(() => Object.entries(this.discounts())
-    .filter((entry): entry is [string, number] => entry[1] != null)
-    .map(([brand, percent]) => ({ brand, percent })));
+    .filter((entry): entry is [string, BrandDiscount] => entry[1] != null)
+    .map(([brand, discount]) => ({ brand, ...discount })));
 
   readonly filtered = computed<Customer[]>(() => {
     const term = this.search().trim().toLowerCase();
@@ -259,6 +260,7 @@ export class CustomersComponent implements OnInit {
     this.discounts.set({});
     this.selectedDiscountBrand.set('');
     this.discountDraft.set('');
+    this.discountQuantityDraft.set('');
     this.stationAddOpen.set(false);
     this.stationDraft.set('');
     this.scrollToOverrides = false;
@@ -312,13 +314,14 @@ export class CustomersComponent implements OnInit {
       ov[Number(pid)] = price;
     }
     this.overrides.set(ov);
-    const disc: Record<string, number | null> = {};
-    for (const [brand, pct] of Object.entries(customer.brandDiscounts ?? {})) {
-      disc[brand] = pct;
+    const disc: Record<string, BrandDiscount | null> = {};
+    for (const [brand, discount] of Object.entries(customer.brandDiscounts ?? {})) {
+      disc[brand] = discount;
     }
     this.discounts.set(disc);
     this.selectedDiscountBrand.set('');
     this.discountDraft.set('');
+    this.discountQuantityDraft.set('');
     this.stationAddOpen.set(false);
     this.stationDraft.set('');
     this.modalOpen.set(true);
@@ -459,7 +462,8 @@ export class CustomersComponent implements OnInit {
   selectDiscountBrand(brand: string): void {
     this.selectedDiscountBrand.set(brand);
     const currentDiscount = this.discounts()[brand];
-    this.discountDraft.set(currentDiscount == null ? '' : String(currentDiscount));
+    this.discountDraft.set(currentDiscount == null ? '' : String(currentDiscount.discountPercent));
+    this.discountQuantityDraft.set(currentDiscount == null ? '' : String(currentDiscount.quantity));
   }
 
   hasBrandDiscount(brand: string): boolean {
@@ -468,14 +472,17 @@ export class CustomersComponent implements OnInit {
 
   applyBrandDiscount(): void {
     const brand = this.selectedDiscountBrand();
-    const value = Number(this.discountDraft());
-    if (!brand || !this.discountDraft().trim() || !Number.isFinite(value) || value < 0.1 || value > 100) {
-      this.toast.error('Choose a brand and enter a discount from 0.1% to 100%.');
+    const discountPercent = Number(this.discountDraft());
+    const quantity = Number(this.discountQuantityDraft());
+    if (!brand || !this.discountDraft().trim() || !Number.isFinite(discountPercent) || discountPercent < 0.1 || discountPercent > 100
+      || !this.discountQuantityDraft().trim() || !Number.isInteger(quantity) || quantity < 1) {
+      this.toast.error('Choose a brand, enter a discount from 0.1% to 100%, and a quantity of at least 1.');
       return;
     }
-    this.discounts.update((current) => ({ ...current, [brand]: value }));
+    this.discounts.update((current) => ({ ...current, [brand]: { discountPercent, quantity } }));
     this.selectedDiscountBrand.set(brand);
-    this.discountDraft.set(String(value));
+    this.discountDraft.set(String(discountPercent));
+    this.discountQuantityDraft.set(String(quantity));
   }
 
   removeBrandDiscount(brand: string): void {
@@ -484,7 +491,10 @@ export class CustomersComponent implements OnInit {
       delete updated[brand];
       return updated;
     });
-    if (this.selectedDiscountBrand() === brand) this.discountDraft.set('');
+    if (this.selectedDiscountBrand() === brand) {
+      this.discountDraft.set('');
+      this.discountQuantityDraft.set('');
+    }
   }
 
   save(): void {
@@ -515,10 +525,10 @@ export class CustomersComponent implements OnInit {
         cleanOverrides[Number(pid)] = price;
       }
     }
-    const cleanDiscounts: Record<string, number> = {};
-    for (const [brand, pct] of Object.entries(this.discounts())) {
-      if (pct != null && pct > 0) {
-        cleanDiscounts[brand] = pct;
+    const cleanDiscounts: Record<string, BrandDiscount> = {};
+    for (const [brand, discount] of Object.entries(this.discounts())) {
+      if (discount != null && discount.discountPercent > 0 && Number.isInteger(discount.quantity) && discount.quantity > 0) {
+        cleanDiscounts[brand] = discount;
       }
     }
 

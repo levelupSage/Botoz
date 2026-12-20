@@ -7,7 +7,7 @@
 
     <div class="muted summary">
       {{ product().code }} · MRP {{ money(product().mrp) }} ·
-      {{ isCustomer() ? 'Customer price unavailable' : 'Customer display price ' + priceText() }}
+      {{ isCustomer() ? 'Customer price ' + priceText() : 'Customer display price ' + priceText() }}
     </div>
 
     <div class="tabs">

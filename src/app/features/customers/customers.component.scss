@@ -564,7 +564,7 @@ tr:last-child td {
 
 .discount-editor {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(145px, 0.45fr) auto;
+  grid-template-columns: minmax(0, 1.25fr) minmax(110px, 0.35fr) minmax(110px, 0.35fr) auto;
   align-items: end;
   gap: 10px;
   margin-top: 12px;
@@ -614,6 +614,11 @@ tr:last-child td {
 .discount-entry strong {
   margin-left: 8px;
   color: var(--gold2);
+}
+
+.discount-quantity {
+  margin-left: 8px;
+  color: var(--muted);
 }
 
 .remove-discount {
@@ -871,7 +876,7 @@ tr:last-child td {
   }
 
   .discount-editor {
-    grid-template-columns: minmax(0, 1fr) 110px;
+    grid-template-columns: minmax(0, 1fr) 110px 110px;
   }
 
   .discount-editor > button {

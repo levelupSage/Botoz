@@ -53,7 +53,7 @@
     } @else {
       <div class="grid feat-grid">
         @for (p of featured(); track p.id) {
-          <button class="feat-item" (click)="browseAll()">
+          <button class="feat-item" (click)="browseProduct(p)">
             <div class="feat-art">
               @if (imageSrc(p)) { <img [src]="imageSrc(p)" [alt]="p.name" /> } @else { 👟 }
             </div>
@@ -73,7 +73,7 @@
     @if (!latest().length) { <div class="empty">No products available.</div> } @else {
       <div class="grid feat-grid">
         @for (p of latest(); track p.id) {
-          <button class="feat-item" (click)="browseAll()">
+          <button class="feat-item" (click)="browseProduct(p)">
             <div class="feat-art">@if (imageSrc(p)) { <img [src]="imageSrc(p)" [alt]="p.name" /> } @else { 👟 }</div>
             <div class="feat-info"><strong>{{ p.name }}</strong><div class="muted">{{ p.code }} · {{ p.brand }}</div><div>MRP {{ money(p.mrp) }}</div></div>
           </button>

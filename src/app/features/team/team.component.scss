@@ -845,10 +845,6 @@ td:first-child small {
   opacity: .65;
 }
 
-.staff-attendance-display {
-  cursor: default;
-}
-
 .attendance-unknown { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .attendance-choices { display: flex; gap: 4px; margin-top: 6px; }
 

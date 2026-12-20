@@ -33,6 +33,11 @@ export interface Customer {
   contact?: string;
   /** Weekday the weekly payment reminder is sent. */
   reminderDay?: string;
-  /** Per-brand discount percentages keyed by brand name. */
-  brandDiscounts?: Record<string, number>;
+  /** Per-brand discount rules keyed by brand name. */
+  brandDiscounts?: Record<string, BrandDiscount>;
+}
+
+export interface BrandDiscount {
+  discountPercent: number;
+  quantity: number;
 }

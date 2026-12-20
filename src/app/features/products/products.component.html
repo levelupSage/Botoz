@@ -131,8 +131,8 @@
 }
 </div>
 
-@if (isCustomer()) {
-  <div class="notice customer-pricing-notice" role="status">Customer-specific prices are not available yet. Review sizes and quantities before placing your order.</div>
+@if (isCustomer() && !activeCustomer()) {
+  <div class="notice customer-pricing-notice" role="status">Loading your customer price list…</div>
 }
 
 @if (!orderingMode() && !loading() && !error()) {
@@ -193,6 +193,7 @@
           <div class="compact-title" [title]="p.name">
             <strong>{{ p.name }}</strong>
           </div>
+          <span class="compact-price">{{ priceLabel(p) }}</span>
           @if (orderingMode() || isCustomer()) {
             @if (showOrderButton()) {
               <button type="button" class="btn small primary compact-order" [attr.aria-label]="'Order ' + p.name" [disabled]="preparingOrderProductId() !== null" (click)="openOrder(p)">
