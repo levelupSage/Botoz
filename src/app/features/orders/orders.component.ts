@@ -55,6 +55,9 @@ export class OrdersComponent implements OnInit {
   private readonly document = inject(DOCUMENT);
 
   readonly loading = signal(true);
+  readonly hasLoadedOrders = signal(false);
+  readonly refreshingOrders = signal(false);
+  readonly refreshError = signal(false);
   readonly supportsOrderStatusUpdate = this.data.supportsOrderStatusUpdate;
   readonly error = signal<string | null>(null);
   readonly search = signal('');
@@ -621,6 +624,8 @@ export class OrdersComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    const tab = this.route.snapshot.queryParamMap.get('tab');
+    if (this.isNewOrdersView() && (tab === 'new' || tab === 'pending' || tab === 'dispatched')) this.queueTab.set(tab);
     const date = this.route.snapshot.queryParamMap.get('date') ?? '';
     if (this.isNewOrdersView() && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(new Date(`${date}T00:00:00`).getTime())) this.dashboardDate.set(date);
     if (this.isBackendUser()) {
@@ -644,18 +649,28 @@ export class OrdersComponent implements OnInit {
     this.loadOrders(false);
   }
 
+  retryOrders(): void {
+    if (this.isBackendUser()) this.loadAssignedOrders(!this.hasLoadedOrders());
+    else this.loadOrders(!this.hasLoadedOrders());
+  }
+
   private loadOrders(showLoading = true, openLinkedOrder = false): void {
     if (this.ordersRequestInFlight) return;
     this.ordersRequestInFlight = true;
+    this.refreshingOrders.set(true);
     if (showLoading) {
       this.loading.set(true);
       this.error.set(null);
     }
-    this.data.getOrders().subscribe({
+    this.data.getOrders({ silent: !showLoading }).subscribe({
       next: (orders) => {
         this.orders.set(orders);
+        this.hasLoadedOrders.set(true);
+        this.error.set(null);
+        this.refreshError.set(false);
         this.loading.set(false);
         this.ordersRequestInFlight = false;
+        this.refreshingOrders.set(false);
         const orderId = openLinkedOrder ? Number(this.route.snapshot.queryParamMap.get('orderId')) : 0;
         if (orderId > 0) {
           const order = orders.find((item) => item.apiId === orderId);
@@ -663,12 +678,14 @@ export class OrdersComponent implements OnInit {
           else this.toast.error('Could not find the requested order.');
         }
       },
-      error: () => {
+      error: (error: unknown) => {
         this.ordersRequestInFlight = false;
-        if (showLoading) {
-          this.error.set('Could not load orders.');
-          this.loading.set(false);
-        }
+        this.refreshingOrders.set(false);
+        this.loading.set(false);
+        if (!this.hasLoadedOrders()) {
+          this.error.set(error instanceof Error && error.message === 'Order data was not returned. Please try again.'
+            ? error.message : 'Could not load orders. Please try again.');
+        } else this.refreshError.set(true);
       },
     });
   }
@@ -676,22 +693,29 @@ export class OrdersComponent implements OnInit {
   loadAssignedOrders(showLoading = true): void {
     if (this.ordersRequestInFlight) return;
     this.ordersRequestInFlight = true;
+    this.refreshingOrders.set(true);
     if (showLoading) {
       this.loading.set(true);
       this.error.set(null);
     }
-    this.data.getAssignedOrders().subscribe({
+    this.data.getAssignedOrders({ silent: !showLoading }).subscribe({
       next: (orders) => {
         this.orders.set(orders);
+        this.hasLoadedOrders.set(true);
+        this.error.set(null);
+        this.refreshError.set(false);
         this.ordersRequestInFlight = false;
+        this.refreshingOrders.set(false);
         this.loading.set(false);
       },
-      error: () => {
+      error: (error: unknown) => {
         this.ordersRequestInFlight = false;
-        if (showLoading) {
-          this.error.set('Could not load assigned orders. Please try again.');
-          this.loading.set(false);
-        }
+        this.refreshingOrders.set(false);
+        this.loading.set(false);
+        if (!this.hasLoadedOrders()) {
+          this.error.set(error instanceof Error && error.message === 'Order data was not returned. Please try again.'
+            ? error.message : 'Could not load assigned orders. Please try again.');
+        } else this.refreshError.set(true);
       },
     });
   }

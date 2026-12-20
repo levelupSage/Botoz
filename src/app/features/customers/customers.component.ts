@@ -86,8 +86,9 @@ export class CustomersComponent implements OnInit {
   readonly stationDraft = signal('');
   readonly stationDraftError = signal('');
   readonly stationSaving = signal(false);
-  /** Temporary UI state until the order-rights API is available. */
-  readonly orderRightsEnabled = signal(true);
+  readonly orderRightsEnabled = signal<boolean | null>(null);
+  readonly orderRightsSaving = signal(false);
+  readonly orderRightsError = signal('');
   /** True while Phone No. is mirroring the WhatsApp number. */
   private readonly phoneMirrorsWhatsapp = signal(true);
   private scrollToOverrides = false;
@@ -202,7 +203,24 @@ export class CustomersComponent implements OnInit {
   }
 
   toggleOrderRights(): void {
-    this.orderRightsEnabled.update((enabled) => !enabled);
+    const customer = this.editing();
+    const current = this.orderRightsEnabled();
+    if (!customer || current === null || this.orderRightsSaving() || this.saving() || this.updatingStatusId() !== null || this.deletingCustomerId() !== null) return;
+    const next = !current;
+    this.orderRightsError.set('');
+    this.orderRightsSaving.set(true);
+    this.catalog.setCustomerOrderRight(customer.id, next).subscribe({
+      next: () => {
+        this.orderRightsEnabled.set(next);
+        this.editing.update((editing) => editing?.id === customer.id ? { ...editing, orderRight: next } : editing);
+        this.orderRightsSaving.set(false);
+        this.toast.success(next ? 'Order rights enabled.' : 'Order rights disabled.');
+      },
+      error: (error: unknown) => {
+        this.orderRightsSaving.set(false);
+        this.orderRightsError.set(error instanceof Error ? error.message : 'Could not update order rights. Please try again.');
+      },
+    });
   }
 
   productCategoryPrice(product: Product): number | undefined {
@@ -217,7 +235,8 @@ export class CustomersComponent implements OnInit {
     this.brandService.load();
     this.refreshStations();
     this.editing.set(null);
-    this.orderRightsEnabled.set(true);
+    this.orderRightsEnabled.set(null);
+    this.orderRightsError.set('');
     this.phoneMirrorsWhatsapp.set(true);
     this.customerSaveError.set('');
     this.setPasswordRequired(true);
@@ -266,7 +285,8 @@ export class CustomersComponent implements OnInit {
 
   private populateEdit(customer: Customer): void {
     this.editing.set(customer);
-    this.orderRightsEnabled.set(true);
+    this.orderRightsEnabled.set(customer.orderRight ?? null);
+    this.orderRightsError.set('');
     this.phoneMirrorsWhatsapp.set((customer.phone ?? '') === (customer.whatsapp ?? customer.phone ?? ''));
     this.customerSaveError.set('');
     this.setPasswordRequired(false);
@@ -312,7 +332,7 @@ export class CustomersComponent implements OnInit {
   }
 
   close(): void {
-    if (this.saving()) return;
+    if (this.saving() || this.orderRightsSaving()) return;
     this.modalOpen.set(false);
     this.customerSaveError.set('');
     this.cancelStationCreation();
@@ -320,7 +340,7 @@ export class CustomersComponent implements OnInit {
 
   @HostListener('document:keydown.escape', ['$event'])
   onEscape(event: Event): void {
-    if (!this.modalOpen() || this.saving()) return;
+    if (!this.modalOpen() || this.saving() || this.orderRightsSaving()) return;
     event.preventDefault();
     this.close();
   }
@@ -468,6 +488,7 @@ export class CustomersComponent implements OnInit {
   }
 
   save(): void {
+    if (this.saving() || this.orderRightsSaving()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.focusFirstInvalidField();
@@ -518,6 +539,7 @@ export class CustomersComponent implements OnInit {
       address: raw.address.trim(),
       reminderDay: raw.reminderDay,
       active: raw.active === 'ACTIVE',
+      orderRight: existing?.orderRight,
       overrides: cleanOverrides,
       brandDiscounts: cleanDiscounts,
     };
@@ -545,12 +567,13 @@ export class CustomersComponent implements OnInit {
   }
 
   startOrder(customer: Customer): void {
+    if (this.orderRightsSaving()) return;
     this.appState.setStaffOrderCustomer(customer.id);
     this.router.navigate(['/app', 'products']);
   }
 
   setCustomerStatus(customer: Customer, active: boolean): void {
-    if (this.updatingStatusId() !== null) return;
+    if (this.updatingStatusId() !== null || this.orderRightsSaving()) return;
     this.updatingStatusId.set(customer.id);
     this.catalog.setCustomerActive(customer, active).subscribe({
       next: (saved) => {
@@ -569,6 +592,7 @@ export class CustomersComponent implements OnInit {
   }
 
   async deleteCustomer(customer: Customer): Promise<void> {
+    if (this.orderRightsSaving()) return;
     if (this.appState.role() !== 'Super Admin') {
       this.toast.error('Only Super Admin can permanently delete customers.');
       return;

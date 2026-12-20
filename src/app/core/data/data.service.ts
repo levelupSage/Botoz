@@ -39,6 +39,8 @@ export interface DailyOrderCounts {
   dayBeforeYesterday: DailyOrderCount;
 }
 
+export interface RequestOptions { silent?: boolean; }
+
 /**
  * Abstract data layer for the whole app.
  *
@@ -87,6 +89,7 @@ export abstract class DataService {
   abstract getCustomerStations(): Observable<Station[]>;
   abstract updateCustomerProfile(customer: Customer, contact: { phone: string; whatsapp: string; email: string; address: string }): Observable<Customer>;
   abstract getCustomer(id: number): Observable<Customer>;
+  abstract setCustomerOrderRight(id: number, orderRight: boolean): Observable<void>;
   abstract saveCustomer(customer: Customer): Observable<Customer>;
   abstract setCustomerActive(customer: Customer, active: boolean): Observable<Customer>;
   abstract deleteCustomer(id: number): Observable<void>;
@@ -100,9 +103,10 @@ export abstract class DataService {
   abstract deleteStaff(id: number): Observable<void>;
 
   // ---- Orders ---------------------------------------------------------
-  abstract getDailyOrderCounts(): Observable<DailyOrderCounts>;
-  abstract getOrders(): Observable<Order[]>;
-  abstract getAssignedOrders(): Observable<Order[]>;
+  abstract getDailyOrderCounts(options?: RequestOptions): Observable<DailyOrderCounts>;
+  abstract getOrders(options?: RequestOptions): Observable<Order[]>;
+  abstract getOrderHistory(year: number, month: number): Observable<Order[]>;
+  abstract getAssignedOrders(options?: RequestOptions): Observable<Order[]>;
   abstract updateOrderWorkStatus(id: number, status: 'NOT_BILLED' | 'BILLED' | 'DISPATCHED' | 'CONFIRM'): Observable<Order>;
   abstract getOrder(id: number): Observable<Order>;
   abstract assignExistingOrder(id: number, backendUserId: number): Observable<void>;
@@ -111,18 +115,15 @@ export abstract class DataService {
   abstract createOrder(order: Order): Observable<Order>;
   abstract updateOrderStatus(orderId: string, status: OrderStatus): Observable<Order>;
 
-  /** Reserve and return the next sequential order id (e.g. "BT-26042"). */
-  abstract nextOrderId(): Observable<string>;
-
   // ---- Persisted baskets ---------------------------------------------
   abstract getBasket(customerId?: number): Observable<OrderItem[]>;
   abstract saveBasket(lines: OrderItem[], customerId?: number): Observable<OrderItem[]>;
 
   // ---- Picture orders -------------------------------------------------
   abstract createPictureOrder(customerId: number, files: File[], captions: string[]): Observable<PictureOrderRequest>;
-  abstract getPictureOrders(status: 'INCOMING' | 'PENDING' | 'PROCESSED', search?: string): Observable<PictureOrderRequest[]>;
-  abstract getPictureOrderCounts(): Observable<PictureOrderCounts>;
+  abstract getPictureOrders(status: 'INCOMING' | 'PENDING' | 'PROCESSED', search?: string, options?: RequestOptions): Observable<PictureOrderRequest[]>;
+  abstract getPictureOrderCounts(options?: RequestOptions): Observable<PictureOrderCounts>;
   abstract reviewPictureOrder(id: number, decisions: PictureOrderDecision[]): Observable<PictureOrderRequest>;
-  abstract getPictureOrderBackendUsers(): Observable<BackendUserOption[]>;
+  abstract getPictureOrderBackendUsers(options?: RequestOptions): Observable<BackendUserOption[]>;
   abstract assignPictureOrder(id: number, backendUserId: number, lines: OrderItem[]): Observable<PictureOrderRequest>;
 }

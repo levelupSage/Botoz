@@ -79,9 +79,11 @@
   } @else { <div class="empty">{{ loading() ? 'Loading pending requests…' : loadError() ? 'Pending requests could not be loaded.' : 'No pending picture orders.' }}</div> }
 </section>
 
-<details class="processed">
+<details class="processed" (toggle)="onProcessedToggle($any($event.target).open)">
   <summary>Processed picture requests ({{ doneCount() }})</summary>
-  @if (processed().length) {
+  @if (processedLoading()) { <p class="muted" role="status">Loading processed requests…</p> }
+  @else if (processedError()) { <p class="validation" role="alert">{{ processedError() }} <button type="button" class="btn small" (click)="loadProcessed()">Retry</button></p> }
+  @else if (processed().length) {
     <div class="card processed-card"><div class="table-wrap"><table>
       <thead><tr><th>REQUEST</th><th>CUSTOMER</th><th>PHOTOS</th><th>THUMBNAILS</th><th>RESULT</th><th></th></tr></thead><tbody>
       @for (request of pageItems(processed(), processedPage()); track request.id) {
@@ -95,7 +97,7 @@
         </tr>
       }
       </tbody></table></div><app-pagination [total]="processed().length" [(page)]="processedPage" label="Processed picture requests pagination" /></div>
-  } @else { <p class="muted">{{ loading() ? 'Loading processed requests…' : loadError() ? 'Processed requests could not be loaded.' : 'No processed picture requests.' }}</p> }
+  } @else { <p class="muted">No processed picture requests.</p> }
 </details>
 <p class="picture-orders-help muted">Photo requests and regular orders are separate queues. Assigned picture orders create regular orders for Backend Users.</p>
 
@@ -270,6 +272,8 @@
     <div class="notice">Release sends this request to the selected Backend User. The API must create/link the final regular order using the same normal-order transaction, so the photo request and order cannot become inconsistent.</div>
     <label class="field"><span>Backend User *</span><select [disabled]="usersLoading() || saving()" (change)="assigneeId.set(+$any($event.target).value)"><option value="0" [selected]="!assigneeId()">{{ usersLoading() ? 'Loading Backend Users...' : 'Choose active Backend User' }}</option>@for (user of backendUsers(); track user.id) { <option [value]="user.id" [selected]="user.id === assigneeId()">{{ user.fullName }} · {{ user.loginId }}</option> }</select></label>
     @if (usersError()) { <small class="validation">Could not load Backend Users. <button type="button" class="btn small" (click)="loadBackendUsers()">Retry</button></small> } @else if (assignmentSubmitted() && !assigneeId()) { <small class="validation">Choose a Backend User.</small> }
+    @if (productsLoading()) { <p class="muted" role="status">Loading products…</p> }
+    @else if (productsError()) { <p class="validation" role="alert">Could not load products. <button type="button" class="btn small" (click)="retryComposerProducts()">Retry</button></p> }
     <div class="picture-review-list">
       @for (photo of request.photos; track photo.id) {
         <article class="picture-review-item">
@@ -277,7 +281,7 @@
           <div>
             <strong>{{ photo.caption || 'No caption' }}</strong>
             <div class="line-editor">
-              <select [value]="lineDrafts()[photo.id]?.productId ?? 0" (change)="setLineProduct(photo.id, +$any($event.target).value)"><option value="0">Choose product</option>@for (product of products(); track product.id) { <option [value]="product.id">{{ product.name }} · {{ product.code }}</option> }</select>
+              <select [value]="lineDrafts()[photo.id]?.productId ?? 0" [disabled]="productsLoading() || !!productsError()" (change)="setLineProduct(photo.id, +$any($event.target).value)"><option value="0">{{ productsLoading() ? 'Loading products…' : 'Choose product' }}</option>@for (product of products(); track product.id) { <option [value]="product.id">{{ product.name }} · {{ product.code }}</option> }</select>
               <select [value]="lineDrafts()[photo.id]?.size ?? 0" (change)="setLineValue(photo.id, 'size', +$any($event.target).value)" [disabled]="!lineDrafts()[photo.id]?.productId"><option value="0">Size</option>@for (size of sizesForPhoto(photo.id); track size) { <option [value]="size">{{ size }}</option> }</select>
               <input type="number" min="1" step="1" placeholder="Pairs" [value]="lineDrafts()[photo.id]?.qty ?? 1" (input)="setLineValue(photo.id, 'qty', +$any($event.target).value)" />
             </div>
@@ -286,6 +290,6 @@
         </article>
       }
     </div>
-    <footer class="modal-actions"><button class="btn" [disabled]="saving()" (click)="assignRequest.set(null)">Cancel</button><button class="btn primary" [disabled]="saving() || usersLoading()" (click)="submitAssignment()">{{ saving() ? 'Releasing…' : 'Release & create regular order' }}</button></footer>
+    <footer class="modal-actions"><button class="btn" [disabled]="saving()" (click)="assignRequest.set(null)">Cancel</button><button class="btn primary" [disabled]="saving() || usersLoading() || productsLoading() || !!productsError()" (click)="submitAssignment()">{{ saving() ? 'Releasing…' : 'Release & create regular order' }}</button></footer>
   </section></div>
 }

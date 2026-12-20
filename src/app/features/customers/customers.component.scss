@@ -393,6 +393,7 @@ tr:last-child td {
   bottom: -24px;
   z-index: 2;
   display: flex;
+  align-items: flex-start;
   justify-content: flex-end;
   gap: 8px;
   margin: 20px -24px -24px;
@@ -410,12 +411,14 @@ tr:last-child td {
   min-width: 142px;
 }
 
+.order-rights-control { display: grid; gap: 4px; min-width: 0; max-width: 100%; margin-right: auto; }
+.order-rights-error { color: var(--message-error-text); font-size: 12px; }
+.order-rights-control small { overflow-wrap: anywhere; }
 .order-rights-toggle {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 38px;
-  margin-right: auto;
+  min-height: 44px;
   padding: 7px 11px;
   border: 1px solid #4b5059;
   border-radius: 9px;
@@ -432,6 +435,8 @@ tr:last-child td {
   color: #d2f5df;
   background: #16733f;
 }
+
+.order-rights-toggle:disabled { opacity: .65; cursor: not-allowed; }
 
 .switch-track {
   display: inline-flex;
@@ -836,6 +841,8 @@ tr:last-child td {
     margin: 18px -18px -18px;
     padding: 14px 18px 18px;
   }
+
+  .order-rights-control { flex: 1 1 100%; }
 
   .form-grid {
     grid-template-columns: 1fr;

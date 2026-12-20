@@ -33,6 +33,11 @@ export class DashboardComponent {
   openOrders(date: string): void {
     this.router.navigate(['/app', 'new-orders'], { queryParams: { date } });
   }
+  openMetric(kind: string): void {
+    if (!this.canViewOrders()) return;
+    const tab = kind === 'pending' ? 'pending' : kind === 'dispatched' ? 'dispatched' : 'new';
+    this.router.navigate(['/app', 'new-orders'], { queryParams: { tab } });
+  }
   readonly isAdmin = computed(() => ['Admin', 'Super Admin'].includes(this.appState.role()));
   readonly dailyCounts = signal<DailyOrderCounts | null>(null);
   readonly days = computed(() => {
@@ -131,7 +136,7 @@ export class DashboardComponent {
       this.error.set(null);
     }
     if (this.isAdmin()) {
-      this.data.getDailyOrderCounts().subscribe({
+      this.data.getDailyOrderCounts({ silent: !showLoading }).subscribe({
         next: (counts) => {
           this.requestInFlight = false;
           if (!counts?.today || !counts.yesterday || !counts.dayBeforeYesterday) {
@@ -151,7 +156,7 @@ export class DashboardComponent {
       });
       return;
     }
-    this.data.getAssignedOrders().subscribe({
+    this.data.getAssignedOrders({ silent: !showLoading }).subscribe({
       next: (orders) => {
         this.orders.set(orders);
         this.requestInFlight = false;

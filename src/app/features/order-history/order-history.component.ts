@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { forkJoin, Subscription } from 'rxjs';
 import { DataService } from '../../core/data/data.service';
 import { Customer, Order, OrderItem } from '../../core/models';
 import { orderStatusClass } from '../../core/utils/order-status.util';
@@ -51,6 +52,8 @@ export class OrderHistoryComponent implements OnInit {
   private readonly data = inject(DataService);
   private readonly catalog = inject(CatalogService);
   private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
+  private historyRequest: Subscription | null = null;
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
@@ -155,10 +158,25 @@ export class OrderHistoryComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.catalog.load();
-    this.data.getOrders().subscribe({
-      next: (orders) => {
-        this.orders.set(orders);
+    this.catalog.loadCustomers();
+    this.destroyRef.onDestroy(() => this.historyRequest?.unsubscribe());
+    this.loadHistory();
+  }
+
+  loadHistory(): void {
+    this.historyRequest?.unsubscribe();
+    this.loading.set(true);
+    this.error.set(null);
+    const year = this.viewYear();
+    const month = this.viewMonth();
+    const previousYear = month === 0 ? year - 1 : year;
+    const previousMonth = month === 0 ? 12 : month;
+    this.historyRequest = forkJoin({
+      current: this.data.getOrderHistory(year, month + 1),
+      previous: this.data.getOrderHistory(previousYear, previousMonth),
+    }).subscribe({
+      next: ({ current, previous }) => {
+        this.orders.set([...current, ...previous]);
         this.loading.set(false);
       },
       error: () => {
@@ -171,8 +189,10 @@ export class OrderHistoryComponent implements OnInit {
   applySelection(): void {
     this.currentPage.set(0);
     this.previousPage.set(0);
+    const changed = this.viewYear() !== this.selYear() || this.viewMonth() !== this.selMonth();
     this.viewYear.set(this.selYear());
     this.viewMonth.set(this.selMonth());
+    if (changed || this.error()) this.loadHistory();
     this.toast.show(`Showing ${MONTHS[this.selMonth()]} ${this.selYear()}`);
   }
 
