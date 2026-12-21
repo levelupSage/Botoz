@@ -17,6 +17,7 @@ import {
   ProductSizeGroup,
 } from '../../core/models';
 import { AppStateService } from '../../core/services/app-state.service';
+import { AuthService } from '../../core/services/auth.service';
 import { BasketService } from '../../core/services/basket.service';
 import { CatalogService } from '../../core/services/catalog.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -36,6 +37,7 @@ import { money, priceFor } from '../../core/utils/pricing.util';
 export class OrderModalComponent {
   private readonly basket = inject(BasketService);
   private readonly appState = inject(AppStateService);
+  private readonly auth = inject(AuthService);
   private readonly catalog = inject(CatalogService);
   private readonly toast = inject(ToastService);
 
@@ -85,6 +87,15 @@ export class OrderModalComponent {
   readonly isCustomer = computed(() => this.appState.role() === 'Customer');
 
   private readonly customer = computed<Customer | null>(() => {
+    if (this.isCustomer()) {
+      const user = this.auth.user();
+      const loginId = user?.loginId?.trim().toLowerCase();
+      const email = user?.email.trim().toLowerCase();
+      return this.catalog.customers().find((customer) =>
+        (!!loginId && customer.loginId?.trim().toLowerCase() === loginId)
+        || (!!email && (customer.email?.trim().toLowerCase() === email || customer.loginId?.trim().toLowerCase() === email)),
+      ) ?? null;
+    }
     const id = this.appState.activeCustomerId();
     return id ? (this.catalog.customerById(id) ?? null) : null;
   });

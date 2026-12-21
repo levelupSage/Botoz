@@ -8,14 +8,14 @@ let nextPickerId = 0;
   selector: 'app-assignment-picker',
   template: `
     <button #trigger type="button" class="picker-trigger" [disabled]="disabled()"
-      [attr.aria-label]="'Backend user for order ' + orderId() + ': ' + selectedLabel()" [title]="selectedLabel()"
+      [attr.aria-label]="'Backend user for ' + subject() + ' ' + orderId() + ': ' + selectedLabel()" [title]="selectedLabel()"
       [attr.aria-expanded]="isOpen()" aria-haspopup="dialog" [attr.aria-controls]="panelId"
       (click)="toggle()">
       <span>{{ selectedLabel() }}</span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </button>
     <div #panel [id]="panelId" class="picker-panel" popover="auto" role="dialog"
-      [attr.aria-label]="'Choose backend user for order ' + orderId()" (toggle)="onToggle($event)">
+      [attr.aria-label]="'Choose backend user for ' + subject() + ' ' + orderId()" (toggle)="onToggle($event)">
       <div class="search-wrap">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
         <input #searchInput type="search" autocomplete="off" placeholder="Search name or login ID"
@@ -50,7 +50,8 @@ let nextPickerId = 0;
     .picker-panel { position: fixed; inset: auto; margin: 0; padding: 6px; width: min(340px, calc(100vw - 24px)); max-height: min(320px, calc(100dvh - 24px)); overflow: hidden; border: 1px solid var(--line); border-radius: 10px; color: var(--text); background: var(--panel); box-shadow: 0 12px 35px #0006; }
     .search-wrap { display: flex; align-items: center; gap: 9px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; color: var(--muted); }
     .search-wrap input { box-sizing: border-box; width: 100%; min-width: 0; height: 42px; padding: 0; border: 0; outline: 0; color: var(--text); background: transparent; font: inherit; }
-    .search-wrap:focus-within { border-color: var(--gold); }
+    .search-wrap input:focus, .search-wrap input:focus-visible { outline: none; box-shadow: none; }
+    .search-wrap:focus-within { border-color: var(--gold); box-shadow: 0 0 0 2px var(--focus-tint); }
     .options { max-height: min(235px, calc(100dvh - 100px)); overflow-y: auto; padding-top: 5px; }
     .option { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; padding: 10px; border: 0; border-radius: 6px; color: var(--text); background: transparent; text-align: left; font: inherit; cursor: pointer; }
     .option small { color: var(--muted); }
@@ -63,6 +64,7 @@ export class AssignmentPickerComponent implements OnDestroy {
   readonly users = input.required<BackendUserOption[]>();
   readonly value = input.required<number>();
   readonly orderId = input.required<string>();
+  readonly subject = input<'order' | 'basket'>('order');
   readonly disabled = input(false);
   readonly selectionChange = output<number>();
   readonly openChange = output<boolean>();

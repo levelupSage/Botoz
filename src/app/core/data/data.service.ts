@@ -41,6 +41,46 @@ export interface DailyOrderCounts {
 
 export interface RequestOptions { silent?: boolean; }
 
+export interface OrderPageRequest {
+  page: number;
+  size: number;
+  search?: string;
+  status?: string;
+  workStatus?: string;
+}
+
+export interface OrderPage {
+  content: Order[];
+  page: number;
+  totalElements: number;
+  last: boolean;
+}
+
+export interface OrderTabCounts {
+  assignTo: number;
+  allOrders: number;
+  notBilled: number;
+  dispatched: number;
+  pending: number;
+  customerBasket: number;
+}
+
+export interface CustomerBasket {
+  customerId: number;
+  customerName: string;
+  customerCode: string;
+  items: OrderItem[];
+  totalPairs: number;
+}
+
+export interface CustomerBasketPage { content: CustomerBasket[]; last: boolean; totalElements: number; }
+
+export interface FeaturedContent {
+  products: Product[];
+  banners: { url: string; displayOrder: number }[];
+  bannerDetails: string;
+}
+
 /**
  * Abstract data layer for the whole app.
  *
@@ -82,6 +122,8 @@ export abstract class DataService {
   abstract setProductActive(id: number, active: boolean): Observable<Product>;
   abstract setProductArchived(id: number, archived: boolean): Observable<Product>;
   abstract deleteProductPhoto(productId: number, photoId: number): Observable<void>;
+  abstract getFeaturedContent(): Observable<FeaturedContent>;
+  abstract saveFeaturedContent(productIds: number[], bannerDetails: string, banners: File[]): Observable<FeaturedContent>;
 
   // ---- Customers ------------------------------------------------------
   abstract getCustomers(): Observable<Customer[]>;
@@ -105,6 +147,8 @@ export abstract class DataService {
   // ---- Orders ---------------------------------------------------------
   abstract getDailyOrderCounts(options?: RequestOptions): Observable<DailyOrderCounts>;
   abstract getOrders(options?: RequestOptions): Observable<Order[]>;
+  abstract getOrderPage(request: OrderPageRequest, options?: RequestOptions): Observable<OrderPage>;
+  abstract getOrderTabCounts(options?: RequestOptions): Observable<OrderTabCounts>;
   abstract getOrderHistory(year: number, month: number): Observable<Order[]>;
   abstract getAssignedOrders(options?: RequestOptions): Observable<Order[]>;
   abstract updateOrderWorkStatus(id: number, status: 'NOT_BILLED' | 'BILLED' | 'DISPATCHED' | 'CONFIRM'): Observable<Order>;
@@ -117,6 +161,7 @@ export abstract class DataService {
 
   // ---- Persisted baskets ---------------------------------------------
   abstract getBasket(customerId?: number): Observable<OrderItem[]>;
+  abstract getCustomerBaskets(page: number, size: number, search?: string): Observable<CustomerBasketPage>;
   abstract saveBasket(lines: OrderItem[], customerId?: number): Observable<OrderItem[]>;
 
   // ---- Picture orders -------------------------------------------------

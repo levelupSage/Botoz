@@ -81,7 +81,7 @@ form {
 
 .price-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -231,12 +231,32 @@ form {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--panel2);
+  cursor: pointer;
 }
+
+.packing-option input[type='checkbox'] {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--gold);
+}
+
+.packing-option.selected { border-color: var(--gold); background: light-dark(#f6efdf, #302b22); }
+.packing-sizes-summary { display: grid; gap: 4px; margin: 12px 0 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); font-size: 12px; }
+.packing-sizes-summary small { color: var(--muted); }
 
 .packing-option > span {
   display: grid;
+  flex: 1;
+  min-width: 0;
   gap: 3px;
 }
+
+.packing-option strong { color: var(--text); }
+.packing-option small { line-height: 1.4; overflow-wrap: anywhere; }
 
 .packing-option small,
 .packing-empty {

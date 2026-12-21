@@ -1,4 +1,6 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { map, Observable, tap } from 'rxjs';
+import { DataService, FeaturedContent } from '../data/data.service';
 
 export interface ShowcaseBanner {
   name: string;
@@ -11,44 +13,37 @@ export interface ProductShowcase {
   banners: ShowcaseBanner[];
 }
 
-const STORAGE_KEY = 'botoz.product-showcase.v1';
 const EMPTY_SHOWCASE: ProductShowcase = { featuredProductIds: [], message: '', banners: [] };
 
-/** Local prototype settings for featured products and customer scheme banners. */
+/** Server-backed featured products and customer scheme banners. */
 @Injectable({ providedIn: 'root' })
 export class ProductShowcaseService {
-  private readonly state = signal(this.read());
+  private readonly data = inject(DataService);
+  private readonly state = signal<ProductShowcase>(EMPTY_SHOWCASE);
 
   readonly featuredProductIds = computed(() => this.state().featuredProductIds);
   readonly message = computed(() => this.state().message);
   readonly banners = computed(() => this.state().banners);
 
-  save(value: ProductShowcase): boolean {
-    const snapshot = {
-      featuredProductIds: [...new Set(value.featuredProductIds)],
-      message: value.message.trim(),
-      banners: value.banners.slice(0, 8).map((banner) => ({ ...banner })),
-    };
-    this.state.set(snapshot);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
-      return true;
-    } catch {
-      return false;
-    }
+  load(): Observable<ProductShowcase> {
+    return this.data.getFeaturedContent().pipe(
+      map((content) => this.fromApi(content)),
+      tap((content) => this.state.set(content)),
+    );
   }
 
-  private read(): ProductShowcase {
-    try {
-      const value = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<ProductShowcase> | null;
-      if (!value) return EMPTY_SHOWCASE;
-      return {
-        featuredProductIds: Array.isArray(value.featuredProductIds) ? value.featuredProductIds : [],
-        message: typeof value.message === 'string' ? value.message : '',
-        banners: Array.isArray(value.banners) ? value.banners.slice(0, 8) : [],
-      };
-    } catch {
-      return EMPTY_SHOWCASE;
-    }
+  save(productIds: number[], bannerDetails: string, banners: File[]): Observable<ProductShowcase> {
+    return this.data.saveFeaturedContent([...new Set(productIds)], bannerDetails, banners).pipe(
+      tap((content) => this.state.set(this.fromApi(content))),
+      map((content) => this.fromApi(content)),
+    );
+  }
+
+  private fromApi(content: FeaturedContent): ProductShowcase {
+    return {
+      featuredProductIds: content.products.map((product) => product.id),
+      message: content.bannerDetails,
+      banners: content.banners.sort((a, b) => a.displayOrder - b.displayOrder).map((banner) => ({ name: 'Banner', src: banner.url })),
+    };
   }
 }

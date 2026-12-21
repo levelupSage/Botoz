@@ -1,9 +1,9 @@
 <div class="page-head">
   <div>
-    <h1>Welcome, {{ user()?.name || 'Customer' }}</h1>
+    <h1>Welcome, {{ welcomeName() }}</h1>
     <div class="muted">Browse brands, choose products and place a wholesale order.</div>
   </div>
-  <button class="btn primary" (click)="browseAll()">View all products</button>
+  <button class="btn primary" (click)="openBasket()">🧺 View basket ({{ basketCount() }})</button>
 </div>
 
 @if (loading()) {
@@ -14,9 +14,11 @@
   @if (banners().length) {
     <section class="scheme-banners" aria-label="Current scheme banners">
       @for (banner of banners(); track $index) {
-        <img [src]="banner.src" [alt]="banner.name || 'BOTOZ scheme banner'" />
+        <figure class="scheme-banner">
+          <img [src]="banner.src" [alt]="banner.name || 'BOTOZ scheme banner'" />
+          @if (schemeMessage()) { <figcaption>{{ schemeMessage() }}</figcaption> }
+        </figure>
       }
-      @if (schemeMessage()) { <p>{{ schemeMessage() }}</p> }
     </section>
   }
 
