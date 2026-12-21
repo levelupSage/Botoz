@@ -339,6 +339,17 @@ export class ProductsComponent implements OnInit {
     this.advancedOpen.update((open) => !open);
   }
 
+  updateCatalogueSearch(value: string): void {
+    this.search.set(value);
+    if (this.isCustomer() && this.brandFilter() !== 'All') {
+      this.brandFilter.set('All');
+      this.draftBrandFilter.set('All');
+    }
+    if (this.isCustomer() && (this.route.snapshot.queryParamMap.has('brand') || this.route.snapshot.queryParamMap.has('search'))) {
+      this.router.navigate([], { relativeTo: this.route, queryParams: { brand: null, search: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
+  }
+
   retryCatalogLoad(): void {
     this.catalog.loadProducts(true);
     if (!this.isCustomer()) this.brandService.load(true);

@@ -62,10 +62,10 @@
       aria-label="Search products by name, code or brand"
       placeholder="Search any product, code or brand…"
       [value]="search()"
-      (input)="search.set($any($event.target).value)"
+      (input)="updateCatalogueSearch($any($event.target).value)"
     />
     @if (search()) {
-      <button type="button" class="search-clear" aria-label="Clear product search" (click)="search.set(''); catalogueSearch.focus()">×</button>
+      <button type="button" class="search-clear" aria-label="Clear product search" (click)="updateCatalogueSearch(''); catalogueSearch.focus()">×</button>
     }
     @if (canManage() && !orderingMode()) {
       <button type="button" class="camera-btn" title="Search by product photo" aria-label="Search by product photo" [disabled]="imageSearching()" (click)="searchPhotoInput.click()">

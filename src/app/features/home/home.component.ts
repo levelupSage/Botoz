@@ -97,7 +97,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.bannerTransitionTimer = setTimeout(() => {
       this.previousBanner.set(null);
       this.bannerTransitioning.set(false);
-    }, 550);
+    }, 1000);
     this.startBannerTimer();
   }
 
