@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PaginationComponent, pageItems } from '../../shared/pagination.component';
 import { ActivatedRoute, Router } from '@angular/router';
-import { finalize, switchMap } from 'rxjs';
+import { finalize, Subscription, switchMap } from 'rxjs';
 import { Customer, Product, ProductImage, PriceTier } from '../../core/models';
 import { AppStateService } from '../../core/services/app-state.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -50,6 +51,8 @@ export class ProductsComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly showcase = inject(ProductShowcaseService);
+  private readonly destroyRef = inject(DestroyRef);
+  private showcaseLoadSubscription?: Subscription;
   private readonly photoOrders = inject(AdminPhotoOrderService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -108,6 +111,8 @@ export class ProductsComponent implements OnInit {
   readonly customersError = this.catalog.customersError;
   readonly featureableProducts = computed(() => this.catalog.products().filter((product) => product.active && !product.archived));
   readonly showcaseOpen = signal(false);
+  readonly showcaseLoading = signal(false);
+  readonly showcaseLoadError = signal(false);
   readonly featuredIds = signal<number[]>([]);
   readonly showcaseSearch = signal('');
   readonly showcasePage = signal(0);
@@ -299,7 +304,6 @@ export class ProductsComponent implements OnInit {
 
   ngOnInit(): void {
     this.catalog.loadProducts();
-    if (this.canManage()) this.showcase.load().subscribe({ error: () => undefined });
     if (this.isCustomer()) this.catalog.loadCustomers();
     // Admin/Super Admin can open the photo-order modal directly from this page.
     // Load its customer picker here as well, rather than relying on a prior route.
@@ -360,16 +364,33 @@ export class ProductsComponent implements OnInit {
   }
 
   openShowcase(): void {
-    this.featuredIds.set([...this.showcase.featuredProductIds()]);
     this.showcaseSearch.set('');
     this.showcasePage.set(0);
-    this.schemeMessage.set(this.showcase.message());
-    this.showcaseBanners.set(this.showcase.banners().map((banner) => ({ ...banner })));
     this.showcaseBannerFiles.set([]);
     this.showcaseOpen.set(true);
+    this.loadShowcase();
+  }
+
+  loadShowcase(): void {
+    this.showcaseLoadSubscription?.unsubscribe();
+    this.showcaseLoading.set(true);
+    this.showcaseLoadError.set(false);
+    this.showcaseLoadSubscription = this.showcase.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (content) => {
+        this.featuredIds.set([...content.featuredProductIds]);
+        this.schemeMessage.set(content.message);
+        this.showcaseBanners.set(content.banners.map((banner) => ({ ...banner })));
+        this.showcaseLoading.set(false);
+      },
+      error: () => {
+        this.showcaseLoading.set(false);
+        this.showcaseLoadError.set(true);
+      },
+    });
   }
 
   closeShowcase(): void {
+    this.showcaseLoadSubscription?.unsubscribe();
     this.showcaseOpen.set(false);
   }
 
@@ -406,7 +427,7 @@ export class ProductsComponent implements OnInit {
   }
 
   saveShowcase(): void {
-    if (this.showcaseSaving()) return;
+    if (this.showcaseSaving() || this.showcaseLoading() || this.showcaseLoadError()) return;
     if (this.schemeMessage().trim().length > 2000) {
       this.toast.error('Banner details must be 2,000 characters or fewer.');
       return;

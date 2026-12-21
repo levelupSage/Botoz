@@ -151,7 +151,7 @@ export abstract class DataService {
   abstract getOrderTabCounts(options?: RequestOptions): Observable<OrderTabCounts>;
   abstract getOrderHistory(year: number, month: number): Observable<Order[]>;
   abstract getAssignedOrders(options?: RequestOptions): Observable<Order[]>;
-  abstract updateOrderWorkStatus(id: number, status: 'NOT_BILLED' | 'BILLED' | 'DISPATCHED' | 'CONFIRM'): Observable<Order>;
+  abstract updateOrderWorkStatus(id: number, status: 'NOT_BILLED' | 'BILLED' | 'DISPATCHED' | 'CONFIRM' | 'DONE'): Observable<Order>;
   abstract getOrder(id: number): Observable<Order>;
   abstract assignExistingOrder(id: number, backendUserId: number): Observable<void>;
   abstract updateOrderPacking(orderId: number, lineId: number, sizes: { size: string; ready: boolean; packedQuantityPairs: number }[], done: boolean): Observable<OrderPackingResult>;
