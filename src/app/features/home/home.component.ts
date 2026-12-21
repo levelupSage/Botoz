@@ -1,11 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { Product } from '../../core/models';
 import { AuthService } from '../../core/services/auth.service';
 import { BrandService } from '../../core/services/brand.service';
 import { CatalogService } from '../../core/services/catalog.service';
 import { BasketService } from '../../core/services/basket.service';
-import { ProductShowcaseService } from '../../core/services/product-showcase.service';
+import { ProductShowcaseService, ShowcaseBanner } from '../../core/services/product-showcase.service';
 import { money } from '../../core/utils/pricing.util';
 
 /** Customer landing: welcome, brand tiles, and a few featured products. */
@@ -16,12 +17,13 @@ import { money } from '../../core/utils/pricing.util';
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
-export class HomeComponent implements OnInit {
+export class HomeComponent implements OnInit, OnDestroy {
   private readonly catalog = inject(CatalogService);
   private readonly auth = inject(AuthService);
   private readonly brands = inject(BrandService);
   private readonly router = inject(Router);
   private readonly showcase = inject(ProductShowcaseService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly basket = inject(BasketService);
 
   readonly loading = this.catalog.productsLoading;
@@ -29,6 +31,16 @@ export class HomeComponent implements OnInit {
   readonly user = this.auth.user;
   readonly money = money;
   readonly banners = this.showcase.banners;
+  readonly bannerIndex = signal(0);
+  readonly previousBanner = signal<ShowcaseBanner | null>(null);
+  readonly bannerDirection = signal<1 | -1>(1);
+  readonly bannerTransitioning = signal(false);
+  readonly currentBanner = computed(() => {
+    const banners = this.banners();
+    return banners.length ? banners[this.bannerIndex() % banners.length] : null;
+  });
+  private bannerTimer?: ReturnType<typeof setInterval>;
+  private bannerTransitionTimer?: ReturnType<typeof setTimeout>;
   readonly schemeMessage = this.showcase.message;
   readonly basketCount = this.basket.currentCount;
   readonly customer = computed(() => {
@@ -66,7 +78,33 @@ export class HomeComponent implements OnInit {
     this.catalog.loadProducts();
     this.catalog.loadCustomers();
     this.brands.load();
-    this.showcase.load().subscribe({ error: () => undefined });
+    this.startBannerTimer();
+    this.showcase.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: () => { this.bannerIndex.set(0); this.startBannerTimer(); }, error: () => undefined });
+  }
+
+  ngOnDestroy(): void {
+    if (this.bannerTimer) clearInterval(this.bannerTimer);
+    if (this.bannerTransitionTimer) clearTimeout(this.bannerTransitionTimer);
+  }
+
+  changeBanner(direction: number): void {
+    const count = this.banners().length;
+    if (count < 2 || this.bannerTransitioning()) return;
+    this.previousBanner.set(this.currentBanner());
+    this.bannerDirection.set(direction < 0 ? -1 : 1);
+    this.bannerTransitioning.set(true);
+    this.bannerIndex.update((index) => (index + direction + count) % count);
+    this.bannerTransitionTimer = setTimeout(() => {
+      this.previousBanner.set(null);
+      this.bannerTransitioning.set(false);
+    }, 550);
+    this.startBannerTimer();
+  }
+
+  private startBannerTimer(): void {
+    if (this.bannerTimer) clearInterval(this.bannerTimer);
+    if (this.banners().length < 2) return;
+    this.bannerTimer = setInterval(() => this.changeBanner(1), 5000);
   }
 
   retryBrands(): void { this.brands.load(true); }

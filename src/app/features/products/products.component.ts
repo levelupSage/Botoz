@@ -122,7 +122,8 @@ export class ProductsComponent implements OnInit {
   });
   readonly schemeMessage = signal('');
   readonly showcaseBanners = signal<ShowcaseBanner[]>([]);
-  readonly showcaseBannerFiles = signal<File[]>([]);
+  readonly showcaseBannersLoading = signal(false);
+  private showcaseSession = 0;
   readonly showcaseSaving = signal(false);
   readonly showcaseProducts = computed(() => {
     const term = this.showcaseSearch().trim().toLowerCase();
@@ -366,7 +367,8 @@ export class ProductsComponent implements OnInit {
   openShowcase(): void {
     this.showcaseSearch.set('');
     this.showcasePage.set(0);
-    this.showcaseBannerFiles.set([]);
+    this.showcaseSession++;
+    this.showcaseBannersLoading.set(false);
     this.showcaseOpen.set(true);
     this.loadShowcase();
   }
@@ -390,6 +392,8 @@ export class ProductsComponent implements OnInit {
   }
 
   closeShowcase(): void {
+    this.showcaseSession++;
+    this.showcaseBannersLoading.set(false);
     this.showcaseLoadSubscription?.unsubscribe();
     this.showcaseOpen.set(false);
   }
@@ -402,6 +406,9 @@ export class ProductsComponent implements OnInit {
 
   async addShowcaseBanners(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
+    if (this.showcaseBannersLoading() || this.showcaseSaving()) { input.value = ''; return; }
+    const session = this.showcaseSession;
+    this.showcaseBannersLoading.set(true);
     const files = [...(input.files ?? [])];
     let rejected = 0;
     for (const file of files) {
@@ -411,29 +418,31 @@ export class ProductsComponent implements OnInit {
       }
       try {
         const src = await this.compressImage(file, 1500, 500, 0.77, true);
-        this.showcaseBanners.update((banners) => [...banners, { name: file.name, src }]);
-        this.showcaseBannerFiles.update((banners) => [...banners, file]);
+        if (session !== this.showcaseSession) return;
+        this.showcaseBanners.update((banners) => [...banners, { name: file.name, src, file }]);
       } catch {
         rejected++;
       }
     }
     input.value = '';
+    if (session !== this.showcaseSession) return;
+    this.showcaseBannersLoading.set(false);
     if (rejected) this.toast.show(`${rejected} banner photo(s) skipped; limit is 8, JPG/PNG/WebP, 8 MB each.`);
   }
 
   removeShowcaseBanner(index: number): void {
     this.showcaseBanners.update((banners) => banners.filter((_, i) => i !== index));
-    this.showcaseBannerFiles.update((banners) => banners.filter((_, i) => i !== index));
   }
 
   saveShowcase(): void {
-    if (this.showcaseSaving() || this.showcaseLoading() || this.showcaseLoadError()) return;
+    if (this.showcaseSaving() || this.showcaseLoading() || this.showcaseLoadError() || this.showcaseBannersLoading()) return;
     if (this.schemeMessage().trim().length > 2000) {
       this.toast.error('Banner details must be 2,000 characters or fewer.');
       return;
     }
     this.showcaseSaving.set(true);
-    this.showcase.save(this.featuredIds(), this.schemeMessage(), this.showcaseBannerFiles()).pipe(
+    const files = this.showcaseBanners().flatMap((banner) => banner.file ? [banner.file] : []);
+    this.showcase.save(this.featuredIds(), this.schemeMessage(), files).pipe(
       finalize(() => this.showcaseSaving.set(false)),
     ).subscribe({
       next: () => { this.closeShowcase(); this.toast.success('Featured products and banners saved.'); },

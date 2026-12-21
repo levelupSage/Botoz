@@ -12,12 +12,23 @@
   <div class="notice error" role="alert">{{ error() }} <button class="btn small" (click)="retry()">Retry</button></div>
 } @else {
   @if (banners().length) {
-    <section class="scheme-banners" aria-label="Current scheme banners">
-      @for (banner of banners(); track $index) {
-        <figure class="scheme-banner">
+    <section class="scheme-banners" role="region" aria-roledescription="carousel" aria-label="Current scheme banners">
+      <div hidden aria-hidden="true">@for (banner of banners(); track $index) { <img [src]="banner.src" alt="" /> }</div>
+      @if (previousBanner(); as banner) {
+        <figure class="scheme-banner scheme-slide-out" [class.is-reverse]="bannerDirection() < 0" aria-hidden="true">
+          <img [src]="banner.src" alt="" />
+          @if (schemeMessage()) { <figcaption>{{ schemeMessage() }}</figcaption> }
+        </figure>
+      }
+      @if (currentBanner(); as banner) {
+        <figure class="scheme-banner" [class.scheme-slide-in]="bannerTransitioning()" [class.is-reverse]="bannerDirection() < 0">
           <img [src]="banner.src" [alt]="banner.name || 'BOTOZ scheme banner'" />
           @if (schemeMessage()) { <figcaption>{{ schemeMessage() }}</figcaption> }
         </figure>
+      }
+      @if (banners().length > 1) {
+        <button type="button" class="scheme-nav scheme-nav-prev" aria-label="Previous banner" [disabled]="bannerTransitioning()" (click)="changeBanner(-1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg></button>
+        <button type="button" class="scheme-nav scheme-nav-next" aria-label="Next banner" [disabled]="bannerTransitioning()" (click)="changeBanner(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6" /></svg></button>
       }
     </section>
   }

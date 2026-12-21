@@ -5,6 +5,7 @@ import { DataService, FeaturedContent } from '../data/data.service';
 export interface ShowcaseBanner {
   name: string;
   src: string;
+  file?: File;
 }
 
 export interface ProductShowcase {
