@@ -87,8 +87,8 @@
   display: block;
 }
 
-.scheme-slide-in { animation: scheme-slide-in-right 550ms cubic-bezier(.22, 1, .36, 1) both; }
-.scheme-slide-out { animation: scheme-slide-out-left 550ms cubic-bezier(.22, 1, .36, 1) both; }
+.scheme-slide-in { animation: scheme-slide-in-right 1000ms cubic-bezier(.45, 0, .25, 1) both; }
+.scheme-slide-out { animation: scheme-slide-out-left 1000ms cubic-bezier(.45, 0, .25, 1) both; }
 .scheme-slide-in.is-reverse { animation-name: scheme-slide-in-left; }
 .scheme-slide-out.is-reverse { animation-name: scheme-slide-out-right; }
 @keyframes scheme-slide-in-right { from { transform: translateX(100%); } to { transform: translateX(0); } }
