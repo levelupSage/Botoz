@@ -130,28 +130,28 @@
   padding: 20px 22px;
 }
 
-.customer-baskets-table { min-width: 1160px; }
+.customer-baskets-table { min-width: 860px; }
 .customer-baskets-table td { vertical-align: top; }
 .customer-baskets-table td:first-child, .customer-baskets-table td:nth-child(4) { white-space: nowrap; }
-.customer-baskets-table app-assignment-picker { min-width: 180px; }
-.basket-assignment-note { margin-top: 5px; font-size: 11px; }
 .basket-row-actions { display: flex; flex-wrap: wrap; gap: 6px; min-width: 180px; }
 .basket-product-summary + .basket-product-summary { margin-top: 10px; }
 .basket-product-summary .muted { font-size: 11px; margin-top: 3px; }
-.basket-view-more { margin-top: 7px; padding: 0; border: 0; background: none; color: var(--gold); font: inherit; font-size: 11px; cursor: pointer; }
+.basket-view-more { margin-top: 7px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 11px; cursor: pointer; }
 .basket-view-more:hover { text-decoration: underline; }
 .basket-view-more:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-.basket-detail-modal { width: min(800px, calc(100vw - 32px)); }
-.basket-detail-modal h2 { color: var(--gold); }
+.basket-detail-modal { width: min(1000px, calc(100vw - 32px)); }
+.basket-detail-modal h2 { color: var(--text); }
 .basket-detail-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 0 0 18px; }
 .basket-detail-summary span, .basket-detail-summary strong { display: block; }
 .basket-detail-summary span { color: var(--muted); font-size: 11px; margin-bottom: 4px; }
 .basket-modal-assignment { display: grid; gap: 8px; margin-top: 18px; }
 .basket-modal-assignment > strong { font-size: 12px; }
 .basket-modal-assignment small { font-size: 11px; }
+.basket-assignment-notice { margin: 0; padding: 12px 14px; font-size: 12px; }
 .basket-detail-modal .modal-actions { flex-wrap: wrap; }
-.basket-detail-modal .table-wrap { border: 1px solid var(--line); border-radius: 10px; }
-.basket-detail-modal th { color: light-dark(#6d5419, #e5c679); }
+.basket-detail-modal .table-wrap { max-height: min(36dvh, 340px); overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+.basket-detail-modal table { min-width: 600px; }
+.basket-detail-modal th { color: var(--muted); }
 .basket-type { color: var(--muted); font-size: 11px; }
 .basket-size-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
 .basket-size-badges span { padding: 4px 7px; border-radius: 6px; background: var(--panel2); color: var(--muted); font-size: 11px; white-space: nowrap; }

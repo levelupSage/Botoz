@@ -374,6 +374,11 @@
   <div class="modal-backdrop" (click)="closeShowcase()">
     <div class="modal showcase-modal" (click)="$event.stopPropagation()">
       <div class="modal-head"><h2>Fast-selling articles &amp; banners</h2><button class="icon-btn" (click)="closeShowcase()" aria-label="Close">×</button></div>
+      @if (showcaseLoading()) {
+        <p class="muted" role="status">Loading featured products and banners…</p>
+      } @else if (showcaseLoadError()) {
+        <div class="notice error" role="alert">Could not load featured products and banners. <button type="button" class="btn small" (click)="loadShowcase()">Retry</button></div>
+      } @else {
       <section class="showcase-section" aria-labelledby="featured-products-title">
         <div class="showcase-featured-head" style="display: flex; align-items: start; justify-content: space-between; gap: 16px">
           <div><h3 id="featured-products-title">★ Fast-selling articles <small>Shown to every customer.</small></h3><p class="help">Choose the products to highlight below the brand logos.</p></div>
@@ -409,6 +414,7 @@
       </div>
       <label class="field showcase-message"><span>Banner details <small>(optional)</small></span><textarea rows="2" maxlength="2000" [value]="schemeMessage()" (input)="schemeMessage.set($any($event.target).value)" placeholder="Write scheme details to appear under the banners. Leave empty to show no text."></textarea><small class="help">This message appears under the banners for all customers.</small></label>
       <div class="modal-actions"><button class="btn" [disabled]="showcaseSaving()" (click)="closeShowcase()">Cancel</button><button class="btn primary" [disabled]="showcaseSaving()" (click)="saveShowcase()">{{ showcaseSaving() ? 'Saving…' : 'Save featured products and banners' }}</button></div>
+      }
     </div>
   </div>
 }

@@ -59,10 +59,14 @@ export class OrdersComponent implements OnInit {
   readonly remoteLoadingMore = signal(false);
   readonly remotePageError = signal(false);
   readonly customerBaskets = signal<CustomerBasket[]>([]);
+  readonly expandedBasketProducts = signal<Set<number>>(new Set());
   readonly selectedBasket = signal<CustomerBasket | null>(null);
-  readonly basketAssigneeDrafts = signal<Record<number, number | undefined>>({});
-  selectBasketAssignee(customerId: number, userId: number): void {
-    this.basketAssigneeDrafts.update((drafts) => ({ ...drafts, [customerId]: userId }));
+  toggleBasketProducts(customerId: number): void {
+    this.expandedBasketProducts.update((current) => {
+      const next = new Set(current);
+      if (next.has(customerId)) next.delete(customerId); else next.add(customerId);
+      return next;
+    });
   }
   readonly basketsLoading = signal(false);
   readonly basketsError = signal(false);
@@ -92,6 +96,16 @@ export class OrdersComponent implements OnInit {
   readonly selected = signal<Order | null>(null);
   readonly previewImage = signal<{ src: string; alt: string } | null>(null);
   readonly showBill = signal(false);
+  readonly billPreviewOrder = computed<Order | null>(() => {
+    const basket = this.selectedBasket();
+    if (!basket) return this.selected();
+    return {
+      id: basket.customerCode ? `BASKET-${basket.customerCode}` : `Customer #${basket.customerId}`,
+      customerId: basket.customerId, customer: basket.customerName, customerCode: basket.customerCode,
+      date: '—', status: 'Pending', createdBy: '',
+      items: basket.items.map((item) => ({ ...item, adminRatePerPair: undefined, rows: item.rows.map((row) => ({ ...row, packedQuantityPairs: row.qty })) })),
+    };
+  });
   readonly detailLoading = signal(false);
   readonly detailError = signal('');
   private detailSession = 0;
@@ -513,6 +527,32 @@ export class OrdersComponent implements OnInit {
     return assignedBookingLabel(order);
   }
 
+  isSavedOrder(order: Order): boolean {
+    return [order.bookingStatus, order.rawWorkStatus].some((status) => status?.trim().toUpperCase() === 'SAVE');
+  }
+
+  completeSavedOrder(order: Order): void {
+    if (!this.isBackendUser() || !order.apiId || !this.isSavedOrder(order) || this.workStatusSavingId() !== null) return;
+    this.workStatusSavingId.set(order.apiId);
+    this.data.updateOrderWorkStatus(order.apiId, 'DONE').subscribe({
+      next: (updated) => {
+        this.workStatusSavingId.set(null);
+        if (updated.rawWorkStatus && updated.rawWorkStatus !== 'DONE') {
+          this.toast.error('The order was not marked as done.');
+          this.loadAssignedOrders(false);
+          return;
+        }
+        this.orders.update((orders) => orders.filter((item) => item.apiId !== order.apiId));
+        this.toast.success('Order completed.');
+        this.loadAssignedOrders(false);
+      },
+      error: (error: unknown) => {
+        this.workStatusSavingId.set(null);
+        this.toast.error(error instanceof Error ? error.message : 'Could not complete the order.');
+      },
+    });
+  }
+
   workLabel(order: Order): string {
     return `Work: ${this.workStatusLabel(order)}`;
   }
@@ -618,6 +658,10 @@ export class OrdersComponent implements OnInit {
     return item.rows.length > 0 && item.rows.every((row) => !!this.sizeChoice(order, lineIndex, row.size));
   }
 
+  lineHasUnsavedChoices(order: Order, item: OrderItem, lineIndex: number): boolean {
+    return item.rows.some((row) => !!this.sizeDispositions()[this.sizeDispositionKey(order, lineIndex, row.size)]);
+  }
+
   linePackingResult(order: Order, item: OrderItem): OrderPackingResult | undefined {
     return order.apiId && item.apiId ? this.packingResults()[`${order.apiId}:${item.apiId}`] : undefined;
   }
@@ -635,9 +679,16 @@ export class OrdersComponent implements OnInit {
       return { size: String(row.size), ready, packedQuantityPairs: ready ? row.qty : 0 };
     });
     this.savingPackingLineId.set(lineId);
-    this.data.updateOrderPacking(orderId, lineId, sizes, true).subscribe({
+    this.data.updateOrderPacking(orderId, lineId, sizes, this.canViewAdminRate()).subscribe({
       next: (result) => {
         this.savingPackingLineId.set(null);
+        if (Array.isArray(result.sizes) && result.sizes.length > 0 && sizes.some((size) => {
+          const saved = result.sizes.find((row) => String(row.size) === size.size);
+          return !saved || saved.ready !== size.ready;
+        })) {
+          this.toast.error('Some size selections were not saved. Please check and try again.');
+          return;
+        }
         this.editingPackingLineId.set(null);
         this.packingChanged = true;
         this.packingResults.update((all) => ({ ...all, [`${orderId}:${lineId}`]: result }));

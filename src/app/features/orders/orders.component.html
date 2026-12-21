@@ -6,7 +6,7 @@
   @if (loading()) { <div class="card empty">Loading orders…</div> }
   @else if (error()) { <div class="notice error" role="alert">{{ error() }} <button class="btn small" (click)="loadAssignedOrders()">Retry</button></div> }
   @else { <section class="card queue-card"><div class="queue-card-head"><div><h2>Assigned orders</h2><div class="muted">Your current order list</div></div><span class="pill gold">{{ assignedOrders().length }} order(s)</span></div><div class="table-wrap"><table class="queue-table assigned-table"><thead><tr><th>ORDER</th><th>CUSTOMER</th><th>DATE</th><th>STATUS</th><th>LINES</th><th>ACTIONS</th></tr></thead><tbody>
-    @for (order of visibleOrders(); track order.id) { <tr><td><strong>{{ order.id }}</strong></td><td>{{ customerLabel(order) }}</td><td>{{ order.date }}</td><td><span class="booking-pill order-status" [class]="'booking-pill order-status ' + orderStatusClass(bookingLabel(order))">{{ bookingLabel(order) }}</span><div class="muted queue-hint">{{ workLabel(order) }}</div></td><td>{{ order.items.length }}</td><td><div class="assigned-order-actions"><button class="btn small" (click)="open(order)">Open order</button><button type="button" class="btn primary small" disabled title="Order completion is not available yet">Complete</button></div></td></tr> }
+    @for (order of visibleOrders(); track order.id) { <tr><td><strong>{{ order.id }}</strong></td><td>{{ customerLabel(order) }}</td><td>{{ order.date }}</td><td><span class="booking-pill order-status" [class]="'booking-pill order-status ' + orderStatusClass(bookingLabel(order))">{{ bookingLabel(order) }}</span><div class="muted queue-hint">{{ workLabel(order) }}</div></td><td>{{ order.items.length }}</td><td><div class="assigned-order-actions"><button class="btn small" (click)="open(order)">Open order</button><button type="button" class="btn primary small" [disabled]="!order.apiId || !isSavedOrder(order) || workStatusSavingId() !== null" (click)="completeSavedOrder(order)">{{ workStatusSavingId() === order.apiId ? 'Completing…' : 'Complete' }}</button></div></td></tr> }
     @empty { <tr><td colspan="6" class="empty">No assigned orders found.</td></tr> }
   </tbody></table></div></section> }
 } @else if (isNewOrdersView() && !isCustomer()) {
@@ -59,9 +59,15 @@
       @else if (!basketsError() && !customerBaskets().length) {
         <div class="empty">No customer baskets found.</div>
       } @else {
-        <div class="table-wrap"><table class="customer-baskets-table"><thead><tr><th>BASKET REF</th><th>CUSTOMER / CODE</th><th>PRODUCTS AND SIZE DETAILS</th><th>QUANTITY</th><th>ASSIGN TO BACKEND USER</th><th>ACTIONS</th></tr></thead><tbody>
+        <div class="table-wrap"><table class="customer-baskets-table"><thead><tr><th>BASKET REF</th><th>CUSTOMER / CODE</th><th>PRODUCTS AND SIZE DETAILS</th><th>QUANTITY</th><th>ACTIONS</th></tr></thead><tbody>
           @for (basket of customerBaskets(); track basket.customerId) {
-            <tr><td><strong>{{ basket.customerCode ? 'BASKET-' + basket.customerCode : 'Customer #' + basket.customerId }}</strong><div class="muted">Not submitted</div></td><td><strong>{{ basket.customerName }}</strong><div class="muted">{{ basket.customerCode }}</div></td><td>@if (basket.items[0]; as item) { <div class="basket-product-summary"><strong>{{ item.productName }}</strong><div class="muted">{{ item.code }} · {{ typeLabel(item) }} · {{ distribution(item) }}</div></div> @if (basket.items.length > 1) { <button type="button" class="basket-view-more" (click)="selectedBasket.set(basket)" [attr.aria-label]="'View all ' + basket.items.length + ' products for ' + basket.customerName">View more ({{ basket.items.length - 1 }})</button> } } @else { <span class="muted">No products</span> }</td><td>{{ basket.items.length }} line(s) · {{ basket.totalPairs }} pairs</td><td><app-assignment-picker [users]="backendUsers()" [value]="basketAssigneeDrafts()[basket.customerId] ?? 0" [orderId]="basket.customerCode || ('Customer #' + basket.customerId)" subject="basket" [disabled]="backendUsersLoading() || backendUsersError()" (selectionChange)="selectBasketAssignee(basket.customerId, $event)" (openChange)="setAssignmentPickerOpen('basket-' + basket.customerId, $event)" />@if (backendUsersError()) { <div class="muted">Could not load users. <button type="button" class="btn small" (click)="loadBackendUsers()">Retry</button></div> } @else { <div class="muted basket-assignment-note">Selection not saved · assignment unavailable</div> }</td><td><div class="basket-row-actions"><button type="button" class="btn small" (click)="selectedBasket.set(basket)">View basket</button><button type="button" class="btn small danger" disabled title="Basket removal is not available yet">Remove basket</button><button type="button" class="btn small" disabled title="Basket billing is not available yet">View Bill</button></div></td></tr>
+            <tr>
+              <td><strong>{{ basket.customerCode ? 'BASKET-' + basket.customerCode : 'Customer #' + basket.customerId }}</strong><div class="muted">Not submitted</div></td>
+              <td><strong>{{ basket.customerName }}</strong><div class="muted">{{ basket.customerCode }}</div></td>
+              <td>@if (basket.items[0]; as item) { <div class="basket-product-summary"><strong>{{ item.productName }}</strong><div class="muted">{{ item.code }} · {{ typeLabel(item) }} · {{ distribution(item) }}</div></div> @if (expandedBasketProducts().has(basket.customerId)) { @for (extra of basket.items.slice(1); track $index) { <div class="basket-product-summary"><strong>{{ extra.productName }}</strong><div class="muted">{{ extra.code }} · {{ typeLabel(extra) }} · {{ distribution(extra) }}</div></div> } } @if (basket.items.length > 1) { <button type="button" class="basket-view-more" (click)="toggleBasketProducts(basket.customerId)" [attr.aria-expanded]="expandedBasketProducts().has(basket.customerId)" [attr.aria-label]="(expandedBasketProducts().has(basket.customerId) ? 'Show fewer products for ' : 'Show more products for ') + basket.customerName">{{ expandedBasketProducts().has(basket.customerId) ? 'Show less' : '+ ' + (basket.items.length - 1) + ' more' }}</button> } } @else { <span class="muted">No products</span> }</td>
+              <td>{{ basket.items.length }} line(s) · {{ basket.totalPairs }} pairs</td>
+              <td><div class="basket-row-actions"><button type="button" class="btn small" (click)="selectedBasket.set(basket)">View basket</button><button type="button" class="btn small" [disabled]="!basket.items.length" (click)="selectedBasket.set(basket); showBill.set(true)">View Bill</button></div></td>
+            </tr>
           }
         </tbody></table></div>
       }
@@ -243,7 +249,8 @@
                 @if (canViewAdminRate()) {
                   <button type="button" class="btn primary small packing-save-label" [disabled]="!canEditPacking(order, item) || !lineChoicesComplete(order, item, lineIndex) || lineHasPackedErrors(order, item, lineIndex) || savingPackingLineId() !== null" (click)="finishPacking(order, item, lineIndex)" [attr.aria-label]="'Save packing for ' + item.productName">{{ savingPackingLineId() === item.apiId ? 'Saving…' : 'Save' }}</button>
                 } @else {
-                  <button type="button" class="btn primary small packing-save-label" [disabled]="!canEditPacking(order, item) || !lineChoicesComplete(order, item, lineIndex) || lineHasPackedErrors(order, item, lineIndex) || savingPackingLineId() !== null || !!linePackingResult(order, item)" (click)="finishPacking(order, item, lineIndex)" [attr.aria-label]="savingPackingLineId() === item.apiId ? 'Saving packing' : 'Mark packing done for ' + item.productName">{{ savingPackingLineId() === item.apiId ? 'Saving…' : linePackingResult(order, item) ? 'Done ✓' : 'Done' }}</button>
+                  <button type="button" class="btn primary small packing-save-label" [disabled]="!canEditPacking(order, item) || !lineChoicesComplete(order, item, lineIndex) || lineHasPackedErrors(order, item, lineIndex) || savingPackingLineId() !== null" (click)="finishPacking(order, item, lineIndex)" [attr.aria-label]="savingPackingLineId() === item.apiId ? 'Saving packing' : 'Save packing for ' + item.productName">{{ savingPackingLineId() === item.apiId ? 'Saving…' : 'Save' }}</button>
+                  @if (lineHasUnsavedChoices(order, item, lineIndex)) { <span class="muted">Unsaved</span> }
                 }
                 @if (canViewAdminRate() && editingLine(item)) { <button type="button" class="btn packing-icon-button" [disabled]="savingPackingLineId() !== null" (click)="cancelPackingEdit(order, item, lineIndex)" [attr.aria-label]="'Cancel packing edit for ' + item.productName" title="Cancel editing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M4 13a8 8 0 1 1 3 6"/></svg></button> }
               }
@@ -266,8 +273,8 @@
                       @if (item.mode === 'carton' && row.pairsPerCarton != null) { <small class="muted">{{ row.pairsPerCarton }} / carton</small> }
                     }
                     <div class="backend-size-choices" role="radiogroup" [attr.aria-label]="'Packing status for size ' + row.size">
-                      <label class="backend-size-choice ready" title="Ready"><input type="radio" [name]="'backend-packing-' + lineIndex + '-' + row.size" [checked]="isSizeReady(order, lineIndex, row.size)" [disabled]="!canEditPacking(order, item) || savingPackingLineId() !== null || (canViewAdminRate() ? !editingLine(item) : !!linePackingResult(order, item))" (change)="setSizeDisposition(order, lineIndex, row.size, 'ready')" [attr.aria-label]="'Size ' + row.size + ' ready'" /><span aria-hidden="true"></span></label>
-                      <label class="backend-size-choice pending" title="Pending"><input type="radio" [name]="'backend-packing-' + lineIndex + '-' + row.size" [checked]="isSizePending(order, lineIndex, row.size)" [disabled]="!canEditPacking(order, item) || savingPackingLineId() !== null || (canViewAdminRate() ? !editingLine(item) : !!linePackingResult(order, item))" (change)="setSizeDisposition(order, lineIndex, row.size, 'pending')" [attr.aria-label]="'Size ' + row.size + ' pending'" /><span aria-hidden="true"></span></label>
+                      <label class="backend-size-choice ready" title="Ready"><input type="radio" [name]="'backend-packing-' + lineIndex + '-' + row.size" [checked]="isSizeReady(order, lineIndex, row.size)" [disabled]="!canEditPacking(order, item) || savingPackingLineId() !== null || (canViewAdminRate() && !editingLine(item))" (change)="setSizeDisposition(order, lineIndex, row.size, 'ready')" [attr.aria-label]="'Size ' + row.size + ' ready'" /><span aria-hidden="true"></span></label>
+                      <label class="backend-size-choice pending" title="Pending"><input type="radio" [name]="'backend-packing-' + lineIndex + '-' + row.size" [checked]="isSizePending(order, lineIndex, row.size)" [disabled]="!canEditPacking(order, item) || savingPackingLineId() !== null || (canViewAdminRate() && !editingLine(item))" (change)="setSizeDisposition(order, lineIndex, row.size, 'pending')" [attr.aria-label]="'Size ' + row.size + ' pending'" /><span aria-hidden="true"></span></label>
                     </div>
                   </div>
                 } @else {
@@ -284,7 +291,7 @@
                   </div>
                   @if (packedQuantityInvalid(order, lineIndex, row.size)) { <small class="packing-error">Enter a whole number ≥ 0</small> }
                   @if (item.mode === 'carton' && row.pairsPerCarton != null) { <small class="muted">{{ row.pairsPerCarton }} / carton</small> }
-                  @if (canEditPacking(order, item) && (editingLine(item) || !canViewAdminRate()) && savingPackingLineId() === null && !(!!linePackingResult(order, item) && !canViewAdminRate())) {
+                  @if (canEditPacking(order, item) && (editingLine(item) || !canViewAdminRate()) && savingPackingLineId() === null) {
                     <div class="size-disposition packing-radio-group" role="radiogroup" [attr.aria-label]="'Packing status for size ' + row.size">
                       <label class="packing-radio ready"><input type="radio" [name]="'packing-status-' + lineIndex + '-' + row.size" [checked]="isSizeReady(order, lineIndex, row.size)" (change)="setSizeDisposition(order, lineIndex, row.size, 'ready')" /><span aria-hidden="true"></span>Ready</label>
                       <label class="packing-radio pending"><input type="radio" [name]="'packing-status-' + lineIndex + '-' + row.size" [checked]="isSizePending(order, lineIndex, row.size)" (change)="setSizeDisposition(order, lineIndex, row.size, 'pending')" /><span aria-hidden="true"></span>Pending</label>
@@ -347,7 +354,7 @@
       </div>
       <p class="table-scroll-hint">Scroll sideways to see all columns.</p>
     }
-    <div class="notice order-readonly-note">@if (isNewOrdersView() && queueTab() === 'dispatched') { Review the saved packing quantities above. Dispatch status remains separate from Work Done. } @else if (canViewAdminRate()) { @if (editingPackingLineId() !== null) { Update the packed pairs or choose a status. Select Save, or the undo icon to cancel. } @else { Select Edit packing to update packed pairs for each size. } } @else { Select Ready or Pending for each size, then select Done for the product line. }</div>
+    <div class="notice order-readonly-note">@if (isNewOrdersView() && queueTab() === 'dispatched') { Review the saved packing quantities above. Dispatch status remains separate from Work Done. } @else if (canViewAdminRate()) { @if (editingPackingLineId() !== null) { Update the packed pairs or choose a status. Select Save, or the undo icon to cancel. } @else { Select Edit packing to update packed pairs for each size. } } @else { Select Ready or Pending for each size, then select Save. You can update the line again before completion. }</div>
     }
     <div class="modal-actions">@if (canViewAdminRate()) { <button class="btn primary" [disabled]="!billRows(order).length" (click)="showBill.set(true)"><span aria-hidden="true">&#128438;</span> View Bill</button> }<button class="btn" (click)="close()">Close</button></div>
   </div></div>
@@ -359,8 +366,7 @@
     <div class="modal-head"><h2 id="basket-detail-title">Customer basket · {{ basket.customerName }}</h2><button type="button" class="icon-btn" (click)="selectedBasket.set(null)" aria-label="Close">×</button></div>
     <div class="basket-detail-summary"><div><span>Customer</span><strong>{{ basket.customerName }}</strong></div><div><span>Basket reference</span><strong>{{ basket.customerCode ? 'BASKET-' + basket.customerCode : 'Customer #' + basket.customerId }}</strong></div><div><span>Product lines</span><strong>{{ basket.items.length }}</strong></div><div><span>Total pairs</span><strong>{{ basket.totalPairs }}</strong></div></div>
     <div class="table-wrap"><table><thead><tr><th>PRODUCT</th><th>ORDER TYPE</th><th>SIZE DISTRIBUTION</th><th>PAIRS</th></tr></thead><tbody>@for (item of basket.items; track $index) { <tr><td><strong>{{ item.productName }}</strong><div class="muted">{{ item.code }}</div></td><td><span class="basket-type">{{ typeLabel(item) }}</span></td><td><div class="basket-size-badges">@for (row of item.rows; track row.size) { <span>Size {{ row.size }}: <strong>{{ row.qty }}</strong></span> }</div></td><td><span class="basket-pairs">{{ item.total }}</span></td></tr> } @empty { <tr><td colspan="4" class="empty">No products in this basket.</td></tr> }</tbody></table></div>
-    <div class="basket-modal-assignment"><strong>Assign basket and create a New Order</strong><app-assignment-picker [users]="backendUsers()" [value]="basketAssigneeDrafts()[basket.customerId] ?? 0" [orderId]="basket.customerCode || ('Customer #' + basket.customerId)" subject="basket" [disabled]="backendUsersLoading() || backendUsersError()" (selectionChange)="selectBasketAssignee(basket.customerId, $event)" (openChange)="setAssignmentPickerOpen('basket-modal-' + basket.customerId, $event)" />@if (backendUsersError()) { <button type="button" class="btn small" (click)="loadBackendUsers()">Retry loading users</button> }<small class="muted">Selection is not saved. Basket assignment is unavailable.</small></div>
-    <div class="modal-actions"><button type="button" class="btn" disabled title="Basket billing is not available yet">View Bill</button><button type="button" class="btn" (click)="selectedBasket.set(null)">Close</button><button type="button" class="btn primary" disabled title="Basket assignment is not available yet">Assign &amp; create New Order</button></div>
+    <div class="modal-actions"><button type="button" class="btn primary" [disabled]="!basket.items.length" (click)="showBill.set(true)">View Bill</button><button type="button" class="btn" (click)="selectedBasket.set(null)">Close</button></div>
   </section></div>
 }
 
@@ -369,13 +375,13 @@
 }
 
 @if (showBill() && canViewAdminRate()) {
-  @if (selected(); as order) {
+  @if (billPreviewOrder(); as order) {
     <div class="modal-backdrop bill-backdrop" (click)="showBill.set(false)"><section class="bill-dialog" role="dialog" aria-modal="true" aria-label="Bill preview" (click)="$event.stopPropagation()" (keydown.escape)="showBill.set(false); $event.stopPropagation()">
       <div class="bill-controls"><strong>Bill Preview · {{ order.id }}</strong><button type="button" class="icon-btn" (click)="showBill.set(false)" aria-label="Close">×</button></div>
       <p class="bill-intro">Review the A4 portrait bill below. Up to 20 product lines per page. Print or save as PDF from your browser.</p>
       <article class="order-bill-print">
         @for (page of billPages(order); track $index; let pageIndex = $index) {
-          <section class="bill-page"><header class="bill-heading"><div><span>CUSTOMER NAME</span><strong>{{ customerLabel(order) }}</strong></div><div><span>ORDER ID</span><strong>{{ order.id }}</strong></div><div><span>ORDER DATE</span><strong>{{ order.date }}</strong></div></header>
+          <section class="bill-page"><header class="bill-heading"><div><span>CUSTOMER NAME</span><strong>{{ customerLabel(order) }}</strong></div><div><span>{{ selectedBasket() ? 'BASKET REFERENCE' : 'ORDER ID' }}</span><strong>{{ order.id }}</strong></div><div><span>{{ selectedBasket() ? 'STATUS' : 'ORDER DATE' }}</span><strong>{{ selectedBasket() ? 'Not submitted' : order.date }}</strong></div></header>
             <table class="bill-table"><thead><tr><th>S. NO.</th><th>PRODUCT NAME / SIZE : QTY</th><th>PRODUCT MRP</th><th>PAIRS</th>@if (canViewAdminRate()) { <th>ADMIN RATE / PAIR</th> }</tr></thead><tbody>
               @for (line of page; track $index; let lineIndex = $index) { <tr><td>{{ pageIndex * 20 + lineIndex + 1 }}</td><td><strong>{{ line.item.productName }}</strong> · @for (size of line.sizes; track size.size; let last = $last) { {{ size.size }}: {{ size.qty }}{{ last ? '' : ' · ' }} }</td><td>{{ billMrp(line.item) != null ? '₹' + billMrp(line.item) : '—' }}</td><td>{{ line.pairs }}</td>@if (canViewAdminRate()) { <td>{{ line.item.adminRatePerPair != null ? '₹' + line.item.adminRatePerPair : '—' }}</td> }</tr> }
             </tbody><tfoot><tr><td colspan="3">TOTAL PAIRS</td><td>{{ billPageTotal(page) }}</td>@if (canViewAdminRate()) { <td></td> }</tr></tfoot></table>
@@ -383,7 +389,7 @@
           </section>
         }
       </article>
-      <div class="bill-actions"><button type="button" class="btn" (click)="showBill.set(false)">Back to order</button><button type="button" class="btn primary" (click)="printBill()">Print / Save PDF</button></div>
+      <div class="bill-actions"><button type="button" class="btn" (click)="showBill.set(false)">{{ selectedBasket() ? 'Back to basket' : 'Back to order' }}</button><button type="button" class="btn primary" (click)="printBill()">Print / Save PDF</button></div>
     </section></div>
   }
 }
