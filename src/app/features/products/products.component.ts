@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { finalize, switchMap } from 'rxjs';
 import { Customer, Product, ProductImage, PriceTier } from '../../core/models';
 import { AppStateService } from '../../core/services/app-state.service';
+import { AuthService } from '../../core/services/auth.service';
 import { BrandService } from '../../core/services/brand.service';
 import { CatalogService } from '../../core/services/catalog.service';
 import { PackingGroupsService } from '../../core/services/packing-groups.service';
@@ -46,6 +47,7 @@ export class ProductsComponent implements OnInit {
   private readonly packingGroups = inject(PackingGroupsService);
   private readonly brandService = inject(BrandService);
   private readonly appState = inject(AppStateService);
+  private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly showcase = inject(ProductShowcaseService);
   private readonly photoOrders = inject(AdminPhotoOrderService);
@@ -107,8 +109,22 @@ export class ProductsComponent implements OnInit {
   readonly featureableProducts = computed(() => this.catalog.products().filter((product) => product.active && !product.archived));
   readonly showcaseOpen = signal(false);
   readonly featuredIds = signal<number[]>([]);
+  readonly showcaseSearch = signal('');
+  readonly showcasePage = signal(0);
+  private readonly resetShowcasePage = effect(() => {
+    this.showcaseSearch();
+    this.showcasePage.set(0);
+  });
   readonly schemeMessage = signal('');
   readonly showcaseBanners = signal<ShowcaseBanner[]>([]);
+  readonly showcaseBannerFiles = signal<File[]>([]);
+  readonly showcaseSaving = signal(false);
+  readonly showcaseProducts = computed(() => {
+    const term = this.showcaseSearch().trim().toLowerCase();
+    return this.featureableProducts().filter((product) =>
+      !term || `${product.name} ${product.code} ${product.brand}`.toLowerCase().includes(term),
+    );
+  });
   readonly photoOrderOpen = signal(false);
   readonly photoCustomerId = signal(0);
   readonly photoDraft = signal<PhotoDraft[]>([]);
@@ -176,6 +192,15 @@ export class ProductsComponent implements OnInit {
 
   /** The customer whose pricing applies to the current view. */
   readonly activeCustomer = computed<Customer | null>(() => {
+    if (this.isCustomer()) {
+      const user = this.auth.user();
+      const loginId = user?.loginId?.trim().toLowerCase();
+      const email = user?.email.trim().toLowerCase();
+      return this.catalog.customers().find((customer) =>
+        (!!loginId && customer.loginId?.trim().toLowerCase() === loginId)
+        || (!!email && (customer.email?.trim().toLowerCase() === email || customer.loginId?.trim().toLowerCase() === email)),
+      ) ?? null;
+    }
     const id = this.appState.activeCustomerId();
     return id ? (this.catalog.customerById(id) ?? null) : null;
   });
@@ -274,6 +299,7 @@ export class ProductsComponent implements OnInit {
 
   ngOnInit(): void {
     this.catalog.loadProducts();
+    if (this.canManage()) this.showcase.load().subscribe({ error: () => undefined });
     if (this.isCustomer()) this.catalog.loadCustomers();
     // Admin/Super Admin can open the photo-order modal directly from this page.
     // Load its customer picker here as well, rather than relying on a prior route.
@@ -335,8 +361,11 @@ export class ProductsComponent implements OnInit {
 
   openShowcase(): void {
     this.featuredIds.set([...this.showcase.featuredProductIds()]);
+    this.showcaseSearch.set('');
+    this.showcasePage.set(0);
     this.schemeMessage.set(this.showcase.message());
     this.showcaseBanners.set(this.showcase.banners().map((banner) => ({ ...banner })));
+    this.showcaseBannerFiles.set([]);
     this.showcaseOpen.set(true);
   }
 
@@ -362,6 +391,7 @@ export class ProductsComponent implements OnInit {
       try {
         const src = await this.compressImage(file, 1500, 500, 0.77, true);
         this.showcaseBanners.update((banners) => [...banners, { name: file.name, src }]);
+        this.showcaseBannerFiles.update((banners) => [...banners, file]);
       } catch {
         rejected++;
       }
@@ -372,16 +402,22 @@ export class ProductsComponent implements OnInit {
 
   removeShowcaseBanner(index: number): void {
     this.showcaseBanners.update((banners) => banners.filter((_, i) => i !== index));
+    this.showcaseBannerFiles.update((banners) => banners.filter((_, i) => i !== index));
   }
 
   saveShowcase(): void {
-    const saved = this.showcase.save({
-      featuredProductIds: this.featuredIds(),
-      message: this.schemeMessage(),
-      banners: this.showcaseBanners(),
+    if (this.showcaseSaving()) return;
+    if (this.schemeMessage().trim().length > 2000) {
+      this.toast.error('Banner details must be 2,000 characters or fewer.');
+      return;
+    }
+    this.showcaseSaving.set(true);
+    this.showcase.save(this.featuredIds(), this.schemeMessage(), this.showcaseBannerFiles()).pipe(
+      finalize(() => this.showcaseSaving.set(false)),
+    ).subscribe({
+      next: () => { this.closeShowcase(); this.toast.success('Featured products and banners saved.'); },
+      error: () => this.toast.error('Could not save featured products and banners.'),
     });
-    this.closeShowcase();
-    this.toast.show(saved ? 'Featured products and scheme banners saved on this device.' : 'Settings updated, but browser storage is full. Remove a banner and try again.');
   }
 
   openPhotoOrder(): void {

@@ -4,6 +4,7 @@ import { Product } from '../../core/models';
 import { AuthService } from '../../core/services/auth.service';
 import { BrandService } from '../../core/services/brand.service';
 import { CatalogService } from '../../core/services/catalog.service';
+import { BasketService } from '../../core/services/basket.service';
 import { ProductShowcaseService } from '../../core/services/product-showcase.service';
 import { money } from '../../core/utils/pricing.util';
 
@@ -21,6 +22,7 @@ export class HomeComponent implements OnInit {
   private readonly brands = inject(BrandService);
   private readonly router = inject(Router);
   private readonly showcase = inject(ProductShowcaseService);
+  private readonly basket = inject(BasketService);
 
   readonly loading = this.catalog.productsLoading;
   readonly error = this.catalog.productsError;
@@ -28,6 +30,20 @@ export class HomeComponent implements OnInit {
   readonly money = money;
   readonly banners = this.showcase.banners;
   readonly schemeMessage = this.showcase.message;
+  readonly basketCount = this.basket.currentCount;
+  readonly customer = computed(() => {
+    const user = this.user();
+    const loginId = user?.loginId?.trim().toLowerCase();
+    const email = user?.email.trim().toLowerCase();
+    return this.catalog.customers().find((customer) =>
+      (!!loginId && customer.loginId?.trim().toLowerCase() === loginId)
+      || (!!email && (customer.email?.trim().toLowerCase() === email || customer.loginId?.trim().toLowerCase() === email)),
+    );
+  });
+  readonly welcomeName = computed(() => {
+    const customer = this.customer();
+    return customer?.station ? `${customer.name} (Station: ${customer.station.toUpperCase()})` : customer?.name || this.user()?.name || 'Customer';
+  });
 
   readonly available = computed(() => this.catalog.products().filter((p) => p.active && !p.archived));
   readonly brandError = this.brands.error;
@@ -48,7 +64,9 @@ export class HomeComponent implements OnInit {
 
   ngOnInit(): void {
     this.catalog.loadProducts();
+    this.catalog.loadCustomers();
     this.brands.load();
+    this.showcase.load().subscribe({ error: () => undefined });
   }
 
   retryBrands(): void { this.brands.load(true); }
@@ -66,6 +84,8 @@ export class HomeComponent implements OnInit {
   browseAll(): void {
     this.router.navigate(['/app', 'products']);
   }
+
+  openBasket(): void { this.router.navigate(['/app', 'basket']); }
 
   imageSrc(product: Product): string | null {
     return product.images.find((image) => image.active && image.src)?.src ?? null;

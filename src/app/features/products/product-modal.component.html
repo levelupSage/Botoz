@@ -58,12 +58,13 @@
           @if (packingGroups().length) {
             <div class="packing-list">
               @for (group of packingGroups(); track group.id) {
-                <label class="packing-option">
+                <label class="packing-option" [class.selected]="group.active !== false">
                   <input type="checkbox" [checked]="group.active !== false" (change)="togglePackingGroup(group.id)" />
                   <span><strong>{{ group.name }}</strong><small>{{ packingSummary(group) }}</small></span>
                 </label>
               }
             </div>
+            <div class="packing-sizes-summary"><strong>Product sizes ({{ enabledPackingSizes().length }}): {{ enabledPackingSizes().join(', ') || 'None' }}</strong><small>Combined from the checked groups. Unchecked groups remain assigned.</small></div>
             @if (!hasEnabledPackingGroups()) {
               <div class="packing-empty">No size groups checked. You can check a group above to activate it.</div>
             }

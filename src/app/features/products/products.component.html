@@ -343,9 +343,9 @@
 
 @if (photoProduct(); as product) {
   <div class="modal-backdrop" (click)="closePhotoManager()">
-    <div class="modal photo-manager-modal" (click)="$event.stopPropagation()">
-      <div class="modal-head"><h2>Manage product photos</h2><button class="icon-btn" (click)="closePhotoManager()" aria-label="Close">×</button></div>
-      <p class="photo-manager-description">{{ product.name }} · Manage this product's photos.</p>
+    <div class="modal photo-manager-modal" role="dialog" aria-modal="true" aria-labelledby="photo-manager-title" (keydown.escape)="closePhotoManager()" (click)="$event.stopPropagation()">
+      <div class="modal-head"><h2 id="photo-manager-title">Manage product photos</h2><button class="icon-btn" (click)="closePhotoManager()" aria-label="Close">×</button></div>
+      <p class="photo-manager-description">{{ product.name }} · Select a photo to view it larger.</p>
       <div class="photo-manager-list">
         @if (photosLoading()) {
           <div class="empty">Loading photos...</div>
@@ -365,7 +365,7 @@
         }
         }
       </div>
-      <div class="modal-actions"><button class="btn" [disabled]="photosSaving()" (click)="closePhotoManager()">Done</button></div>
+      <div class="modal-actions"><button type="button" class="btn primary" [disabled]="photosSaving()" (click)="closePhotoManager()">Done</button></div>
     </div>
   </div>
 }
@@ -373,22 +373,42 @@
 @if (showcaseOpen()) {
   <div class="modal-backdrop" (click)="closeShowcase()">
     <div class="modal showcase-modal" (click)="$event.stopPropagation()">
-      <div class="modal-head"><h2>Fast-selling products and schemes</h2><button class="icon-btn" (click)="closeShowcase()" aria-label="Close">×</button></div>
-      <label class="field"><span>Scheme message</span><input [value]="schemeMessage()" (input)="schemeMessage.set($any($event.target).value)" placeholder="Add a short message for customers" /></label>
-      <h3>Featured products</h3>
-      <div class="showcase-products">
-        @for (product of featureableProducts(); track product.id) {
-          <label><input type="checkbox" [checked]="featuredIds().includes(product.id)" (change)="toggleFeatured(product.id)" /> {{ product.name }} · {{ product.code }}</label>
-        }
+      <div class="modal-head"><h2>Fast-selling articles &amp; banners</h2><button class="icon-btn" (click)="closeShowcase()" aria-label="Close">×</button></div>
+      <section class="showcase-section" aria-labelledby="featured-products-title">
+        <div class="showcase-featured-head" style="display: flex; align-items: start; justify-content: space-between; gap: 16px">
+          <div><h3 id="featured-products-title">★ Fast-selling articles <small>Shown to every customer.</small></h3><p class="help">Choose the products to highlight below the brand logos.</p></div>
+          <label class="showcase-search" style="flex: 0 1 300px; min-width: 210px"><input style="width: 100%" type="search" aria-label="Search products" [value]="showcaseSearch()" (input)="showcaseSearch.set($any($event.target).value)" placeholder="Search product name or code…" /></label>
+        </div>
+      </section>
+      <div class="showcase-product-picker" style="max-height: 170px; overflow: auto">
+        <div class="showcase-products">
+          @for (product of pageItems(showcaseProducts(), showcasePage(), 9); track product.id) {
+            <label class="showcase-choice">
+              <input type="checkbox" [checked]="featuredIds().includes(product.id)" (change)="toggleFeatured(product.id)" />
+              <span><strong>{{ product.name }}</strong><small>{{ product.code }} · {{ product.brand }}</small></span>
+            </label>
+          } @empty {
+            <p class="empty">No active products match this search.</p>
+          }
+        </div>
+        <app-pagination [total]="showcaseProducts().length" [size]="9" [(page)]="showcasePage" label="Featured products pagination" />
       </div>
-      <label class="field"><span>Banner photos</span><input type="file" accept="image/jpeg,image/png,image/webp" multiple (change)="addShowcaseBanners($event)" /></label>
+      <section class="showcase-section banner-section" aria-labelledby="banner-photos-title">
+        <h3 id="banner-photos-title">Scheme photo banners <small>Shown above the customer brand logos.</small></h3>
+        <p class="help">Add wide photos (recommended 1500 × 500 px). Maximum 8 banners.</p>
+        <input #bannerPhotos hidden type="file" accept="image/jpeg,image/png,image/webp" multiple (change)="addShowcaseBanners($event)" />
+        <button type="button" class="showcase-upload" (click)="bannerPhotos.click()">＋ Add banner photos</button>
+        <small class="showcase-counter">{{ showcaseBanners().length }} of 8 banners ready.</small>
+      </section>
       <div class="showcase-banners">
         @for (banner of showcaseBanners(); track $index) {
           <div><img [src]="banner.src" [alt]="banner.name" /><span>{{ banner.name }}</span><button class="btn small danger" (click)="removeShowcaseBanner($index)">Remove</button></div>
+        } @empty {
+          <p class="showcase-empty">No banner photos added. Customers will not see a banner until you add one.</p>
         }
       </div>
-      <p class="muted">Showcase settings are saved on this device.</p>
-      <div class="modal-actions"><button class="btn" (click)="closeShowcase()">Cancel</button><button class="btn primary" (click)="saveShowcase()">Save featured products and banners</button></div>
+      <label class="field showcase-message"><span>Banner details <small>(optional)</small></span><textarea rows="2" maxlength="2000" [value]="schemeMessage()" (input)="schemeMessage.set($any($event.target).value)" placeholder="Write scheme details to appear under the banners. Leave empty to show no text."></textarea><small class="help">This message appears under the banners for all customers.</small></label>
+      <div class="modal-actions"><button class="btn" [disabled]="showcaseSaving()" (click)="closeShowcase()">Cancel</button><button class="btn primary" [disabled]="showcaseSaving()" (click)="saveShowcase()">{{ showcaseSaving() ? 'Saving…' : 'Save featured products and banners' }}</button></div>
     </div>
   </div>
 }

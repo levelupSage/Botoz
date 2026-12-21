@@ -6,22 +6,33 @@
   @if (loading()) { <div class="card empty">Loading orders…</div> }
   @else if (error()) { <div class="notice error" role="alert">{{ error() }} <button class="btn small" (click)="loadAssignedOrders()">Retry</button></div> }
   @else { <section class="card queue-card"><div class="queue-card-head"><div><h2>Assigned orders</h2><div class="muted">Your current order list</div></div><span class="pill gold">{{ assignedOrders().length }} order(s)</span></div><div class="table-wrap"><table class="queue-table assigned-table"><thead><tr><th>ORDER</th><th>CUSTOMER</th><th>DATE</th><th>STATUS</th><th>LINES</th><th>ACTIONS</th></tr></thead><tbody>
-    @for (order of visibleOrders(); track order.id) { <tr><td><strong>{{ order.id }}</strong></td><td>{{ customerLabel(order) }}</td><td>{{ order.date }}</td><td><span class="booking-pill order-status" [class]="'booking-pill order-status ' + orderStatusClass(bookingLabel(order))">{{ bookingLabel(order) }}</span><div class="muted queue-hint">{{ workLabel(order) }}</div></td><td>{{ order.items.length }}</td><td><button class="btn small" (click)="open(order)">Open order</button></td></tr> }
+    @for (order of visibleOrders(); track order.id) { <tr><td><strong>{{ order.id }}</strong></td><td>{{ customerLabel(order) }}</td><td>{{ order.date }}</td><td><span class="booking-pill order-status" [class]="'booking-pill order-status ' + orderStatusClass(bookingLabel(order))">{{ bookingLabel(order) }}</span><div class="muted queue-hint">{{ workLabel(order) }}</div></td><td>{{ order.items.length }}</td><td><div class="assigned-order-actions"><button class="btn small" (click)="open(order)">Open order</button><button type="button" class="btn primary small" disabled title="Order completion is not available yet">Complete</button></div></td></tr> }
     @empty { <tr><td colspan="6" class="empty">No assigned orders found.</td></tr> }
   </tbody></table></div></section> }
 } @else if (isNewOrdersView() && !isCustomer()) {
   <div class="page-head">
     <div>
       <h1>New Orders</h1>
-      <div class="subtitle">Five separate order queues. Your current tab is shown below; submitted orders remain API-backed.</div>
+      <div class="subtitle">Review orders, assign work and track fulfilment.</div>
     </div>
     <button class="btn primary" (click)="newOrder()"><span class="action-icon" aria-hidden="true">＋</span>Create order</button>
   </div>
 
   <div class="priority-notice"><strong>Order processing priority:</strong> Open Category A work is listed first, followed by B, then C. Completed orders move below open work.</div>
 
+  @if (dailyCounts(); as counts) {
+    <div class="daily-order-counts" aria-label="Daily order totals">
+      <div><span>Today</span><strong>{{ counts.today.totalOrders }}</strong></div>
+      <div><span>Yesterday</span><strong>{{ counts.yesterday.totalOrders }}</strong></div>
+      <div><span>Day before yesterday</span><strong>{{ counts.dayBeforeYesterday.totalOrders }}</strong></div>
+    </div>
+  } @else if (dailyCountsError()) {
+    <div class="notice error" role="alert">Could not load daily order totals. <button type="button" class="btn small" (click)="loadDailyCounts()">Retry</button></div>
+  }
+
   <div class="queue-tabs" role="tablist" aria-label="Order queues">
-    <button class="queue-tab" [class.active]="queueTab() === 'new'" (click)="selectQueue('new')">New Orders <span>{{ hasLoadedOrders() ? queueCount('new') : '—' }}</span></button>
+    <button class="queue-tab" [class.active]="queueTab() === 'all'" (click)="selectQueue('all')">All Orders <span>{{ hasLoadedOrders() ? queueCount('all') : '—' }}</span></button>
+    <button class="queue-tab" [class.active]="queueTab() === 'new'" (click)="selectQueue('new')">Assign To <span>{{ hasLoadedOrders() ? queueCount('new') : '—' }}</span></button>
     <button class="queue-tab" [class.active]="queueTab() === 'not-billed'" (click)="selectQueue('not-billed')">Not Billed <span>{{ hasLoadedOrders() ? queueCount('not-billed') : '—' }}</span></button>
     <button class="queue-tab" [class.active]="queueTab() === 'dispatched'" (click)="selectQueue('dispatched')">Dispatched <span>{{ hasLoadedOrders() ? queueCount('dispatched') : '—' }}</span></button>
     <button class="queue-tab" [class.active]="queueTab() === 'pending'" (click)="selectQueue('pending')">Pending <span>{{ hasLoadedOrders() ? queueCount('pending') : '—' }}</span></button>
@@ -34,29 +45,44 @@
       <option value="All">All</option><option value="A">Category A</option><option value="B">Category B</option><option value="C">Category C</option>
     </select>
   </div>
+  @if (categoryFilter() !== 'All' || dashboardDate()) { <div class="notice">Category and date filters apply to loaded orders. Scroll to load more.</div> }
   @if (dashboardDate()) {
-    <div class="notice">Showing orders from {{ dashboardDateLabel() }}. The New Orders tab includes all statuses for this date. <button class="btn small" type="button" (click)="clearDashboardDate()">Clear date</button></div>
+    <div class="notice">Showing loaded orders from {{ dashboardDateLabel() }}. <button class="btn small" type="button" (click)="clearDashboardDate()">Clear date</button></div>
   }
   @if (refreshError()) { <div class="notice error" role="alert">Could not refresh orders. Showing the last loaded data. <button type="button" class="btn small" [disabled]="refreshingOrders()" (click)="retryOrders()">{{ refreshingOrders() ? 'Retrying…' : 'Retry' }}</button></div> }
 
   @if (queueTab() === 'basket') {
     <section class="card queue-card">
-      <div class="queue-card-head"><div><h2>Customer Basket</h2><div class="muted">In-progress browser drafts for staff-created customer orders.</div></div><span class="pill gold">{{ liveBasketTotal() }} lines</span></div>
-      @if (!liveBaskets().length) {
-        <div class="empty">No customer baskets have items yet. Start an order for a customer to see it here.</div>
+      <div class="queue-card-head"><div><h2>Customer Basket</h2><div class="muted">Saved customer baskets with products and quantities.</div></div><span class="pill gold">{{ customerBaskets().length }} loaded</span></div>
+      @if (basketsError()) { <div class="notice error" role="alert">Could not load customer baskets. <button type="button" class="btn small" (click)="loadCustomerBaskets(customerBaskets().length ? basketsPage() + 1 : 0)">Retry</button></div> }
+      @if (basketsLoading() && !customerBaskets().length) { <div class="empty">Loading customer baskets…</div> }
+      @else if (!basketsError() && !customerBaskets().length) {
+        <div class="empty">No customer baskets found.</div>
       } @else {
-        @for (basket of liveBaskets(); track basket.customer.id) {
-          <div class="live-basket"><div class="live-basket-head"><strong>{{ basket.customer.name }}</strong><span class="pill gray">{{ basket.items.length }} lines</span></div><div class="table-wrap"><table><thead><tr><th>PRODUCT</th><th>SIZE / CARTON</th><th>PAIRS</th></tr></thead><tbody>@for (item of basket.items; track $index) { <tr><td><strong>{{ item.productName }}</strong><div class="muted">{{ item.code }}</div></td><td>{{ typeLabel(item) }} · {{ distribution(item) }}</td><td>{{ item.total }}</td></tr> }</tbody></table></div></div>
-        }
+        <div class="table-wrap"><table class="customer-baskets-table"><thead><tr><th>BASKET REF</th><th>CUSTOMER / CODE</th><th>PRODUCTS AND SIZE DETAILS</th><th>QUANTITY</th><th>ASSIGN TO BACKEND USER</th><th>ACTIONS</th></tr></thead><tbody>
+          @for (basket of customerBaskets(); track basket.customerId) {
+            <tr><td><strong>{{ basket.customerCode ? 'BASKET-' + basket.customerCode : 'Customer #' + basket.customerId }}</strong><div class="muted">Not submitted</div></td><td><strong>{{ basket.customerName }}</strong><div class="muted">{{ basket.customerCode }}</div></td><td>@if (basket.items[0]; as item) { <div class="basket-product-summary"><strong>{{ item.productName }}</strong><div class="muted">{{ item.code }} · {{ typeLabel(item) }} · {{ distribution(item) }}</div></div> @if (basket.items.length > 1) { <button type="button" class="basket-view-more" (click)="selectedBasket.set(basket)" [attr.aria-label]="'View all ' + basket.items.length + ' products for ' + basket.customerName">View more ({{ basket.items.length - 1 }})</button> } } @else { <span class="muted">No products</span> }</td><td>{{ basket.items.length }} line(s) · {{ basket.totalPairs }} pairs</td><td><app-assignment-picker [users]="backendUsers()" [value]="basketAssigneeDrafts()[basket.customerId] ?? 0" [orderId]="basket.customerCode || ('Customer #' + basket.customerId)" subject="basket" [disabled]="backendUsersLoading() || backendUsersError()" (selectionChange)="selectBasketAssignee(basket.customerId, $event)" (openChange)="setAssignmentPickerOpen('basket-' + basket.customerId, $event)" />@if (backendUsersError()) { <div class="muted">Could not load users. <button type="button" class="btn small" (click)="loadBackendUsers()">Retry</button></div> } @else { <div class="muted basket-assignment-note">Selection not saved · assignment unavailable</div> }</td><td><div class="basket-row-actions"><button type="button" class="btn small" (click)="selectedBasket.set(basket)">View basket</button><button type="button" class="btn small danger" disabled title="Basket removal is not available yet">Remove basket</button><button type="button" class="btn small" disabled title="Basket billing is not available yet">View Bill</button></div></td></tr>
+          }
+        </tbody></table></div>
       }
+      @if (!basketsError() && basketsHasMore()) { <app-pagination [total]="(basketsPage() + 2) * pageSize" [showCount]="false" [page]="basketsPage()" (pageChange)="nextBasketPage($event)" label="Customer baskets pagination" /> }
+      @if (basketsLoading() && customerBaskets().length) { <p class="muted" role="status">Loading more baskets…</p> }
     </section>
   } @else if (loading()) {
     <div class="card empty">Loading orders…</div>
   } @else if (error()) {
     <div class="notice error" role="alert">{{ error() }} <button type="button" class="btn small" [disabled]="refreshingOrders()" (click)="retryOrders()">{{ refreshingOrders() ? 'Retrying…' : 'Retry' }}</button></div>
+  } @else if (queueTab() === 'all') {
+    <section class="card queue-card">
+      <div class="queue-card-head"><div><h2>All Orders</h2><div class="muted">All submitted orders and their current status.</div></div><span class="pill gold">{{ queueOrders().length }} loaded</span></div>
+      <div class="table-wrap"><table class="queue-table assigned-table"><thead><tr><th>ORDER</th><th>CUSTOMER / ID</th><th>DATE</th><th>STATUS / WORK</th><th>LINES</th><th>ACTIONS</th></tr></thead><tbody>
+        @for (order of visibleOrders(); track order.id) { <tr><td><strong>{{ order.id }}</strong></td><td><strong>{{ customerLabel(order) }}</strong><div class="muted">{{ customerMeta(order) }}</div></td><td>{{ order.date }}</td><td><div class="status-work-tags"><span class="booking-pill order-status" [class]="'booking-pill order-status ' + orderStatusClass(bookingLabel(order))" [attr.aria-label]="'Order status: ' + bookingLabel(order)">{{ bookingLabel(order) }}</span><span class="booking-pill order-status" [class]="'booking-pill order-status ' + orderStatusClass(workStatusLabel(order))" [attr.aria-label]="'Work status: ' + workStatusLabel(order)">{{ workStatusLabel(order) }}</span></div></td><td>{{ order.items.length }}</td><td><button type="button" class="btn small" (click)="open(order)">Open order</button></td></tr> }
+        @empty { <tr><td colspan="6" class="empty">No orders found.</td></tr> }
+      </tbody></table></div>
+    </section>
   } @else if (queueTab() === 'pending') {
     <section class="card queue-card">
-      <div class="queue-card-head"><div><h2>Pending Orders</h2><div class="muted">Review orders with Pending status and their product quantities.</div></div><span class="pill order-status status-pending">{{ queueOrders().length }} pending</span></div>
+      <div class="queue-card-head"><div><h2>Pending Orders</h2><div class="muted">Review orders with Pending status and their product quantities.</div></div><span class="pill order-status status-pending">{{ queueOrders().length }} loaded</span></div>
       <div class="table-wrap"><table class="pending-table"><thead><tr><th>ORDER ID</th><th>CUSTOMER</th><th>BRAND</th><th>PAIRS</th><th>ASSIGNMENT</th><th>ACTIONS</th></tr></thead><tbody>
         @for (order of visibleOrders(); track order.id) {
           <tr><td><strong>{{ order.id }}</strong><div class="muted">{{ order.date }}</div></td><td><strong>{{ customerLabel(order) }}</strong></td><td>{{ pendingBrands(order) }}</td><td>{{ orderPairs(order) }}</td><td>{{ order.assignedUserId ? assignmentLabel(order) : 'Unassigned' }}</td><td><div class="pending-actions"><button type="button" class="btn small" (click)="open(order)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> Open</button>@if (canViewAdminRate()) { <button type="button" class="btn small danger" [disabled]="!order.apiId || deletingOrderId() !== null" (click)="deleteOrder(order)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/></svg> {{ deletingOrderId() === order.apiId ? 'Deleting…' : 'Delete' }}</button> }</div></td></tr>
@@ -65,7 +91,7 @@
     </section>
   } @else if (queueTab() === 'not-billed') {
     <section class="card queue-card">
-      <div class="queue-card-head"><div><h2>Not Billed</h2><div class="muted">Orders awaiting billing or dispatch appear together. Dispatched orders move to the Dispatched tab.</div></div><span class="pill gold">{{ queueOrders().length }} order(s)</span></div>
+      <div class="queue-card-head"><div><h2>Not Billed</h2><div class="muted">Done and completed orders awaiting billing or dispatch.</div></div><span class="pill gold">{{ queueOrders().length }} loaded</span></div>
       <div class="table-wrap"><table class="queue-table assigned-table billing-table"><thead><tr><th>ORDER</th><th>CUSTOMER / ID</th><th>DATE</th><th>STATUS</th><th>LINES</th><th>ACTIONS</th></tr></thead><tbody>
         @for (order of visibleOrders(); track order.id) {
           <tr><td><strong>{{ order.id }}</strong></td><td><strong>{{ customerLabel(order) }}</strong><div class="muted">{{ customerMeta(order) }}</div></td><td>{{ order.date }}</td><td>@if (canViewAdminRate()) { <app-work-status-picker [orderId]="order.id" [currentStatus]="order.rawWorkStatus" [disabled]="!order.apiId || workStatusSavingId() !== null" (selectionChange)="updateWorkStatus(order, $event)" (openChange)="setAssignmentPickerOpen(order.id, $event)" /> } @else { <span class="booking-pill order-status" [class]="'booking-pill order-status ' + orderStatusClass(workStatusLabel(order))">{{ workStatusLabel(order) }}</span> }<div class="muted queue-hint" [class.status-confirmed]="order.rawWorkStatus === 'CONFIRM'">{{ workStatusSavingId() === order.apiId ? 'Updating status…' : 'Status: ' + notBilledStatusLabel(order) }}</div></td><td>{{ order.items.length }}</td><td><button type="button" class="btn small" (click)="open(order)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> Open order</button></td></tr>
@@ -75,7 +101,7 @@
     </section>
   } @else if (queueTab() === 'dispatched') {
     <section class="card queue-card">
-      <div class="queue-card-head"><div><h2>Dispatched</h2><div class="muted">Dispatched orders with their original order IDs and recorded quantities.</div></div><span class="pill gold">{{ queueOrders().length }} order(s)</span></div>
+      <div class="queue-card-head"><div><h2>Dispatched</h2><div class="muted">Dispatched orders with their original order IDs and recorded quantities.</div></div><span class="pill gold">{{ queueOrders().length }} loaded</span></div>
       <div class="table-wrap"><table class="queue-table assigned-table"><thead><tr><th>ORDER</th><th>CUSTOMER / ID</th><th>DATE</th><th>STATUS</th><th>LINES</th><th>ACTIONS</th></tr></thead><tbody>
         @for (order of visibleOrders(); track order.id) { <tr><td><strong>{{ order.id }}</strong></td><td><strong>{{ customerLabel(order) }}</strong><div class="muted">{{ customerMeta(order) }}</div></td><td>{{ order.date }}</td><td><span class="booking-pill order-status status-dispatched">Dispatched</span></td><td>{{ order.items.length }}</td><td><button type="button" class="btn small" (click)="open(order)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> Open order</button></td></tr> }
         @empty { <tr><td colspan="6" class="empty">No dispatched orders found.</td></tr> }
@@ -84,14 +110,14 @@
     </section>
   } @else {
     <section class="card queue-card">
-      <div class="queue-card-head"><div><h2>{{ queueTab() === 'new' ? 'New Orders' : queueTab() === 'not-billed' ? 'Not Billed' : queueTab() === 'dispatched' ? 'Dispatched' : 'Pending' }}</h2><div class="muted">Choose a backend user, then select Save assignment. Order details and work status stay visible in each row.</div></div><span class="pill gold">{{ queueOrders().length }} order(s)</span></div>
-      <div class="table-wrap new-orders-table-wrap" tabindex="0" role="region" aria-label="New orders; scroll horizontally if needed"><table class="queue-table new-orders-table"><colgroup><col class="order-col" /><col class="customer-col" /><col class="date-col" /><col class="status-col" /><col class="assignee-col" /><col class="lines-col" /><col class="actions-col" /></colgroup><thead><tr><th>ORDER</th><th>CUSTOMER / ID</th><th>DATE</th><th>STATUS</th><th>ASSIGNED TO</th><th>LINES</th><th>ACTIONS</th></tr></thead><tbody>
+      <div class="queue-card-head"><div><h2>Assign To</h2><div class="muted">Choose a backend user, then select Save assignment. Order details and work status stay visible in each row.</div></div><span class="pill gold">{{ queueOrders().length }} loaded</span></div>
+      <div class="table-wrap new-orders-table-wrap" tabindex="0" role="region" aria-label="New orders; scroll horizontally if needed"><table class="queue-table new-orders-table"><colgroup><col class="order-col" /><col class="customer-col" /><col class="date-col" /><col class="status-col" /><col class="assignee-col" /><col class="lines-col" /><col class="actions-col" /></colgroup><thead><tr><th>ORDER</th><th>CUSTOMER / ID</th><th>DATE</th><th>STATUS / WORK</th><th>ASSIGNED TO</th><th>LINES</th><th>ACTIONS</th></tr></thead><tbody>
         @for (order of visibleOrders(); track order.id) {
           <tr>
             <td><strong>{{ order.id }}</strong></td>
             <td><strong>{{ customerLabel(order) }}</strong><div class="muted">{{ customerMeta(order) }}</div></td>
             <td>{{ order.date }}</td>
-            <td><span class="booking-pill order-status" [class]="'booking-pill order-status ' + orderStatusClass(bookingLabel(order))">{{ bookingLabel(order) }}</span><div class="muted queue-hint">{{ workLabel(order) }}</div></td>
+            <td><div class="status-work-tags"><span class="booking-pill order-status" [class]="'booking-pill order-status ' + orderStatusClass(bookingLabel(order))" [attr.aria-label]="'Order status: ' + bookingLabel(order)">{{ bookingLabel(order) }}</span><span class="booking-pill order-status" [class]="'booking-pill order-status ' + orderStatusClass(workStatusLabel(order))" [attr.aria-label]="'Work status: ' + workStatusLabel(order)">{{ workStatusLabel(order) }}</span></div></td>
             <td>
               <app-assignment-picker [users]="backendUsers()" [value]="assignmentSelection(order)" [orderId]="order.id"
                 [disabled]="!canViewAdminRate() || backendUsersLoading() || backendUsersError() || assigningOrderId() !== null"
@@ -123,7 +149,11 @@
 }
 
 @if (!loading() && !error() && (!isNewOrdersView() || isBackendUser() || queueTab() !== 'basket')) {
-  <app-pagination [total]="paginatedSource().length" [(page)]="page" label="Orders pagination" />
+  @if (remoteQueue()) {
+    @if (remotePageError()) { <div class="notice error" role="alert">Could not load more orders. <button type="button" class="btn small" (click)="retryRemotePage()">Retry</button></div> }
+    @else { <app-pagination [total]="(page() + 1 + (remoteHasMore() ? 1 : 0)) * pageSize" [showCount]="false" [page]="page()" (pageChange)="nextRemotePage($event)" label="Orders pagination" /> }
+    @if (remoteLoadingMore()) { <p class="muted" role="status">Loading more orders…</p> }
+  } @else { <app-pagination [total]="paginatedSource().length" [(page)]="page" label="Orders pagination" /> }
 }
 
 @if (selected(); as order) {
@@ -151,14 +181,14 @@
       <div class="modal-actions pending-modal-actions">@if (canViewAdminRate()) { <button type="button" class="btn danger" [disabled]="!order.apiId || deletingOrderId() !== null || detailLoading() || assigningOrderId() !== null" (click)="deleteOrder(order)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/></svg>{{ deletingOrderId() === order.apiId ? 'Deleting…' : 'Delete order' }}</button> }<button type="button" class="btn" [disabled]="assigningOrderId() !== null" (click)="close()">Close</button></div>
     </section></div>
   } @else {
-  <div class="modal-backdrop" (click)="close()"><div class="modal order-detail-modal" [class.dispatched-order-modal]="isNewOrdersView() && queueTab() === 'dispatched'" role="dialog" aria-modal="true" aria-label="Order details" (keydown.escape)="close()" (click)="$event.stopPropagation()">
+  <div class="modal-backdrop" (click)="close()"><div class="modal order-detail-modal" [class.dispatched-order-modal]="isNewOrdersView() && queueTab() === 'dispatched'" [class.not-billed-order-modal]="isNewOrdersView() && queueTab() === 'not-billed' && canViewAdminRate()" role="dialog" aria-modal="true" aria-label="Order details" (keydown.escape)="close()" (click)="$event.stopPropagation()">
     <div class="modal-head"><h2>Order {{ order.id }}</h2><button class="icon-btn" (click)="close()" aria-label="Close">×</button></div>
 
     <div class="prototype-order-summary">
       <div><div class="muted label">Customer</div><strong>{{ customerLabel(order) }}</strong><div class="muted label summary-gap">Assigned to</div><strong>{{ assignmentLabel(order) }}</strong></div>
-      <div><div class="muted label">Order status</div><span class="booking-pill order-status" [class]="'booking-pill order-status ' + orderStatusClass(isCustomer() ? customerOrderStatus(order) : bookingLabel(order))">{{ isCustomer() ? customerOrderStatus(order) : bookingLabel(order) }}</span><div class="muted label summary-gap">Work status</div><span class="pill order-status" [class]="'pill order-status ' + orderStatusClass(workStatusLabel(order))">{{ workStatusLabel(order) }}</span></div>
+      <div><div class="muted label">Order status</div><span class="booking-pill order-status" [class]="'booking-pill order-status ' + orderStatusClass(isCustomer() ? customerOrderStatus(order) : bookingLabel(order))">{{ isCustomer() ? customerOrderStatus(order) : bookingLabel(order) }}</span><div class="muted label summary-gap">Work status</div><span class="pill order-status" [class]="'pill order-status ' + orderStatusClass(workStatusLabel(order))">{{ workStatusLabel(order) }}</span>@if (isCustomer() || showReadOnlyPackingSummary()) { <div class="muted label summary-gap">Packing progress</div><strong class="customer-summary-progress">{{ customerOrderPackedPairs(order) }} / {{ orderPairs(order) }} packed <small>{{ customerOrderPendingPairs(order) }} pending</small></strong> }</div>
     </div>
-    @if (isNewOrdersView() && queueTab() === 'dispatched') {
+    @if (isNewOrdersView() && queueTab() === 'dispatched' && !canViewAdminRate()) {
       <div class="notice order-context-note">Review the saved product lines and packing quantities for order {{ order.id }}.</div>
     }
 
@@ -170,6 +200,33 @@
         <span><strong>{{ order.rawWorkStatus === 'CONFIRM' ? 'Order ready for dispatch' : 'Confirm order ready' }}</strong><small>{{ order.rawWorkStatus === 'CONFIRM' ? 'Uncheck to return this order to Not Billed before dispatch.' : 'Check the product lines, then confirm to enable dispatch.' }}</small></span>
       </label>
     }
+    @if (isCustomer() || showReadOnlyPackingSummary()) {
+      <section class="customer-packing" aria-label="Packing progress">
+        <div class="customer-packing-heading"><div><strong>Order items & packing</strong><span>Ready, packed and pending pairs for each product</span></div></div>
+        <div class="customer-packing-lines">
+          @for (item of order.items; track $index) {
+            <article class="customer-packing-line">
+              <div class="customer-packing-product">
+                @if (productImage(item); as image) {
+                  <button type="button" class="line-photo" (click)="previewImage.set({ src: image, alt: item.productName })" [attr.aria-label]="'Enlarge ' + item.productName"><img [src]="image" [alt]="item.productName" /></button>
+                } @else { <span class="line-photo" aria-hidden="true">&#128094;</span> }
+                <div class="order-line-identity"><strong>{{ item.productName }}</strong><span class="muted">{{ item.code }} · {{ productBrand(item) }}</span></div>
+              </div>
+              <div class="customer-pair-progress">
+                <div><span>Packed pairs</span><strong>{{ customerPackedPairs(item) }} / {{ item.total }}</strong></div>
+                <div><span>Pending pairs</span><strong>{{ customerPendingPairs(item) }}</strong></div>
+              </div>
+              <div class="customer-size-summary" aria-label="Size-wise packing">
+                @for (row of item.rows; track row.size) {
+                  <span [class]="'customer-size ' + customerSizePackingClass(row)"><i aria-hidden="true"></i>Size {{ row.size }}: <strong>{{ row.packedQuantityPairs ?? 0 }} / {{ row.qty }}</strong></span>
+                } @empty { <span class="muted">Size details are unavailable.</span> }
+              </div>
+            </article>
+          } @empty { <div class="order-lines-empty">No product lines available for this order.</div> }
+        </div>
+      </section>
+      <div class="notice order-readonly-note">Packing progress is updated by the backend team. <strong>Packed / ordered</strong> shows the completed pairs; the balance is pending.</div>
+    } @else {
     <div class="detail-view-toolbar">
       <div><strong>Order items</strong><span>Choose how to view packing details</span></div>
       <div class="detail-view-toggle" role="group" aria-label="Order items view">
@@ -181,9 +238,13 @@
     <ng-template #packingActions let-item let-lineIndex="lineIndex">
             <div class="packing-actions">
               @if (canViewAdminRate() && !editingLine(item)) {
-                <button type="button" class="btn packing-icon-button packing-edit-button" [disabled]="!canEditPacking(order, item) || savingPackingLineId() !== null || editingPackingLineId() !== null" (click)="startPackingEdit(order, item, lineIndex)" [attr.aria-label]="'Edit packing for ' + item.productName" title="Edit packing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.4 3.6a2.1 2.1 0 0 1 3 3L12 16l-4 1 1-4Z"/></svg></button>
+                <button type="button" class="btn small packing-edit-label" [disabled]="!canEditPacking(order, item) || savingPackingLineId() !== null || editingPackingLineId() !== null" (click)="startPackingEdit(order, item, lineIndex)">Edit packing</button>
               } @else {
-                <button type="button" class="btn primary packing-icon-button" [disabled]="!canEditPacking(order, item) || !lineChoicesComplete(order, item, lineIndex) || lineHasPackedErrors(order, item, lineIndex) || savingPackingLineId() !== null || (!!linePackingResult(order, item) && !canViewAdminRate())" (click)="finishPacking(order, item, lineIndex)" [attr.aria-label]="savingPackingLineId() === item.apiId ? 'Saving packing' : 'Save packing for ' + item.productName" [title]="savingPackingLineId() === item.apiId ? 'Saving…' : 'Save packing'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h12l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M7 3v6h10V3M7 21v-8h10v8"/></svg></button>
+                @if (canViewAdminRate()) {
+                  <button type="button" class="btn primary small packing-save-label" [disabled]="!canEditPacking(order, item) || !lineChoicesComplete(order, item, lineIndex) || lineHasPackedErrors(order, item, lineIndex) || savingPackingLineId() !== null" (click)="finishPacking(order, item, lineIndex)" [attr.aria-label]="'Save packing for ' + item.productName">{{ savingPackingLineId() === item.apiId ? 'Saving…' : 'Save' }}</button>
+                } @else {
+                  <button type="button" class="btn primary small packing-save-label" [disabled]="!canEditPacking(order, item) || !lineChoicesComplete(order, item, lineIndex) || lineHasPackedErrors(order, item, lineIndex) || savingPackingLineId() !== null || !!linePackingResult(order, item)" (click)="finishPacking(order, item, lineIndex)" [attr.aria-label]="savingPackingLineId() === item.apiId ? 'Saving packing' : 'Mark packing done for ' + item.productName">{{ savingPackingLineId() === item.apiId ? 'Saving…' : linePackingResult(order, item) ? 'Done ✓' : 'Done' }}</button>
+                }
                 @if (canViewAdminRate() && editingLine(item)) { <button type="button" class="btn packing-icon-button" [disabled]="savingPackingLineId() !== null" (click)="cancelPackingEdit(order, item, lineIndex)" [attr.aria-label]="'Cancel packing edit for ' + item.productName" title="Cancel editing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M4 13a8 8 0 1 1 3 6"/></svg></button> }
               }
             </div>
@@ -191,6 +252,25 @@
     <ng-template #packingSizes let-item let-lineIndex="lineIndex">
             <div class="size-readout">
               @for (row of item.rows; track row.size) {
+                @if (isBackendUser() || (canViewAdminRate() && isNewOrdersView() && (queueTab() === 'not-billed' || queueTab() === 'new'))) {
+                  <div class="size-card backend-size-card" [class.admin-compact-size]="canViewAdminRate()">
+                    <strong>Size {{ row.size }}:</strong>
+                    @if (isBackendUser()) { <span [attr.aria-label]="'Ordered ' + row.qty + ' pairs'">{{ row.qty }}</span> }
+                    @if (canViewAdminRate()) {
+                      <div class="compact-packed"><label [attr.for]="editingLine(item) ? 'compact-packed-' + lineIndex + '-' + row.size : null">Packed</label>
+                        @if (canEditPacking(order, item) && editingLine(item)) {
+                          <input class="size-qty" [id]="'compact-packed-' + lineIndex + '-' + row.size" type="number" min="0" step="1" [value]="packedQuantity(order, item, lineIndex, row.size)" (input)="setPackedQuantity(order, lineIndex, row.size, $any($event.target).value)" [attr.aria-invalid]="packedQuantityInvalid(order, lineIndex, row.size)" [attr.aria-label]="'Packed pairs for size ' + row.size" />
+                        } @else { <strong>{{ displayedPackedQuantity(order, item, lineIndex, row.size) }}</strong> }
+                      </div>
+                      @if (packedQuantityInvalid(order, lineIndex, row.size)) { <small class="packing-error">Enter a whole number ≥ 0</small> }
+                      @if (item.mode === 'carton' && row.pairsPerCarton != null) { <small class="muted">{{ row.pairsPerCarton }} / carton</small> }
+                    }
+                    <div class="backend-size-choices" role="radiogroup" [attr.aria-label]="'Packing status for size ' + row.size">
+                      <label class="backend-size-choice ready" title="Ready"><input type="radio" [name]="'backend-packing-' + lineIndex + '-' + row.size" [checked]="isSizeReady(order, lineIndex, row.size)" [disabled]="!canEditPacking(order, item) || savingPackingLineId() !== null || (canViewAdminRate() ? !editingLine(item) : !!linePackingResult(order, item))" (change)="setSizeDisposition(order, lineIndex, row.size, 'ready')" [attr.aria-label]="'Size ' + row.size + ' ready'" /><span aria-hidden="true"></span></label>
+                      <label class="backend-size-choice pending" title="Pending"><input type="radio" [name]="'backend-packing-' + lineIndex + '-' + row.size" [checked]="isSizePending(order, lineIndex, row.size)" [disabled]="!canEditPacking(order, item) || savingPackingLineId() !== null || (canViewAdminRate() ? !editingLine(item) : !!linePackingResult(order, item))" (change)="setSizeDisposition(order, lineIndex, row.size, 'pending')" [attr.aria-label]="'Size ' + row.size + ' pending'" /><span aria-hidden="true"></span></label>
+                    </div>
+                  </div>
+                } @else {
                 <div class="size-card">
                   <strong class="size-label">Size {{ row.size }}</strong>
                   <div class="size-ordered"><span>Ordered</span><strong>{{ row.qty }}</strong></div>
@@ -205,9 +285,10 @@
                   @if (packedQuantityInvalid(order, lineIndex, row.size)) { <small class="packing-error">Enter a whole number ≥ 0</small> }
                   @if (item.mode === 'carton' && row.pairsPerCarton != null) { <small class="muted">{{ row.pairsPerCarton }} / carton</small> }
                   @if (canEditPacking(order, item) && (editingLine(item) || !canViewAdminRate()) && savingPackingLineId() === null && !(!!linePackingResult(order, item) && !canViewAdminRate())) {
-                    <button type="button" class="size-disposition status-toggle" [class.ready]="isSizeReady(order, lineIndex, row.size)" [class.pending]="isSizePending(order, lineIndex, row.size)" [attr.aria-label]="'Size ' + row.size + ': ' + (isSizeReady(order, lineIndex, row.size) ? 'Ready. Mark pending' : isSizePending(order, lineIndex, row.size) ? 'Pending. Mark ready' : 'Not marked. Mark ready')" [title]="isSizeReady(order, lineIndex, row.size) ? 'Mark pending' : 'Mark ready'" (click)="setSizeDisposition(order, lineIndex, row.size, isSizeReady(order, lineIndex, row.size) ? 'pending' : 'ready')">
-                      <span class="disposition-dot" aria-hidden="true"></span><span>{{ isSizeReady(order, lineIndex, row.size) ? 'Ready' : isSizePending(order, lineIndex, row.size) ? 'Pending' : 'Not marked' }}</span><svg class="status-change-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5-5 5 5M7 14l5 5 5-5"/></svg>
-                    </button>
+                    <div class="size-disposition packing-radio-group" role="radiogroup" [attr.aria-label]="'Packing status for size ' + row.size">
+                      <label class="packing-radio ready"><input type="radio" [name]="'packing-status-' + lineIndex + '-' + row.size" [checked]="isSizeReady(order, lineIndex, row.size)" (change)="setSizeDisposition(order, lineIndex, row.size, 'ready')" /><span aria-hidden="true"></span>Ready</label>
+                      <label class="packing-radio pending"><input type="radio" [name]="'packing-status-' + lineIndex + '-' + row.size" [checked]="isSizePending(order, lineIndex, row.size)" (change)="setSizeDisposition(order, lineIndex, row.size, 'pending')" /><span aria-hidden="true"></span>Pending</label>
+                    </div>
                   } @else {
                     <div class="size-disposition" [class.ready]="isSizeReady(order, lineIndex, row.size)" [class.pending]="isSizePending(order, lineIndex, row.size)" [class.unmarked]="!isSizeReady(order, lineIndex, row.size) && !isSizePending(order, lineIndex, row.size)">
                       <span class="disposition-dot" aria-hidden="true"></span>
@@ -215,6 +296,7 @@
                     </div>
                   }
                 </div>
+                }
               } @empty { <span class="size-empty">{{ distribution(item) || '—' }}</span> }
             </div>
     </ng-template>
@@ -237,7 +319,7 @@
             <span class="line-meta-item"><span>Brand</span><strong>{{ productBrand(item) }}</strong></span>
             <span class="line-meta-item"><span>Order type</span><strong>{{ typeLabel(item) }}</strong></span>
             @if (canViewAdminRate()) { <span class="line-meta-item"><span>Admin rate / pair</span><strong>{{ item.adminRatePerPair != null ? '₹' + item.adminRatePerPair : '—' }}</strong></span> }
-            <span class="line-meta-item"><span>Ready pairs</span><strong class="line-ready-count">{{ hasPackingChoices(order, item, lineIndex) || item.rows[0]?.packedQuantityPairs != null ? readyPairs(order, item, lineIndex) : '—' }}</strong></span>
+            <span class="line-meta-item"><span>Ready / Pending</span><strong class="line-ready-count">@if (hasPackingProgress(order, item, lineIndex)) { {{ readyPairs(order, item, lineIndex) }} / {{ pendingPairs(order, item, lineIndex) }} } @else { — }</strong></span>
             <span class="line-meta-item"><span>Packing</span><strong>{{ isNewOrdersView() && queueTab() === 'dispatched' ? 'Dispatched' : editingLine(item) ? 'Editing' : lineWorkStatus(order, item, lineIndex) }}</strong></span>
           </div>
           <div class="order-line-sizes">
@@ -249,26 +331,37 @@
     </div>
     } @else {
       <div class="table-wrap detail-table" tabindex="0" aria-label="Order product lines; scroll horizontally to see all columns">
-        <table class="detail-order-table"><thead><tr><th>Product</th><th>Brand</th><th>Order type</th>@if (canViewAdminRate()) { <th>Admin rate / pair</th> }<th>Sizes & packing</th><th>Ready pairs</th><th>Packing</th>@if (!(isNewOrdersView() && queueTab() === 'dispatched')) { <th>Actions</th> }</tr></thead><tbody>
+        <table class="detail-order-table"><thead><tr><th>Product</th><th>Brand</th><th>Order type</th>@if (canViewAdminRate()) { <th>Admin rate / pair</th> }<th>Sizes & packing</th><th class="detail-ready-col">Ready / Pending</th><th>Packing</th>@if (!(isNewOrdersView() && queueTab() === 'dispatched')) { <th class="detail-actions-col">Actions</th> }</tr></thead><tbody>
           @for (item of order.items; track $index; let lineIndex = $index) {
             <tr [class.table-line-editing]="editingLine(item)">
               <td><div class="detail-product-line">@if (productImage(item); as image) { <button type="button" class="line-photo" (click)="previewImage.set({ src: image, alt: item.productName })" [attr.aria-label]="'Enlarge ' + item.productName"><img [src]="image" [alt]="item.productName" /></button> } @else { <span class="line-photo" aria-hidden="true">&#128094;</span> }<div class="order-line-identity"><strong>{{ item.productName }}</strong><span class="muted">{{ item.code }}</span></div></div></td>
               <td>{{ productBrand(item) }}</td><td>{{ typeLabel(item) }}</td>
               @if (canViewAdminRate()) { <td>{{ item.adminRatePerPair != null ? '₹' + item.adminRatePerPair : '—' }}</td> }
               <td><ng-container *ngTemplateOutlet="packingSizes; context: { $implicit: item, lineIndex: lineIndex }" /></td>
-              <td class="ready-pairs">{{ hasPackingChoices(order, item, lineIndex) || item.rows[0]?.packedQuantityPairs != null ? readyPairs(order, item, lineIndex) : '—' }}</td>
+              <td class="ready-pairs detail-ready-col">@if (hasPackingProgress(order, item, lineIndex)) { {{ readyPairs(order, item, lineIndex) }} / {{ pendingPairs(order, item, lineIndex) }} } @else { — }</td>
               <td>{{ isNewOrdersView() && queueTab() === 'dispatched' ? 'Dispatched' : editingLine(item) ? 'Editing' : lineWorkStatus(order, item, lineIndex) }}</td>
-              @if (!(isNewOrdersView() && queueTab() === 'dispatched')) { <td><ng-container *ngTemplateOutlet="packingActions; context: { $implicit: item, lineIndex: lineIndex }" /></td> }
+              @if (!(isNewOrdersView() && queueTab() === 'dispatched')) { <td class="detail-actions-col"><ng-container *ngTemplateOutlet="packingActions; context: { $implicit: item, lineIndex: lineIndex }" /></td> }
             </tr>
           } @empty { <tr><td class="order-lines-empty" [attr.colspan]="6 + (canViewAdminRate() ? 1 : 0) + (isNewOrdersView() && queueTab() === 'dispatched' ? 0 : 1)">No product lines available for this order.</td></tr> }
         </tbody></table>
       </div>
       <p class="table-scroll-hint">Scroll sideways to see all columns.</p>
     }
-    <div class="notice order-readonly-note">@if (isNewOrdersView() && queueTab() === 'dispatched') { Review the saved packing quantities above. Dispatch status remains separate from Work Done. } @else if (canViewAdminRate()) { @if (editingPackingLineId() !== null) { Update the packed pairs or tap the status to change it. Use the save icon to save, or the undo icon to cancel. } @else { Ordered and packed pairs are shown for each size. Select the edit icon to update packing. } } @else { Tap each size status to mark it ready or pending, then use the save icon. }</div>
+    <div class="notice order-readonly-note">@if (isNewOrdersView() && queueTab() === 'dispatched') { Review the saved packing quantities above. Dispatch status remains separate from Work Done. } @else if (canViewAdminRate()) { @if (editingPackingLineId() !== null) { Update the packed pairs or choose a status. Select Save, or the undo icon to cancel. } @else { Select Edit packing to update packed pairs for each size. } } @else { Select Ready or Pending for each size, then select Done for the product line. }</div>
+    }
     <div class="modal-actions">@if (canViewAdminRate()) { <button class="btn primary" [disabled]="!billRows(order).length" (click)="showBill.set(true)"><span aria-hidden="true">&#128438;</span> View Bill</button> }<button class="btn" (click)="close()">Close</button></div>
   </div></div>
   }
+}
+
+@if (selectedBasket(); as basket) {
+  <div class="modal-backdrop" (click)="selectedBasket.set(null)"><section class="modal basket-detail-modal" role="dialog" aria-modal="true" aria-labelledby="basket-detail-title" (click)="$event.stopPropagation()" (keydown.escape)="selectedBasket.set(null)">
+    <div class="modal-head"><h2 id="basket-detail-title">Customer basket · {{ basket.customerName }}</h2><button type="button" class="icon-btn" (click)="selectedBasket.set(null)" aria-label="Close">×</button></div>
+    <div class="basket-detail-summary"><div><span>Customer</span><strong>{{ basket.customerName }}</strong></div><div><span>Basket reference</span><strong>{{ basket.customerCode ? 'BASKET-' + basket.customerCode : 'Customer #' + basket.customerId }}</strong></div><div><span>Product lines</span><strong>{{ basket.items.length }}</strong></div><div><span>Total pairs</span><strong>{{ basket.totalPairs }}</strong></div></div>
+    <div class="table-wrap"><table><thead><tr><th>PRODUCT</th><th>ORDER TYPE</th><th>SIZE DISTRIBUTION</th><th>PAIRS</th></tr></thead><tbody>@for (item of basket.items; track $index) { <tr><td><strong>{{ item.productName }}</strong><div class="muted">{{ item.code }}</div></td><td><span class="basket-type">{{ typeLabel(item) }}</span></td><td><div class="basket-size-badges">@for (row of item.rows; track row.size) { <span>Size {{ row.size }}: <strong>{{ row.qty }}</strong></span> }</div></td><td><span class="basket-pairs">{{ item.total }}</span></td></tr> } @empty { <tr><td colspan="4" class="empty">No products in this basket.</td></tr> }</tbody></table></div>
+    <div class="basket-modal-assignment"><strong>Assign basket and create a New Order</strong><app-assignment-picker [users]="backendUsers()" [value]="basketAssigneeDrafts()[basket.customerId] ?? 0" [orderId]="basket.customerCode || ('Customer #' + basket.customerId)" subject="basket" [disabled]="backendUsersLoading() || backendUsersError()" (selectionChange)="selectBasketAssignee(basket.customerId, $event)" (openChange)="setAssignmentPickerOpen('basket-modal-' + basket.customerId, $event)" />@if (backendUsersError()) { <button type="button" class="btn small" (click)="loadBackendUsers()">Retry loading users</button> }<small class="muted">Selection is not saved. Basket assignment is unavailable.</small></div>
+    <div class="modal-actions"><button type="button" class="btn" disabled title="Basket billing is not available yet">View Bill</button><button type="button" class="btn" (click)="selectedBasket.set(null)">Close</button><button type="button" class="btn primary" disabled title="Basket assignment is not available yet">Assign &amp; create New Order</button></div>
+  </section></div>
 }
 
 @if (previewImage(); as image) {

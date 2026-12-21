@@ -138,6 +138,28 @@
 .size-disposition.status-toggle:hover { border-color: var(--gold); }
 .size-disposition.status-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .status-change-icon { width: 12px; height: 12px; margin-left: auto; flex: none; }
+.packing-radio-group { display: flex; flex-wrap: wrap; gap: 5px 8px; padding: 2px 0; }
+.packing-radio { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 11px; cursor: pointer; }
+.packing-radio input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.packing-radio span { width: 12px; height: 12px; box-sizing: border-box; border: 2px solid currentColor; border-radius: 50%; }
+.packing-radio.ready { color: light-dark(#087955, #8cddb9); }
+.packing-radio.pending { color: light-dark(#a02d3d, #f0a0a9); }
+.packing-radio input:checked + span { box-shadow: inset 0 0 0 2px var(--panel); background: currentColor; }
+.packing-radio input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
+.backend-size-card { flex: 0 0 76px; min-width: 76px; align-items: center; gap: 10px; padding: 10px; text-align: center; }
+.backend-size-choices { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.backend-size-choice { position: relative; display: inline-flex; cursor: pointer; color: #16866a; }
+.backend-size-choice.pending { color: #b54f55; }
+.backend-size-choice input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.backend-size-choice span { box-sizing: border-box; width: 19px; height: 19px; border: 2px solid currentColor; border-radius: 50%; }
+.backend-size-choice input:checked + span { box-shadow: inset 0 0 0 3px var(--panel); background: currentColor; }
+.backend-size-choice input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
+.backend-size-choice:has(input:disabled) { cursor: default; }
+.order-line-sizes .backend-size-card { width: 76px; flex: 0 0 76px; }
+.size-card.admin-compact-size { flex-basis: 82px; min-width: 82px; gap: 5px; padding: 8px 6px; }
+.admin-compact-size small { color: var(--muted); font-size: 10px; }
+.compact-packed { display: flex; width: 100%; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; }
+.compact-packed label { color: var(--muted); }
 
 /* Match the prototype: modal width grows only when the API returns more size cards. */
 
@@ -235,10 +257,8 @@
   min-width: 170px;
 }
 
-.detail-order-table th:nth-last-child(3),
-.detail-order-table td:nth-last-child(3) {
-  min-width: 110px;
-}
+.detail-order-table .detail-ready-col { width: 104px; min-width: 104px; text-align: center; white-space: nowrap; }
+.detail-order-table .detail-actions-col { width: 140px; min-width: 140px; text-align: left; white-space: nowrap; }
 
 .detail-order-table td:last-child {
   min-width: 150px;
@@ -256,7 +276,11 @@
 }
 
 .detail-order-table td:last-child { min-width: 100px; }
+.detail-order-table td.detail-actions-col { min-width: 140px; }
 .packing-actions { display: inline-flex; align-items: center; gap: 6px; }
+.packing-edit-label, .packing-save-label { white-space: nowrap; }
+.packing-save-label { min-height: 36px; padding: 6px 12px; font-size: 12px; }
+.detail-order-table td.detail-actions-col .packing-save-label { display: inline-flex; align-items: center; justify-content: center; min-width: 64px; height: 38px; }
 .detail-order-table td:last-child .packing-icon-button {
   display: inline-flex;
   align-items: center;

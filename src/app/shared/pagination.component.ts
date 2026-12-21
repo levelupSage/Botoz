@@ -8,7 +8,7 @@ export function pageItems<T>(items: readonly T[], page: number, size = 10): read
 @Component({
   selector: 'app-pagination',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div #sentinel class="scroll-sentinel" role="status" aria-live="polite" [attr.aria-label]="label()">@if (total() > size()) { Showing {{ end() }} of {{ total() }} }</div>`,
+  template: `<div #sentinel class="scroll-sentinel" role="status" aria-live="polite" [attr.aria-label]="label()">@if (showCount() && total() > size()) { Showing {{ end() }} of {{ total() }} }</div>`,
   styles: [`.scroll-sentinel{min-height:1px;margin-top:8px;color:var(--muted);font-size:12px;text-align:center}`],
 })
 export class PaginationComponent implements AfterViewInit, OnDestroy {
@@ -16,6 +16,7 @@ export class PaginationComponent implements AfterViewInit, OnDestroy {
   readonly total = input.required<number>();
   readonly size = input(10);
   readonly label = input('Pagination');
+  readonly showCount = input(true);
   readonly page = model(0);
   private observer?: IntersectionObserver;
   private frame?: number;

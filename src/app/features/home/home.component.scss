@@ -51,23 +51,31 @@
 
 .scheme-banners {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: 1fr;
   gap: 10px;
   margin-bottom: 18px;
 }
 
+.scheme-banner { position: relative; margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
 .scheme-banners img {
   width: 100%;
   aspect-ratio: 3 / 1;
   object-fit: cover;
-  border-radius: var(--radius);
-  border: 1px solid var(--line);
+  display: block;
 }
 
-.scheme-banners p {
-  grid-column: 1 / -1;
-  margin: 0;
-  color: var(--muted);
+.scheme-banner figcaption {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  max-width: calc(100% - 36px);
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: #fff;
+  background: rgb(0 0 0 / 62%);
+  font-size: 15px;
+  font-weight: 800;
+  text-transform: uppercase;
 }
 
 .brand-card {

@@ -41,7 +41,7 @@ import {
   BackendUserOption,
   UserRole,
 } from '../models';
-import { DailyOrderCounts, DataService, RequestOptions } from './data.service';
+import { CustomerBasketPage, DailyOrderCounts, DataService, FeaturedContent, OrderPage, OrderPageRequest, OrderTabCounts, RequestOptions } from './data.service';
 import { requestContext } from '../interceptors/loading-context';
 import { environment } from '../../../environments/environment';
 
@@ -349,6 +349,21 @@ export class ApiDataService extends DataService {
     ).pipe(map(() => undefined));
   }
 
+  getFeaturedContent(): Observable<FeaturedContent> {
+    return this.request<Json>(this.http.get(`${this.baseUrl}/api/customer/featured-content`)).pipe(
+      map((body) => this.toFeaturedContent(body)),
+    );
+  }
+
+  saveFeaturedContent(productIds: number[], bannerDetails: string, banners: File[]): Observable<FeaturedContent> {
+    const form = new FormData();
+    form.append('request', new Blob([JSON.stringify({ productIds, bannerDetails: bannerDetails.trim() })], { type: 'application/json' }));
+    for (const banner of banners.slice(0, 8)) form.append('banners', banner, banner.name);
+    return this.request<Json>(this.http.put(`${this.baseUrl}/api/admin/featured-content`, form)).pipe(
+      map((body) => this.toFeaturedContent(body)),
+    );
+  }
+
   // ---- Customers ------------------------------------------------------
   getCustomers(): Observable<Customer[]> {
     // Customer rows already contain stationName/stationId. Keep the list usable
@@ -525,6 +540,23 @@ export class ApiDataService extends DataService {
     return this.paged<Json>('/api/admin/orders', {}, [], options, true).pipe(map((rows) => rows.map((row) => this.toOrder(row))));
   }
 
+  getOrderPage(request: OrderPageRequest, options?: RequestOptions): Observable<OrderPage> {
+    let params = new HttpParams().set('page', request.page).set('size', request.size);
+    if (request.search?.trim()) params = params.set('search', request.search.trim());
+    if (request.status) params = params.set('status', request.status);
+    if (request.workStatus) params = params.set('workStatus', request.workStatus);
+    return this.request<Json>(this.http.get(`${this.baseUrl}/api/admin/orders`, { params, context: requestContext(options?.silent) })).pipe(map((body) => {
+      if (!Array.isArray(body['content']) || typeof body['last'] !== 'boolean' || typeof body['totalElements'] !== 'number') {
+        throw new Error('Order page data was not returned. Please try again.');
+      }
+      return { content: body['content'].map((row) => this.toOrder(row)), page: request.page, totalElements: body['totalElements'], last: body['last'] };
+    }));
+  }
+
+  getOrderTabCounts(options?: RequestOptions): Observable<OrderTabCounts> {
+    return this.request<OrderTabCounts>(this.http.get(`${this.baseUrl}/api/admin/orders/tab-counts`, { context: requestContext(options?.silent) }));
+  }
+
   getOrderHistory(year: number, month: number): Observable<Order[]> {
     return this.paged<Json>('/api/admin/orders/history', { year: String(year), month: String(month) })
       .pipe(map((rows) => rows.map((row) => this.toOrder(row))));
@@ -573,6 +605,15 @@ export class ApiDataService extends DataService {
   }
 
   // ---- Persisted baskets ---------------------------------------------
+  getCustomerBaskets(page: number, size: number, search = ''): Observable<CustomerBasketPage> {
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (search.trim()) params = params.set('search', search.trim());
+    return this.request<Json>(this.http.get(`${this.baseUrl}/api/admin/customer-baskets`, { params, context: requestContext(true) })).pipe(map((body) => {
+      if (!Array.isArray(body['content']) || typeof body['last'] !== 'boolean' || typeof body['totalElements'] !== 'number') throw new Error('Customer baskets were not returned.');
+      return { content: body['content'].map((value) => { const row = this.asJson(value); return { customerId: this.number(row['customerId']), customerName: this.text(row['customerName']), customerCode: this.text(row['customerCode']), items: this.toBasketLines(row), totalPairs: this.number(row['totalPairs']) }; }), last: body['last'], totalElements: body['totalElements'] };
+    }));
+  }
+
   getBasket(customerId?: number): Observable<OrderItem[]> {
     const path = customerId ? `/api/admin/customer-baskets/${customerId}` : '/api/customer/basket';
     return this.request<Json>(this.http.get(`${this.baseUrl}${path}`)).pipe(
@@ -833,6 +874,16 @@ export class ApiDataService extends DataService {
   }
 
   // ---- DTO mapping ----------------------------------------------------
+  private toFeaturedContent(value: unknown): FeaturedContent {
+    const row = this.asJson(value);
+    const products = Array.isArray(row['products']) ? row['products'].map((product) => this.toProduct(product)) : [];
+    const banners = Array.isArray(row['banners']) ? row['banners'].map((banner, index) => {
+      const item = this.asJson(banner);
+      return { url: this.text(item['url']), displayOrder: this.number(item['displayOrder']) || index };
+    }).filter((banner) => !!banner.url) : [];
+    return { products, banners, bannerDetails: this.text(row['bannerDetails']) };
+  }
+
   private toBrand(value: unknown, fallback?: Brand): Brand {
     const row = this.asJson(value);
     const id = this.number(row['id']) || fallback?.id || 0;

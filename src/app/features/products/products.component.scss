@@ -495,16 +495,18 @@
 
 .photo-manager-list {
   display: grid;
-  gap: 8px;
-  max-height: 360px;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  align-items: start;
+  gap: 12px;
+  max-height: min(52dvh, 440px);
   margin: 14px 0;
   overflow: auto;
-  padding: 12px 2px;
+  padding: 4px 2px;
 }
 
 .photo-manager-item {
   display: grid;
-  grid-template-columns: 60px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   min-width: 0;
@@ -519,22 +521,23 @@
 }
 
 .photo-preview-trigger {
-  padding: 0; border: 0; background: transparent; cursor: zoom-in;
+  grid-column: 1 / -1; width: 100%; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: var(--panel); cursor: zoom-in;
 }
 .photo-preview-trigger img {
   position: relative;
   display: block;
-  width: 60px;
-  height: 48px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
   transition: transform 300ms ease, box-shadow 300ms ease;
   transform-origin: left center;
   border-radius: 8px;
-  object-fit: cover;
+  object-fit: contain;
   background: var(--panel);
 }
 @media (hover: hover) {
   .photo-preview-trigger:hover { position: relative; z-index: 1; }
-  .photo-preview-trigger:hover img { transform: scale(1.9); box-shadow: 0 8px 20px #0005; }
+  .photo-preview-trigger:hover img { transform: scale(1.04); }
 }
 @media (prefers-reduced-motion: reduce) { .photo-preview-trigger img { transition: none; } }
 .photo-preview-backdrop { z-index: 1100 !important; background: rgb(6 17 31 / 72%); backdrop-filter: blur(4px); }
@@ -577,9 +580,15 @@
 .photo-draft-list {
   display: grid;
   gap: 8px;
-  max-height: 260px;
-  overflow: auto;
 }
+
+.showcase-products { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.showcase-modal { width: min(720px, calc(100vw - 32px)); }
+.showcase-section { margin-top: 14px; }
+.showcase-section h3 { margin: 0; font-size: 14px; }
+.showcase-section h3 small { color: var(--muted); font-size: 11px; font-weight: 500; }
+.showcase-section .help { margin: 5px 0 10px; }
 
 .showcase-choice,
 .photo-draft-item,
@@ -597,6 +606,9 @@
   width: auto;
 }
 
+.showcase-choice { cursor: pointer; min-height: 48px; padding: 7px 9px; font-size: 12px; }
+.showcase-choice:has(input:checked) { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 10%, var(--panel2)); }
+
 .showcase-choice span {
   display: grid;
 }
@@ -605,16 +617,23 @@
 .saved-photo-request span {
   display: block;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 10px;
 }
 
 .showcase-message {
-  margin-top: 14px;
+  margin-top: 16px;
 }
+
+.showcase-message textarea { min-height: 54px; resize: vertical; }
+
+.banner-section { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 16px; }
+.showcase-upload { display: block; width: 100%; min-height: 38px; border: 1px dashed var(--gold); border-radius: var(--radius-sm); color: var(--text); background: transparent; cursor: pointer; font-weight: 700; }
+.showcase-counter { display: block; margin-top: 7px; color: var(--muted); font-size: 11px; }
+.showcase-empty { grid-column: 1 / -1; margin: 0; padding: 14px; color: var(--muted); text-align: center; font-size: 12px; }
 
 .showcase-banners {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 8px;
   margin-top: 10px;
 }
@@ -630,7 +649,7 @@
 .showcase-banners img {
   grid-column: 1 / -1;
   width: 100%;
-  aspect-ratio: 3 / 1;
+  height: 150px;
   object-fit: cover;
   border-radius: 7px;
 }
@@ -864,6 +883,7 @@
 }
 
 @media (max-width: 560px) {
+  .showcase-products { grid-template-columns: 1fr; }
   .product-grid.compact-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .compact-info { flex-wrap: wrap; }
   .compact-title { flex-basis: calc(100% - 40px); }
@@ -896,17 +916,7 @@
   .price-editor-grid {
     grid-template-columns: 1fr;
   }
-  .photo-manager-item {
-    grid-template-columns: 56px minmax(0, 1fr) auto;
-  }
-  .photo-preview-trigger img {
-    width: 56px;
-    height: 44px;
-  }
-  .photo-manager-row-actions {
-    grid-column: 2;
-    justify-content: start;
-  }
+  .photo-manager-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .product-info {
     padding: 10px;
   }

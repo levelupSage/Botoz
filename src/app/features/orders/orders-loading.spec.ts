@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { of, Subject } from 'rxjs';
-import { DataService } from '../../core/data/data.service';
+import { DailyOrderCounts, DataService } from '../../core/data/data.service';
 import { Order } from '../../core/models';
 import { AdminPhotoOrderService } from '../../core/services/admin-photo-order.service';
 import { AppStateService } from '../../core/services/app-state.service';
@@ -23,10 +23,11 @@ describe('orders loading and recovery', () => {
 
   beforeEach(() => {
     initialRequest = new Subject<Order[]>();
-    data = jasmine.createSpyObj<DataService>('DataService', ['getOrders'], {
+    data = jasmine.createSpyObj<DataService>('DataService', ['getOrders', 'getDailyOrderCounts'], {
       supportsOrderStatusUpdate: false, supportsExistingOrderAssignment: true,
     });
     data.getOrders.and.returnValue(initialRequest);
+    data.getDailyOrderCounts.and.returnValue(of({ today: { totalOrders: 0 }, yesterday: { totalOrders: 0 }, dayBeforeYesterday: { totalOrders: 0 } } as DailyOrderCounts));
     TestBed.configureTestingModule({ imports: [OrdersComponent], providers: [
       { provide: DataService, useValue: data },
       { provide: AppStateService, useValue: { role: signal('Admin') } },
@@ -42,6 +43,7 @@ describe('orders loading and recovery', () => {
     ] });
     fixture = TestBed.createComponent(OrdersComponent);
     component = fixture.componentInstance;
+    Object.defineProperty(component, 'remoteQueue', { value: signal(false) });
     fixture.detectChanges();
   });
 
@@ -83,11 +85,28 @@ describe('orders loading and recovery', () => {
     expect(component.hasLoadedOrders()).toBeTrue();
   });
 
+  it('shows completed orders in Not Billed and keeps every order in All Orders', () => {
+    const order = (id: string, bookingStatus: string, rawWorkStatus: string, status: Order['status']): Order => ({
+      id, customerId: 1, customer: 'Customer', date: '21 Dec 2026', status, bookingStatus, rawWorkStatus, createdBy: '', items: [],
+    });
+    initialRequest.next([
+      order('completed', 'COMPLETED', 'COMPLETED', 'Processing'),
+      order('pending', 'PENDING', 'PENDING', 'Pending'),
+      order('dispatched', 'BOOKED', 'DISPATCHED', 'Dispatched'),
+    ]);
+    initialRequest.complete();
+    component.selectQueue('not-billed');
+    expect(component.queueOrders().map((item) => item.id)).toEqual(['completed']);
+    component.selectQueue('all');
+    expect(component.queueOrders().map((item) => item.id).sort()).toEqual(['completed', 'dispatched', 'pending']);
+  });
+
   it('opens the dashboard-selected queue and ignores unknown tabs', () => {
     const route = TestBed.inject(ActivatedRoute) as unknown as { snapshot: { queryParamMap: ReturnType<typeof convertToParamMap> } };
     for (const [tab, expected] of [['new', 'new'], ['pending', 'pending'], ['dispatched', 'dispatched'], ['invalid', 'new']]) {
       route.snapshot.queryParamMap = convertToParamMap({ tab });
       const routedFixture = TestBed.createComponent(OrdersComponent);
+      Object.defineProperty(routedFixture.componentInstance, 'remoteQueue', { value: signal(false) });
       routedFixture.detectChanges();
       expect(routedFixture.componentInstance.queueTab()).toBe(expected);
       routedFixture.destroy();

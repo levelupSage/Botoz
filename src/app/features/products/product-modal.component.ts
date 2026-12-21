@@ -64,6 +64,7 @@ export class ProductModalComponent {
   readonly images = signal<ProductImage[]>([]);
   readonly packingGroups = signal<Packing[]>([]);
   readonly hasEnabledPackingGroups = computed(() => this.packingGroups().some((group) => group.active !== false));
+  readonly enabledPackingSizes = computed(() => [...new Set(this.packingGroups().filter((group) => group.active !== false).flatMap((group) => group.rows.map((row) => row.size)))].sort((a, b) => a - b));
 
   readonly form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.pattern(PRODUCT_NAME)]],

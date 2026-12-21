@@ -81,6 +81,11 @@
   border-bottom: 1px solid var(--line);
 }
 
+.daily-order-counts { display: flex; flex-wrap: wrap; gap: 10px; margin: -8px 0 20px; }
+.daily-order-counts > div { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel2); }
+.daily-order-counts span { color: var(--muted); font-size: 12px; }
+.daily-order-counts strong { color: var(--text); font-size: 14px; }
+
 .queue-tab {
   display: inline-flex;
   align-items: center;
@@ -124,6 +129,34 @@
 .queue-card {
   padding: 20px 22px;
 }
+
+.customer-baskets-table { min-width: 1160px; }
+.customer-baskets-table td { vertical-align: top; }
+.customer-baskets-table td:first-child, .customer-baskets-table td:nth-child(4) { white-space: nowrap; }
+.customer-baskets-table app-assignment-picker { min-width: 180px; }
+.basket-assignment-note { margin-top: 5px; font-size: 11px; }
+.basket-row-actions { display: flex; flex-wrap: wrap; gap: 6px; min-width: 180px; }
+.basket-product-summary + .basket-product-summary { margin-top: 10px; }
+.basket-product-summary .muted { font-size: 11px; margin-top: 3px; }
+.basket-view-more { margin-top: 7px; padding: 0; border: 0; background: none; color: var(--gold); font: inherit; font-size: 11px; cursor: pointer; }
+.basket-view-more:hover { text-decoration: underline; }
+.basket-view-more:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.basket-detail-modal { width: min(800px, calc(100vw - 32px)); }
+.basket-detail-modal h2 { color: var(--gold); }
+.basket-detail-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 0 0 18px; }
+.basket-detail-summary span, .basket-detail-summary strong { display: block; }
+.basket-detail-summary span { color: var(--muted); font-size: 11px; margin-bottom: 4px; }
+.basket-modal-assignment { display: grid; gap: 8px; margin-top: 18px; }
+.basket-modal-assignment > strong { font-size: 12px; }
+.basket-modal-assignment small { font-size: 11px; }
+.basket-detail-modal .modal-actions { flex-wrap: wrap; }
+.basket-detail-modal .table-wrap { border: 1px solid var(--line); border-radius: 10px; }
+.basket-detail-modal th { color: light-dark(#6d5419, #e5c679); }
+.basket-type { color: var(--muted); font-size: 11px; }
+.basket-size-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.basket-size-badges span { padding: 4px 7px; border-radius: 6px; background: var(--panel2); color: var(--muted); font-size: 11px; white-space: nowrap; }
+.basket-size-badges strong, .basket-pairs { color: light-dark(#087955, #62d5aa); }
+.basket-pairs { font-weight: 800; }
 
 .queue-card-head {
   display: flex;
@@ -181,6 +214,8 @@
   margin-top: 4px;
   font-size: 11px;
 }
+
+.status-work-tags { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 
 .table-wrap {
   overflow: auto;
@@ -264,6 +299,10 @@ tr:last-child td {
   text-align: left;
   white-space: nowrap;
 }
+
+.assigned-order-actions { display: flex; align-items: center; gap: 8px; }
+.assigned-table:has(.assigned-order-actions) th:last-child,
+.assigned-table:has(.assigned-order-actions) td:last-child { width: 220px; }
 
 .assigned-table th:nth-child(5),
 .assigned-table td:nth-child(5) {
@@ -353,14 +392,14 @@ tr:last-child td {
 }
 
 /* Give assignment and actions enough room without pushing them past the table. */
-.new-orders-table { min-width: 1160px; }
+.new-orders-table { min-width: 1300px; }
 .new-orders-table .order-col { width: 8%; }
 .new-orders-table .customer-col { width: 19%; }
-.new-orders-table .date-col { width: 9%; }
-.new-orders-table .status-col { width: 10%; }
+.new-orders-table .date-col { width: 8%; }
+.new-orders-table .status-col { width: 16%; }
 .new-orders-table .assignee-col { width: 19%; }
 .new-orders-table .lines-col { width: 5%; }
-.new-orders-table .actions-col { width: 30%; }
+.new-orders-table .actions-col { width: 25%; }
 .new-orders-table th, .new-orders-table td { box-sizing: border-box; }
 .new-orders-table td:last-child { text-align: left; }
 .new-orders-table td:nth-child(2) strong { overflow-wrap: anywhere; }
