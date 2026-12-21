@@ -50,18 +50,53 @@
 .brand-nav:focus-visible, .brand-card:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 
 .scheme-banners {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 10px;
+  position: relative;
+  aspect-ratio: 3 / 1;
+  overflow: hidden;
+  border-radius: var(--radius);
   margin-bottom: 18px;
 }
 
-.scheme-banner { position: relative; margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
-.scheme-banners img {
+.scheme-nav {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 40%);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 60%);
+  color: #fff;
+  cursor: pointer;
+}
+.scheme-nav svg { width: 20px; height: 20px; }
+.scheme-nav:hover { background: rgb(0 0 0 / 80%); }
+.scheme-nav:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.scheme-nav-prev { left: 12px; }
+.scheme-nav-next { right: 12px; }
+
+.scheme-banner { position: absolute; inset: 0; margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.scheme-banner img {
   width: 100%;
-  aspect-ratio: 3 / 1;
+  height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.scheme-slide-in { animation: scheme-slide-in-right 550ms cubic-bezier(.22, 1, .36, 1) both; }
+.scheme-slide-out { animation: scheme-slide-out-left 550ms cubic-bezier(.22, 1, .36, 1) both; }
+.scheme-slide-in.is-reverse { animation-name: scheme-slide-in-left; }
+.scheme-slide-out.is-reverse { animation-name: scheme-slide-out-right; }
+@keyframes scheme-slide-in-right { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes scheme-slide-out-left { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@keyframes scheme-slide-in-left { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@keyframes scheme-slide-out-right { from { transform: translateX(0); } to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .scheme-slide-in, .scheme-slide-out { animation-duration: 1ms; }
 }
 
 .scheme-banner figcaption {

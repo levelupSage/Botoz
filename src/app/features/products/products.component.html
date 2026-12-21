@@ -402,18 +402,18 @@
         <h3 id="banner-photos-title">Scheme photo banners <small>Shown above the customer brand logos.</small></h3>
         <p class="help">Add wide photos (recommended 1500 × 500 px). Maximum 8 banners.</p>
         <input #bannerPhotos hidden type="file" accept="image/jpeg,image/png,image/webp" multiple (change)="addShowcaseBanners($event)" />
-        <button type="button" class="showcase-upload" (click)="bannerPhotos.click()">＋ Add banner photos</button>
-        <small class="showcase-counter">{{ showcaseBanners().length }} of 8 banners ready.</small>
+        <button type="button" class="showcase-upload" [disabled]="showcaseBannersLoading() || showcaseSaving()" (click)="bannerPhotos.click()">{{ showcaseBannersLoading() ? 'Preparing photos…' : '＋ Add banner photos' }}</button>
+        <small class="showcase-counter">{{ showcaseBanners().length }} of 8 banners ready · Preview updates before saving</small>
       </section>
-      <div class="showcase-banners">
+      <div class="showcase-banners" [class.has-multiple]="showcaseBanners().length > 1">
         @for (banner of showcaseBanners(); track $index) {
-          <div><img [src]="banner.src" [alt]="banner.name" /><span>{{ banner.name }}</span><button class="btn small danger" (click)="removeShowcaseBanner($index)">Remove</button></div>
+          <div class="showcase-banner-card"><img [src]="banner.src" [alt]="'Banner ' + ($index + 1)" /><div class="showcase-banner-caption"><span [title]="banner.name">Banner {{ $index + 1 }}{{ banner.name === 'Banner' ? '' : ' · ' + banner.name }}</span><button type="button" class="btn small" (click)="removeShowcaseBanner($index)" [attr.aria-label]="'Remove banner ' + ($index + 1)">Remove</button></div></div>
         } @empty {
           <p class="showcase-empty">No banner photos added. Customers will not see a banner until you add one.</p>
         }
       </div>
       <label class="field showcase-message"><span>Banner details <small>(optional)</small></span><textarea rows="2" maxlength="2000" [value]="schemeMessage()" (input)="schemeMessage.set($any($event.target).value)" placeholder="Write scheme details to appear under the banners. Leave empty to show no text."></textarea><small class="help">This message appears under the banners for all customers.</small></label>
-      <div class="modal-actions"><button class="btn" [disabled]="showcaseSaving()" (click)="closeShowcase()">Cancel</button><button class="btn primary" [disabled]="showcaseSaving()" (click)="saveShowcase()">{{ showcaseSaving() ? 'Saving…' : 'Save featured products and banners' }}</button></div>
+      <div class="modal-actions"><button class="btn" [disabled]="showcaseSaving()" (click)="closeShowcase()">Cancel</button><button class="btn primary" [disabled]="showcaseSaving() || showcaseBannersLoading()" (click)="saveShowcase()">{{ showcaseSaving() ? 'Saving…' : 'Save featured products and banners' }}</button></div>
       }
     </div>
   </div>
