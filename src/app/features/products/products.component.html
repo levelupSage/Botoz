@@ -131,6 +131,25 @@
 }
 </div>
 
+@if (isCustomer()) {
+  <div class="product-category-filter" role="group" aria-label="Filter products by category">
+    @for (category of productCategories; track category) {
+      <button type="button" class="category-button" [class.selected]="productCategoryFilter() === category"
+        [attr.aria-pressed]="productCategoryFilter() === category" (click)="productCategoryFilter.set(category)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          @switch (category) {
+            @case ('All') { <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/> }
+            @case ('MEN') { <circle cx="12" cy="5" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/> }
+            @case ('WOMEN') { <circle cx="12" cy="5" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2M8 12l4 4 4-4"/> }
+            @case ('KIDS') { <circle cx="12" cy="7" r="3"/><path d="M6 21v-2a6 6 0 0 1 12 0v2M3 14l3 1M21 14l-3 1"/> }
+          }
+        </svg>
+        <span>{{ category === 'All' ? 'All products' : category === 'MEN' ? 'Men' : category === 'WOMEN' ? 'Women' : 'Kids' }}</span>
+      </button>
+    }
+  </div>
+}
+
 @if (isCustomer() && !activeCustomer()) {
   <div class="notice customer-pricing-notice" role="status">Loading your customer price list…</div>
 }

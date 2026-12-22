@@ -112,6 +112,7 @@ export abstract class DataService {
   abstract deleteBrandLogo(brand: Brand): Observable<Brand>;
 
   // ---- Products -------------------------------------------------------
+  abstract getProductCategories(): Observable<string[]>;
   abstract getProducts(): Observable<Product[]>;
   abstract getProduct(id: number): Observable<Product>;
   abstract getPackingGroups(): Observable<ProductSizeGroup[]>;

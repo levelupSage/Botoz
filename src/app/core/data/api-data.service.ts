@@ -233,6 +233,10 @@ export class ApiDataService extends DataService {
   }
 
   // ---- Products -------------------------------------------------------
+  getProductCategories(): Observable<string[]> {
+    return this.request<string[]>(this.http.get(`${this.baseUrl}/api/admin/products/categories`));
+  }
+
   getProducts(): Observable<Product[]> {
     return this.paged<Json>('/api/admin/products', { status: 'ALL' }).pipe(
       map((rows) => rows.map((row) => this.toProduct(row))),
@@ -800,6 +804,7 @@ export class ApiDataService extends DataService {
     return {
       name: product.name,
       code: product.code,
+      category: product.category,
       brandId,
       mrp: product.mrp,
       priceA: product.categoryPrices.A || undefined,
@@ -1008,7 +1013,7 @@ export class ApiDataService extends DataService {
       brand: brand || fallback?.brand || '',
       code: this.text(row['code']) || fallback?.code || '',
       name: this.text(row['name']) || fallback?.name || '',
-      category: '',
+      category: this.text(row['category']) || fallback?.category || '',
       mrp: this.number(row['mrp']) || fallback?.mrp || 0,
       categoryPrices: {
         A: this.number(row['priceA']) || fallback?.categoryPrices.A || 0,
