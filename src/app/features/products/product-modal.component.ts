@@ -58,6 +58,9 @@ export class ProductModalComponent {
 
   readonly saving = signal(false);
   readonly brands = this.brandService.brands;
+  readonly categories = signal<string[]>([]);
+  readonly categoriesLoading = signal(false);
+  readonly categoriesError = signal(false);
   readonly supportsPhotoArchive = this.data.supportsPhotoArchive;
 
   /** Newly added photos (data URLs) + existing ones, editable here. */
@@ -70,6 +73,7 @@ export class ProductModalComponent {
     name: ['', [Validators.required, Validators.pattern(PRODUCT_NAME)]],
     code: ['', [Validators.required, Validators.pattern(PRODUCT_CODE)]],
     brand: ['', [Validators.required]],
+    category: ['', [Validators.required]],
     mrp: [0, [Validators.required, Validators.min(1), Validators.max(MAX_PRICE), Validators.pattern(/^\d+$/)]],
     priceA: [0, [Validators.min(0), Validators.max(MAX_PRICE), Validators.pattern(/^\d+$/)]],
     priceB: [0, [Validators.min(0), Validators.max(MAX_PRICE), Validators.pattern(/^\d+$/)]],
@@ -84,6 +88,7 @@ export class ProductModalComponent {
 
   constructor() {
     this.brandService.load();
+    this.loadCategories();
     // Hydrate the form once brands + the product input are available.
     effect(() => {
       const brandsReady = this.brands().length > 0;
@@ -103,6 +108,7 @@ export class ProductModalComponent {
         name: p.name,
         code: p.code,
         brand: p.brand || '',
+        category: p.category || '',
         mrp: p.mrp,
         priceA: p.categoryPrices.A ?? 0,
         priceB: p.categoryPrices.B ?? 0,
@@ -116,6 +122,7 @@ export class ProductModalComponent {
         name: '',
         code: '',
         brand: '',
+        category: '',
         mrp: 0,
         priceA: 0,
         priceB: 0,
@@ -125,6 +132,21 @@ export class ProductModalComponent {
       this.images.set([]);
       this.packingGroups.set([]);
     }
+  }
+
+  loadCategories(): void {
+    this.categoriesLoading.set(true);
+    this.categoriesError.set(false);
+    this.data.getProductCategories().subscribe({
+      next: (categories) => {
+        this.categories.set(categories);
+        this.categoriesLoading.set(false);
+      },
+      error: () => {
+        this.categoriesError.set(true);
+        this.categoriesLoading.set(false);
+      },
+    });
   }
 
   togglePackingGroup(id: number): void {
@@ -214,6 +236,10 @@ export class ProductModalComponent {
       this.toast.error('Create a brand before adding a product.');
       return;
     }
+    if (this.categoriesLoading() || this.categoriesError() || !this.categories().includes(this.form.controls.category.value)) {
+      this.toast.error('Select a valid product category.');
+      return;
+    }
     const raw = this.form.getRawValue();
     const existing = this.product();
     const categoryPrices: Product['categoryPrices'] = { A: 0, B: 0, C: 0 };
@@ -229,7 +255,7 @@ export class ProductModalComponent {
       code: raw.code.trim(),
       brand: raw.brand,
       mrp: raw.mrp,
-      category: existing?.category ?? '',
+      category: raw.category,
       categoryPrices,
       active: raw.active,
       archived: existing?.archived,

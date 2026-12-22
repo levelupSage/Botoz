@@ -39,7 +39,7 @@ export class ProductsComponent implements OnInit {
   readonly pageItems = pageItems;
   readonly productPage = signal(0);
   private readonly resetProductPage = effect(() => {
-    this.search(); this.brandFilter(); this.sizeFilter(); this.minMrp(); this.maxMrp(); this.sort(); this.statusFilter();
+    this.search(); this.brandFilter(); this.productCategoryFilter(); this.sizeFilter(); this.minMrp(); this.maxMrp(); this.sort(); this.statusFilter();
     this.productPage.set(0);
   });
   private readonly confirmDialog = inject(ConfirmDialogService);
@@ -63,6 +63,8 @@ export class ProductsComponent implements OnInit {
 
   readonly search = signal('');
   readonly brandFilter = signal<string>('All');
+  readonly productCategoryFilter = signal('All');
+  readonly productCategories = ['All', 'MEN', 'WOMEN', 'KIDS'];
   readonly sizeFilter = signal('All');
   readonly minMrp = signal('');
   readonly maxMrp = signal('');
@@ -275,6 +277,7 @@ export class ProductsComponent implements OnInit {
       if (brand !== 'All' && p.brand !== brand) {
         return false;
       }
+      if (this.isCustomer() && this.productCategoryFilter() !== 'All' && p.category?.trim().toUpperCase() !== this.productCategoryFilter()) return false;
       if (size !== 'All' && !(p.sizes ?? []).includes(Number(size))) return false;
       if (this.minMrp() !== '' && p.mrp < minimum) return false;
       if (this.maxMrp() !== '' && p.mrp > maximum) return false;

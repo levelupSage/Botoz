@@ -43,6 +43,20 @@
           }
         </div>
         <div class="field">
+          <label for="p-category">Product category <span class="required" aria-hidden="true">*</span></label>
+          <select id="p-category" formControlName="category" [attr.aria-invalid]="form.controls.category.touched && form.controls.category.invalid" [attr.aria-describedby]="form.controls.category.touched && form.controls.category.invalid && !categoriesError() ? 'p-category-error' : null">
+            <option value="" disabled>{{ categoriesLoading() ? 'Loading categories…' : 'Select category' }}</option>
+            @for (category of categories(); track category) {
+              <option [value]="category">{{ category }}</option>
+            }
+          </select>
+          @if (categoriesError()) {
+            <small class="err">Could not load categories. <button type="button" (click)="loadCategories()">Retry</button></small>
+          } @else if (form.controls.category.touched && form.controls.category.invalid) {
+            <small id="p-category-error" class="err">Select a product category.</small>
+          }
+        </div>
+        <div class="field">
           <label for="p-mrp">MRP (₹) <span class="required" aria-hidden="true">*</span></label>
           <input id="p-mrp" type="number" min="1" max="10000000" step="1" inputmode="numeric" formControlName="mrp"
             [attr.aria-invalid]="form.controls.mrp.touched && form.controls.mrp.invalid"

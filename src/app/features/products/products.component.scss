@@ -32,6 +32,14 @@
   margin: 0;
 }
 
+.product-category-filter { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
+.category-button { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 9px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); font-weight: 650; cursor: pointer; }
+.category-button svg { width: 19px; height: 19px; color: var(--gold); }
+.category-button:hover { border-color: var(--gold); }
+.category-button.selected { border-color: var(--gold); background: var(--gold); color: #171717; }
+.category-button.selected svg { color: currentColor; }
+.category-button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
 .search-box {
   display: flex;
   align-items: center;
