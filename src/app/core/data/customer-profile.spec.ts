@@ -18,6 +18,18 @@ describe('customer profile update', () => {
   });
   afterEach(() => http.verify());
 
+  it('requests customer data in batches of 20 until the final page', () => {
+    let count = 0;
+    service.getCustomers().subscribe((customers) => count = customers.length);
+    const first = http.expectOne((request) => request.url === `${base}/api/admin/customers` && request.params.get('page') === '0');
+    expect(first.request.params.get('size')).toBe('20');
+    first.flush({ success: true, data: { customers: { content: [{ id: 1 }], last: false } } });
+    const second = http.expectOne((request) => request.url === `${base}/api/admin/customers` && request.params.get('page') === '1');
+    expect(second.request.params.get('size')).toBe('20');
+    second.flush({ success: true, data: { customers: { content: [{ id: 2 }], last: true } } });
+    expect(count).toBe(2);
+  });
+
   it('updates the signed-in profile with required account details and keeps cleared fields empty', () => {
     let result: Customer | undefined;
     service.updateCustomerProfile(customer, { whatsapp: '87654321', phone: '', email: 'new@example.com', address: '' }).subscribe((saved) => result = saved);

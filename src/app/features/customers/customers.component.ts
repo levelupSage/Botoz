@@ -53,6 +53,9 @@ export class CustomersComponent implements OnInit {
     this.search(); this.categoryFilter(); this.statusFilter();
     this.customerPage.set(0);
   });
+  private readonly loadForFilters = effect(() => {
+    if (this.search().trim() || this.categoryFilter() !== 'All' || this.statusFilter() !== 'All') this.catalog.loadCustomers();
+  });
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly catalog = inject(CatalogService);
   private readonly brandService = inject(BrandService);
@@ -68,6 +71,9 @@ export class CustomersComponent implements OnInit {
   readonly loading = this.catalog.customersLoading;
   readonly error = this.catalog.customersError;
   readonly customers = this.catalog.customers;
+  readonly customersHasMore = this.catalog.customersHasMore;
+  readonly customersLoadingMore = this.catalog.customersLoadingMore;
+  readonly customersPageError = this.catalog.customersPageError;
   readonly products = this.catalog.products;
   readonly brands = this.brandService.brands;
   readonly brandsLoading = this.brandService.loading;
@@ -78,6 +84,7 @@ export class CustomersComponent implements OnInit {
   readonly statusFilter = signal<'All' | 'Active' | 'Inactive'>('All');
   readonly editing = signal<Customer | null>(null);
   readonly modalOpen = signal(false);
+  readonly showPassword = signal(false);
   readonly saving = signal(false);
   readonly customerSaveError = signal('');
   readonly loadingDetails = signal(false);
@@ -155,7 +162,7 @@ export class CustomersComponent implements OnInit {
   readonly inactiveCount = computed(() => this.customers().filter((customer) => !customer.active).length);
 
   ngOnInit(): void {
-    this.catalog.loadCustomers();
+    this.catalog.loadNextCustomerPage();
     this.refreshStations();
   }
 
@@ -192,8 +199,17 @@ export class CustomersComponent implements OnInit {
   }
 
   retryCatalog(): void {
-    this.catalog.loadCustomers(true);
+    if (this.search().trim() || this.categoryFilter() !== 'All' || this.statusFilter() !== 'All') this.catalog.loadCustomers(true);
+    else this.catalog.loadNextCustomerPage();
   }
+
+  nextCustomerPage(page: number): void {
+    if (page <= this.customerPage() || this.customersLoadingMore()) return;
+    this.customerPage.set(page);
+    this.catalog.loadNextCustomerPage();
+  }
+
+  retryCustomerPage(): void { this.catalog.loadNextCustomerPage(); }
 
   private nextCustomerId(): string {
     const maxId = this.customers().reduce((m, c) => Math.max(m, c.id), 0);
@@ -234,6 +250,11 @@ export class CustomersComponent implements OnInit {
 
   openNew(): void {
     if (this.loadingDetails() || this.saving()) return;
+    if (this.customersHasMore()) {
+      this.catalog.ensureCustomersLoaded().subscribe({ next: () => this.openNew(), error: () => this.toast.error('Could not load customers. Please retry.') });
+      return;
+    }
+    this.showPassword.set(false);
     this.brandService.load();
     this.refreshStations();
     this.editing.set(null);
@@ -287,6 +308,7 @@ export class CustomersComponent implements OnInit {
   }
 
   private populateEdit(customer: Customer): void {
+    this.showPassword.set(false);
     this.editing.set(customer);
     this.orderRightsEnabled.set(customer.orderRight ?? null);
     this.orderRightsError.set('');

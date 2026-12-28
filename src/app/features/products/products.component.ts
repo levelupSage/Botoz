@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, injec
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PaginationComponent, pageItems } from '../../shared/pagination.component';
 import { ActivatedRoute, Router } from '@angular/router';
-import { finalize, Subscription, switchMap } from 'rxjs';
+import { finalize, firstValueFrom, Subscription, switchMap } from 'rxjs';
 import { Customer, Product, ProductImage, PriceTier } from '../../core/models';
 import { AppStateService } from '../../core/services/app-state.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -44,6 +44,12 @@ export class ProductsComponent implements OnInit {
     this.search(); this.brandFilter(); this.productCategoryFilter(); this.sizeFilter(); this.sort(); this.statusFilter();
     this.productPage.set(0);
   });
+  private readonly loadForFilters = effect(() => {
+    if (this.search().trim() || this.brandFilter() !== 'All' || this.productCategoryFilter() !== 'All' ||
+        this.sizeFilter() !== 'All' || this.sort() !== 'Relevance' || this.statusFilter() !== 'All' || this.orderingMode()) {
+      this.catalog.loadProducts();
+    }
+  });
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly catalog = inject(CatalogService);
   private readonly data = inject(DataService);
@@ -62,6 +68,9 @@ export class ProductsComponent implements OnInit {
 
   readonly loading = this.catalog.productsLoading;
   readonly error = this.catalog.productsError;
+  readonly productsHasMore = this.catalog.productsHasMore;
+  readonly productsLoadingMore = this.catalog.productsLoadingMore;
+  readonly productsPageError = this.catalog.productsPageError;
   readonly role = this.appState.role;
 
   readonly search = signal('');
@@ -304,7 +313,7 @@ export class ProductsComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.catalog.loadProducts();
+    this.catalog.loadNextProductPage();
     if (this.canManage()) this.loadFilterCategories();
     if (this.isCustomer()) this.catalog.loadCustomers();
     // Admin/Super Admin can open the photo-order modal directly from this page.
@@ -337,8 +346,17 @@ export class ProductsComponent implements OnInit {
   }
 
   toggleAdvancedSearch(): void {
+    if (!this.advancedOpen()) this.catalog.loadProducts();
     this.advancedOpen.update((open) => !open);
   }
+
+  nextProductPage(page: number): void {
+    if (page <= this.productPage() || this.productsLoadingMore()) return;
+    this.productPage.set(page);
+    this.catalog.loadNextProductPage();
+  }
+
+  retryProductPage(): void { this.catalog.loadNextProductPage(); }
 
   updateCatalogueSearch(value: string): void {
     this.search.set(value);
@@ -352,7 +370,12 @@ export class ProductsComponent implements OnInit {
   }
 
   retryCatalogLoad(): void {
-    this.catalog.loadProducts(true);
+    if (this.search().trim() || this.brandFilter() !== 'All' || this.productCategoryFilter() !== 'All' ||
+        this.sizeFilter() !== 'All' || this.sort() !== 'Relevance' || this.statusFilter() !== 'All' || this.orderingMode()) {
+      this.catalog.loadProducts(true);
+    } else {
+      this.catalog.loadNextProductPage();
+    }
     if (!this.isCustomer()) this.brandService.load(true);
   }
 
@@ -377,6 +400,7 @@ export class ProductsComponent implements OnInit {
   }
 
   openShowcase(): void {
+    this.catalog.loadProducts();
     this.showcaseSearch.set('');
     this.showcasePage.set(0);
     this.showcaseSession++;
@@ -814,6 +838,7 @@ export class ProductsComponent implements OnInit {
     this.imageSearching.set(true);
     this.imageSearchMessage.set('Comparing this photo with saved product photos…');
     try {
+      await firstValueFrom(this.catalog.ensureProductsLoaded());
       const preview = await this.readImageFile(file);
       this.imageSearchPreview.set(preview);
       const target = await this.imageSignature(preview);

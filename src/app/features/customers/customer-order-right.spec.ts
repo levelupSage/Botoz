@@ -19,8 +19,9 @@ describe('customer order rights control', () => {
   const customer: Customer = { id: 12, name: 'Shop', code: 'CUS-12', loginId: 'shop', phone: '9876543210', email: '', category: 'A', address: '', active: true, orderRight: false, overrides: {} };
 
   beforeEach(() => {
-    catalog = jasmine.createSpyObj<CatalogService>('CatalogService', ['loadCustomers', 'setCustomerOrderRight'], {
+    catalog = jasmine.createSpyObj<CatalogService>('CatalogService', ['loadCustomers', 'loadNextCustomerPage', 'setCustomerOrderRight'], {
       customers: signal([customer]), products: signal([]), customersLoading: signal(false), customersError: signal(null),
+      customersHasMore: signal(false), customersLoadingMore: signal(false), customersPageError: signal(false),
     });
     const data = jasmine.createSpyObj<DataService>('DataService', ['getCustomer'], { supportsProductPriceOverrides: false });
     data.getCustomer.and.returnValue(of(customer));

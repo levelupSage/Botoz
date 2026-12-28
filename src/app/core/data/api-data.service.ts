@@ -41,7 +41,7 @@ import {
   BackendUserOption,
   UserRole,
 } from '../models';
-import { CustomerBasketPage, DailyOrderCounts, DataService, FeaturedContent, OrderPage, OrderPageRequest, OrderTabCounts, RequestOptions } from './data.service';
+import { CustomerBasketPage, DailyOrderCounts, DataPage, DataService, FeaturedContent, OrderPage, OrderPageRequest, OrderTabCounts, ProductPage, RequestOptions } from './data.service';
 import { requestContext } from '../interceptors/loading-context';
 import { environment } from '../../../environments/environment';
 
@@ -243,6 +243,10 @@ export class ApiDataService extends DataService {
     );
   }
 
+  getProductPage(page: number, size: number): Observable<ProductPage> {
+    return this.singlePage('/api/admin/products', page, size, { status: 'ALL' }).pipe(map((result) => ({ ...result, content: result.content.map((row) => this.toProduct(row)) })));
+  }
+
   getProduct(id: number): Observable<Product> {
     return this.request<Json>(this.http.get(`${this.baseUrl}/api/admin/products/${id}`)).pipe(
       map((body) => this.toProduct(body)),
@@ -372,8 +376,12 @@ export class ApiDataService extends DataService {
   getCustomers(): Observable<Customer[]> {
     // Customer rows already contain stationName/stationId. Keep the list usable
     // even if the separate station-options endpoint is unavailable.
-    return this.paged<Json>('/api/admin/customers', { status: 'ALL' }, ['customers'])
+    return this.paged<Json>('/api/admin/customers', { status: 'ALL' }, ['customers'], undefined, false, 20)
       .pipe(map((rows) => rows.map((row) => this.toCustomer(row))));
+  }
+
+  getCustomerPage(page: number, size: number): Observable<DataPage<Customer>> {
+    return this.singlePage('/api/admin/customers', page, size, { status: 'ALL' }, 'customers').pipe(map((result) => ({ ...result, content: result.content.map((row) => this.toCustomer(row)) })));
   }
 
   getCustomerProfileCandidates(): Observable<Customer[]> {
@@ -473,7 +481,16 @@ export class ApiDataService extends DataService {
   // ---- Staff ----------------------------------------------------------
   getStaff(): Observable<Staff[]> {
     return this.paged<Json>('/api/admin/staff', {}, ['accounts']).pipe(
-      map((rows) => rows.map((row) => ({
+      map((rows) => rows.map((row) => this.toStaff(row))),
+    );
+  }
+
+  getStaffPage(page: number, size: number): Observable<DataPage<Staff>> {
+    return this.singlePage('/api/admin/staff', page, size, {}, 'accounts').pipe(map((result) => ({ ...result, content: result.content.map((row) => this.toStaff(row)) })));
+  }
+
+  private toStaff(row: Json): Staff {
+    return {
         id: this.number(row['id']),
         name: this.text(row['fullName']),
         loginId: this.text(row['loginId']),
@@ -486,8 +503,7 @@ export class ApiDataService extends DataService {
         ...(Array.isArray(row['orderTabIds']) ? { orderTabIds: row['orderTabIds'].map((id: unknown) => this.number(id)).filter((id: number) => id > 0) } : {}),
         active: this.text(row['status']).toUpperCase() === 'ACTIVE',
         isPresent: typeof row['isPresent'] === 'boolean' ? row['isPresent'] : null,
-      }))),
-    );
+      };
   }
 
   setStaffActive(id: number, active: boolean): Observable<void> {
@@ -562,8 +578,12 @@ export class ApiDataService extends DataService {
   }
 
   getOrderHistory(year: number, month: number): Observable<Order[]> {
-    return this.paged<Json>('/api/admin/orders/history', { year: String(year), month: String(month) })
+    return this.paged<Json>('/api/admin/orders/history', { year: String(year), month: String(month) }, [], undefined, false, 20)
       .pipe(map((rows) => rows.map((row) => this.toOrder(row))));
+  }
+
+  getOrderHistoryPage(year: number, month: number, page: number, size: number): Observable<DataPage<Order>> {
+    return this.singlePage('/api/admin/orders/history', page, size, { year: String(year), month: String(month) }).pipe(map((result) => ({ ...result, content: result.content.map((row) => this.toOrder(row)) })));
   }
 
   getAssignedOrders(options?: RequestOptions): Observable<Order[]> {
@@ -693,6 +713,21 @@ export class ApiDataService extends DataService {
       throw new Error(this.text(record['message']) || 'The API request failed.');
     }
     return (Object.prototype.hasOwnProperty.call(record, 'data') ? record['data'] : response) as T;
+  }
+
+  private singlePage(path: string, page: number, size: number, filters: Record<string, string> = {}, nestedKey?: string): Observable<DataPage<Json>> {
+    let params = new HttpParams().set('page', page).set('size', size);
+    for (const [key, value] of Object.entries(filters)) params = params.set(key, value);
+    return this.request<unknown>(this.http.get(`${this.baseUrl}${path}`, { params, context: requestContext(true) })).pipe(map((response) => {
+      const payload = nestedKey ? (this.asJson(response)[nestedKey] ?? response) : response;
+      if (Array.isArray(payload)) return { content: payload.map((row) => this.asJson(row)), last: true };
+      const result = this.asJson(payload);
+      if (!Array.isArray(result['content'])) throw new Error('Page data was not returned.');
+      const content = result['content'].map((row: unknown) => this.asJson(row));
+      const totalPages = this.number(result['totalPages']);
+      const last = typeof result['last'] === 'boolean' ? result['last'] : totalPages > 0 ? page + 1 >= totalPages : content.length < size;
+      return { content, last };
+    }));
   }
 
   private paged<T>(path: string, filters: Record<string, string> = {}, nestedKeys: string[] = [], options?: RequestOptions, requireContent = false, pageSize = 100): Observable<T[]> {

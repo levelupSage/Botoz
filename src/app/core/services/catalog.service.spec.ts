@@ -46,4 +46,49 @@ describe('catalog request sharing', () => {
     http.expectOne((request) => request.url === `${base}/api/admin/products`).flush({ success: true, data: { content: [], last: true } });
     expect(catalog.productsError()).toBeNull();
   });
+
+  it('loads product pages only when requested and retries a failed page', () => {
+    catalog.loadNextProductPage();
+    const first = http.expectOne((request) => request.url === `${base}/api/admin/products` && request.params.get('page') === '0');
+    expect(first.request.params.get('size')).toBe('20');
+    first.flush({ success: true, data: { content: [{ id: 1 }], last: false } });
+    expect(catalog.products().length).toBe(1);
+    expect(catalog.productsHasMore()).toBeTrue();
+    http.expectNone((request) => request.url === `${base}/api/admin/products`);
+
+    catalog.loadNextProductPage();
+    http.expectOne((request) => request.url === `${base}/api/admin/products` && request.params.get('page') === '1').flush({}, { status: 500, statusText: 'Error' });
+    expect(catalog.productsPageError()).toBeTrue();
+    catalog.loadNextProductPage();
+    http.expectOne((request) => request.url === `${base}/api/admin/products` && request.params.get('page') === '1').flush({ success: true, data: { content: [{ id: 2 }], last: true } });
+    expect(catalog.products().length).toBe(2);
+    expect(catalog.productsHasMore()).toBeFalse();
+  });
+
+  it('waits for a pending page before requesting the full catalogue', () => {
+    catalog.loadNextProductPage();
+    const first = http.expectOne((request) => request.url === `${base}/api/admin/products`);
+    catalog.loadProducts();
+    http.expectNone((request) => request.url === `${base}/api/admin/products`);
+    first.flush({ success: true, data: { content: [{ id: 1 }], last: false } });
+    expect(catalog.productsLoading()).toBeTrue();
+    http.expectOne((request) => request.url === `${base}/api/admin/products`).flush({ success: true, data: { content: [{ id: 1 }, { id: 2 }], last: true } });
+    expect(catalog.products().length).toBe(2);
+    expect(catalog.productsHasMore()).toBeFalse();
+  });
+
+  it('loads customer pages on demand and retries the same page after an error', () => {
+    catalog.loadNextCustomerPage();
+    const first = http.expectOne((request) => request.url === `${base}/api/admin/customers` && request.params.get('page') === '0');
+    expect(first.request.params.get('size')).toBe('20');
+    first.flush({ success: true, data: { customers: { content: [{ id: 1 }], last: false } } });
+    http.expectNone((request) => request.url === `${base}/api/admin/customers`);
+    catalog.loadNextCustomerPage();
+    http.expectOne((request) => request.url === `${base}/api/admin/customers` && request.params.get('page') === '1').flush({}, { status: 500, statusText: 'Error' });
+    expect(catalog.customersPageError()).toBeTrue();
+    catalog.loadNextCustomerPage();
+    http.expectOne((request) => request.url === `${base}/api/admin/customers` && request.params.get('page') === '1').flush({ success: true, data: { customers: { content: [{ id: 2 }], last: true } } });
+    expect(catalog.customers().length).toBe(2);
+    expect(catalog.customersHasMore()).toBeFalse();
+  });
 });

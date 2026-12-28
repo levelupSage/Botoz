@@ -55,6 +55,8 @@ export class OrderHistoryComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   private historyRequest: Subscription | null = null;
+  private currentRequest: Subscription | null = null;
+  private previousRequest: Subscription | null = null;
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
@@ -62,7 +64,13 @@ export class OrderHistoryComponent implements OnInit {
   readonly selected = signal<Order | null>(null);
   readonly currentPage = signal(0);
   readonly previousPage = signal(0);
-  readonly pageSize = 10;
+  readonly pageSize = 20;
+  readonly currentHasMore = signal(true);
+  readonly previousHasMore = signal(true);
+  readonly currentLoadingMore = signal(false);
+  readonly previousLoadingMore = signal(false);
+  readonly currentPageError = signal(false);
+  readonly previousPageError = signal(false);
 
   pageRows(rows: HistoryRow[], page: number): HistoryRow[] {
     const index = Math.min(page, Math.max(0, Math.ceil(rows.length / this.pageSize) - 1));
@@ -71,8 +79,11 @@ export class OrderHistoryComponent implements OnInit {
 
   setSearch(value: string): void {
     this.search.set(value);
-    this.currentPage.set(0);
-    this.previousPage.set(0);
+    if (value.trim() || (!this.currentHasMore() && !this.previousHasMore())) {
+      this.currentPage.set(0);
+      this.previousPage.set(0);
+    }
+    if (value.trim() && (this.currentHasMore() || this.previousHasMore()) && !this.loading()) this.loadAllHistory();
   }
 
   private readonly orders = signal<Order[]>([]);
@@ -160,12 +171,18 @@ export class OrderHistoryComponent implements OnInit {
 
   ngOnInit(): void {
     this.catalog.loadCustomers();
-    this.destroyRef.onDestroy(() => this.historyRequest?.unsubscribe());
+    this.destroyRef.onDestroy(() => { this.historyRequest?.unsubscribe(); this.currentRequest?.unsubscribe(); this.previousRequest?.unsubscribe(); });
     this.loadHistory();
   }
 
   loadHistory(): void {
+    if (this.search().trim()) { this.loadAllHistory(); return; }
     this.historyRequest?.unsubscribe();
+    this.currentRequest?.unsubscribe();
+    this.previousRequest?.unsubscribe();
+    this.currentLoadingMore.set(false); this.previousLoadingMore.set(false);
+    this.currentPageError.set(false); this.previousPageError.set(false);
+    this.currentPage.set(0); this.previousPage.set(0);
     this.loading.set(true);
     this.error.set(null);
     const year = this.viewYear();
@@ -173,11 +190,13 @@ export class OrderHistoryComponent implements OnInit {
     const previousYear = month === 0 ? year - 1 : year;
     const previousMonth = month === 0 ? 12 : month;
     this.historyRequest = forkJoin({
-      current: this.data.getOrderHistory(year, month + 1),
-      previous: this.data.getOrderHistory(previousYear, previousMonth),
+      current: this.data.getOrderHistoryPage(year, month + 1, 0, this.pageSize),
+      previous: this.data.getOrderHistoryPage(previousYear, previousMonth, 0, this.pageSize),
     }).subscribe({
       next: ({ current, previous }) => {
-        this.orders.set([...current, ...previous]);
+        this.orders.set([...current.content, ...previous.content]);
+        this.currentHasMore.set(!current.last); this.previousHasMore.set(!previous.last);
+        if (this.search().trim() && (!current.last || !previous.last)) { this.loadAllHistory(); return; }
         this.loading.set(false);
       },
       error: () => {
@@ -185,6 +204,36 @@ export class OrderHistoryComponent implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  private loadAllHistory(): void {
+    this.historyRequest?.unsubscribe(); this.currentRequest?.unsubscribe(); this.previousRequest?.unsubscribe();
+    this.currentLoadingMore.set(false); this.previousLoadingMore.set(false);
+    this.loading.set(true); this.error.set(null);
+    const year = this.viewYear(), month = this.viewMonth();
+    this.historyRequest = forkJoin({ current: this.data.getOrderHistory(year, month + 1), previous: this.data.getOrderHistory(month === 0 ? year - 1 : year, month === 0 ? 12 : month) }).subscribe({
+      next: ({ current, previous }) => { this.orders.set([...current, ...previous]); this.currentHasMore.set(false); this.previousHasMore.set(false); this.currentPageError.set(false); this.previousPageError.set(false); this.loading.set(false); },
+      error: () => { this.error.set('Could not load order history.'); this.loading.set(false); },
+    });
+  }
+
+  nextHistoryPage(which: 'current' | 'previous', page: number): void {
+    const current = which === 'current';
+    const pageSignal = current ? this.currentPage : this.previousPage;
+    const hasMore = current ? this.currentHasMore : this.previousHasMore;
+    const loading = current ? this.currentLoadingMore : this.previousLoadingMore;
+    const error = current ? this.currentPageError : this.previousPageError;
+    if (page <= pageSignal() || !hasMore() || loading()) return;
+    loading.set(true); error.set(false);
+    const month = this.viewMonth(), year = this.viewYear();
+    const request = this.data.getOrderHistoryPage(current ? year : month === 0 ? year - 1 : year, current ? month + 1 : month === 0 ? 12 : month, page, this.pageSize).subscribe({
+      next: (result) => {
+        this.orders.update((rows) => { const ids = new Set(rows.map((row) => row.id)); return [...rows, ...result.content.filter((row) => !ids.has(row.id))]; });
+        pageSignal.set(page); hasMore.set(!result.last); loading.set(false);
+      },
+      error: () => { error.set(true); loading.set(false); },
+    });
+    if (current) this.currentRequest = request; else this.previousRequest = request;
   }
 
   applySelection(): void {

@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal, WritableSignal } from '@angular/core';
-import { defer, finalize, forkJoin, Observable, of, shareReplay, tap, timeout } from 'rxjs';
+import { catchError, defer, finalize, forkJoin, Observable, of, shareReplay, switchMap, tap, timeout } from 'rxjs';
 import { DataService } from '../data/data.service';
 import { Customer, Product } from '../models';
 
@@ -24,6 +24,16 @@ export class CatalogService {
   private readonly _productsError = signal<string | null>(null);
   private productsRequest: Observable<Product[]> | null = null;
   private customersRequest: Observable<Customer[]> | null = null;
+  private productPageRequest: Observable<void> | null = null;
+  private readonly _productPage = signal(-1);
+  private readonly _productsHasMore = signal(true);
+  private readonly _productsLoadingMore = signal(false);
+  private readonly _productsPageError = signal(false);
+  private customerPageRequest: Observable<void> | null = null;
+  private readonly _customerPage = signal(-1);
+  private readonly _customersHasMore = signal(true);
+  private readonly _customersLoadingMore = signal(false);
+  private readonly _customersPageError = signal(false);
 
   readonly products = this._products.asReadonly();
   readonly customers = this._customers.asReadonly();
@@ -33,6 +43,12 @@ export class CatalogService {
   readonly error = this._error.asReadonly();
   readonly customersError = this._customersError.asReadonly();
   readonly productsError = this._productsError.asReadonly();
+  readonly productsHasMore = this._productsHasMore.asReadonly();
+  readonly productsLoadingMore = this._productsLoadingMore.asReadonly();
+  readonly productsPageError = this._productsPageError.asReadonly();
+  readonly customersHasMore = this._customersHasMore.asReadonly();
+  readonly customersLoadingMore = this._customersLoadingMore.asReadonly();
+  readonly customersPageError = this._customersPageError.asReadonly();
   readonly activeCustomers = computed(() => this._customers().filter((c) => c.active));
 
   /** Loads products and customers once; force=true refreshes both. */
@@ -53,10 +69,69 @@ export class CatalogService {
     this.customersLoad(force).subscribe({ error: () => undefined });
   }
 
+  loadNextCustomerPage(): void {
+    if (this._customersLoaded() || this.customersRequest || this.customerPageRequest || !this._customersHasMore()) return;
+    const page = this._customerPage() + 1;
+    this._customersPageError.set(false);
+    if (page === 0) { this._customersLoading.set(true); this._customersError.set(null); }
+    else this._customersLoadingMore.set(true);
+    this.customerPageRequest = this.data.getCustomerPage(page, 20).pipe(
+      timeout({ first: 60_000 }),
+      tap((result) => {
+        this._customers.update((existing) => {
+          const known = new Set(existing.map((customer) => customer.id));
+          return [...existing, ...result.content.filter((customer) => !known.has(customer.id))];
+        });
+        this._customerPage.set(page);
+        this._customersHasMore.set(!result.last);
+        if (result.last) this._customersLoaded.set(true);
+      }),
+      switchMap(() => of(void 0)),
+      finalize(() => { if (!this.customersRequest) this._customersLoading.set(false); this._customersLoadingMore.set(false); this.customerPageRequest = null; }),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
+    this.customerPageRequest.subscribe({ error: () => {
+      if (page === 0) this._customersError.set('Could not load customers. Check the API connection and try again.');
+      else this._customersPageError.set(true);
+    } });
+  }
+
+  ensureCustomersLoaded(): Observable<Customer[]> { return this.customersLoad(false); }
+
   /** Load products without coupling their request state to customer data. */
   loadProducts(force = false): void {
     this.productsLoad(force).subscribe({ error: () => undefined });
   }
+
+  /** Load one catalogue page; other screens can still request the full catalogue. */
+  loadNextProductPage(): void {
+    if (this._productsLoaded() || this.productsRequest || this.productPageRequest || !this._productsHasMore()) return;
+    const page = this._productPage() + 1;
+    this._productsPageError.set(false);
+    if (page === 0) { this._productsLoading.set(true); this._productsError.set(null); }
+    else this._productsLoadingMore.set(true);
+    this.productPageRequest = this.data.getProductPage(page, 20).pipe(
+      timeout({ first: 60_000 }),
+      tap((result) => {
+        this._products.update((existing) => {
+          const known = new Set(existing.map((product) => product.id));
+          return [...existing, ...result.content.filter((product) => !known.has(product.id))];
+        });
+        this._productPage.set(page);
+        this._productsHasMore.set(!result.last);
+        if (result.last) this._productsLoaded.set(true);
+      }),
+      switchMap(() => of(void 0)),
+      finalize(() => { if (!this.productsRequest) this._productsLoading.set(false); this._productsLoadingMore.set(false); this.productPageRequest = null; }),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
+    this.productPageRequest.subscribe({ error: () => {
+      if (page === 0) this._productsError.set('Could not load products. Check the API connection and try again.');
+      else this._productsPageError.set(true);
+    } });
+  }
+
+  ensureProductsLoaded(): Observable<Product[]> { return this.productsLoad(false); }
 
   private productsLoad(force: boolean): Observable<Product[]> {
     if (this.productsRequest) return this.productsRequest;
@@ -64,11 +139,12 @@ export class CatalogService {
     this.productsRequest = defer(() => {
       this._productsLoading.set(true);
       this._productsError.set(null);
-      return this.data.getProducts();
+      const pendingPage = this.productPageRequest;
+      return pendingPage ? pendingPage.pipe(catchError(() => of(undefined)), switchMap(() => this.data.getProducts())) : this.data.getProducts();
     }).pipe(
       timeout({ first: 60_000 }),
       tap({
-        next: (products) => { this._products.set(products); this._productsLoaded.set(true); },
+        next: (products) => { this._products.set(products); this._productsLoaded.set(true); this._productsHasMore.set(false); this._productsPageError.set(false); },
         error: () => this._productsError.set('Could not load products. Check the API connection and try again.'),
       }),
       finalize(() => {
@@ -86,11 +162,12 @@ export class CatalogService {
     this.customersRequest = defer(() => {
       this._customersLoading.set(true);
       this._customersError.set(null);
-      return this.data.getCustomers();
+      const pendingPage = this.customerPageRequest;
+      return pendingPage ? pendingPage.pipe(catchError(() => of(undefined)), switchMap(() => this.data.getCustomers())) : this.data.getCustomers();
     }).pipe(
       timeout({ first: 60_000 }),
       tap({
-        next: (customers) => { this._customers.set(customers); this._customersLoaded.set(true); },
+        next: (customers) => { this._customers.set(customers); this._customersLoaded.set(true); this._customersHasMore.set(false); this._customersPageError.set(false); },
         error: () => this._customersError.set('Could not load customers. Check the API connection and try again.'),
       }),
       finalize(() => {

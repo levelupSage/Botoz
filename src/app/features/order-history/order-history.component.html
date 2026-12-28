@@ -54,12 +54,14 @@
         <h2>Current Month Orders — {{ currentGroup().label }}</h2>
         <div class="subtitle">Newest date first · read-only</div>
       </div>
-      <span class="pill gold">{{ currentGroup().rows.length }} order(s)</span>
+      <span class="pill gold">{{ currentGroup().rows.length }} {{ currentHasMore() ? 'loaded' : 'order(s)' }}</span>
     </div>
     <ng-container
       *ngTemplateOutlet="historyTable; context: { rows: pageRows(currentGroup().rows, currentPage()) }"
     ></ng-container>
-    <app-pagination [total]="currentGroup().rows.length" [(page)]="currentPage" label="Current month orders pagination" />
+    @if (currentPageError()) { <div class="notice error" role="alert">Could not load more orders. <button class="btn small" type="button" (click)="nextHistoryPage('current', currentPage() + 1)">Retry</button></div> }
+    @else if (currentHasMore()) { <app-pagination [total]="(currentPage() + 2) * pageSize" [size]="pageSize" [showCount]="false" [loading]="currentLoadingMore()" [page]="currentPage()" (pageChange)="nextHistoryPage('current', $event)" label="Current month orders pagination" /> }
+    @else { <app-pagination [total]="currentGroup().rows.length" [size]="pageSize" [(page)]="currentPage" label="Current month orders pagination" /> }
   </div>
 
   <!-- Previous month -->
@@ -69,12 +71,14 @@
         <h2>Previous Month Orders — {{ previousGroup().label }}</h2>
         <div class="subtitle">Newest date first · read-only</div>
       </div>
-      <span class="pill gray">{{ previousGroup().rows.length }} order(s)</span>
+      <span class="pill gray">{{ previousGroup().rows.length }} {{ previousHasMore() ? 'loaded' : 'order(s)' }}</span>
     </div>
     <ng-container
       *ngTemplateOutlet="historyTable; context: { rows: pageRows(previousGroup().rows, previousPage()) }"
     ></ng-container>
-    <app-pagination [total]="previousGroup().rows.length" [(page)]="previousPage" label="Previous month orders pagination" />
+    @if (previousPageError()) { <div class="notice error" role="alert">Could not load more orders. <button class="btn small" type="button" (click)="nextHistoryPage('previous', previousPage() + 1)">Retry</button></div> }
+    @else if (previousHasMore()) { <app-pagination [total]="(previousPage() + 2) * pageSize" [size]="pageSize" [showCount]="false" [loading]="previousLoadingMore()" [page]="previousPage()" (pageChange)="nextHistoryPage('previous', $event)" label="Previous month orders pagination" /> }
+    @else { <app-pagination [total]="previousGroup().rows.length" [size]="pageSize" [(page)]="previousPage" label="Previous month orders pagination" /> }
   </div>
 
   <div class="notice footer-note">

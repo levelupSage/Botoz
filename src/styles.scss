@@ -392,11 +392,44 @@ textarea:focus-visible {
 
 /* ---- Shared page/layout helpers (match prototype) -------------------- */
 .page-head {
+  position: relative;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
   gap: 16px;
   margin-bottom: 22px;
+  padding: 18px 20px 18px 64px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: radial-gradient(ellipse at 88% 120%, rgba(202, 161, 79, .18), transparent 42%), var(--panel);
+}
+
+.page-head::before {
+  content: var(--page-icon, '◇');
+  position: absolute;
+  left: 20px;
+  top: 16px;
+  color: #caa350;
+  font-size: 30px;
+  line-height: 1;
+}
+
+.page-head > * { position: relative; z-index: 1; min-width: 0; }
+
+@media (min-width: 1000px) {
+  .page-head:not(:has(button, a.btn)) { padding-right: 220px; }
+  .page-head::after {
+    content: '';
+    position: absolute;
+    right: 12px;
+    top: 0;
+    bottom: 0;
+    width: 190px;
+    background: url('/catalogue-header-sandal.png') center / contain no-repeat;
+    pointer-events: none;
+  }
+  .page-head:has(button, a.btn)::after { opacity: .45; }
 }
 
 @media (max-width: 700px) {
@@ -405,7 +438,10 @@ textarea:focus-visible {
     align-items: stretch;
     gap: 12px;
     margin-bottom: 17px;
+    padding: 16px 16px 16px 52px;
   }
+
+  .page-head::before { left: 15px; top: 15px; font-size: 26px; }
 
   .page-head>div {
     min-width: 0;

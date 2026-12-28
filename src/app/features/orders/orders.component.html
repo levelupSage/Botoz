@@ -71,8 +71,7 @@
           }
         </tbody></table></div>
       }
-      @if (!basketsError() && basketsHasMore()) { <app-pagination [total]="(basketsPage() + 2) * pageSize" [showCount]="false" [page]="basketsPage()" (pageChange)="nextBasketPage($event)" label="Customer baskets pagination" /> }
-      @if (basketsLoading() && customerBaskets().length) { <p class="muted" role="status">Loading more baskets…</p> }
+      @if (!basketsError() && basketsHasMore()) { <app-pagination [total]="(basketsPage() + 2) * pageSize" [showCount]="false" [loading]="basketsLoading()" [page]="basketsPage()" (pageChange)="nextBasketPage($event)" label="Customer baskets pagination" /> }
     </section>
   } @else if (loading()) {
     <div class="card empty">Loading orders…</div>
@@ -157,8 +156,7 @@
 @if (!loading() && !error() && (!isNewOrdersView() || isBackendUser() || queueTab() !== 'basket')) {
   @if (remoteQueue()) {
     @if (remotePageError()) { <div class="notice error" role="alert">Could not load more orders. <button type="button" class="btn small" (click)="retryRemotePage()">Retry</button></div> }
-    @else { <app-pagination [total]="(page() + 1 + (remoteHasMore() ? 1 : 0)) * pageSize" [showCount]="false" [page]="page()" (pageChange)="nextRemotePage($event)" label="Orders pagination" /> }
-    @if (remoteLoadingMore()) { <p class="muted" role="status">Loading more orders…</p> }
+    @else { <app-pagination [total]="(page() + 1 + (remoteHasMore() ? 1 : 0)) * pageSize" [showCount]="false" [loading]="remoteLoadingMore()" [page]="page()" (pageChange)="nextRemotePage($event)" label="Orders pagination" /> }
   } @else { <app-pagination [total]="paginatedSource().length" [(page)]="page" label="Orders pagination" /> }
 }
 

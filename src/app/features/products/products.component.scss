@@ -15,6 +15,12 @@
   font-weight: 850;
 }
 
+@media (min-width: 1000px) {
+  .page-head { flex-wrap: nowrap; }
+  .page-head > div:first-child { flex: 1 1 280px; }
+  .page-head .head-actions { flex: 0 1 auto; justify-content: flex-end; }
+}
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;

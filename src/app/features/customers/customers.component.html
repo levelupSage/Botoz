@@ -42,6 +42,7 @@
     <span class="status-dot"></span> Deactivated <span>{{ inactiveCount() }}</span>
   </button>
 </div>
+@if (customersHasMore() && !loading()) { <p class="muted">Counts show loaded customers.</p> }
 
 @if (loading()) {
   <div class="card empty">Loading customers...</div>
@@ -65,7 +66,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (c of pageItems(filtered(), customerPage()); track c.id) {
+          @for (c of pageItems(filtered(), customerPage(), 20); track c.id) {
             <tr>
               <td>
                 <strong>{{ c.customerId || ('CUS-' + ('' + c.id).padStart(4, '0')) }}</strong>
@@ -108,7 +109,9 @@
         </tbody>
       </table>
     </div>
-    <app-pagination [total]="filtered().length" [(page)]="customerPage" label="Customers pagination" />
+    @if (customersPageError()) { <div class="notice error" role="alert">Could not load more customers. <button type="button" class="btn small" (click)="retryCustomerPage()">Retry</button></div> }
+    @else if (customersHasMore()) { <app-pagination [total]="(customerPage() + 2) * 20" [size]="20" [showCount]="false" [loading]="customersLoadingMore()" [page]="customerPage()" (pageChange)="nextCustomerPage($event)" label="Customers pagination" /> }
+    @else { <app-pagination [total]="filtered().length" [size]="20" [(page)]="customerPage" label="Customers pagination" /> }
   </div>
 
   <div class="notice footer-note">
@@ -188,17 +191,17 @@
           </div>
           <div class="field">
             <label for="c-pass">Login password @if (!editing()) { <span class="required" aria-hidden="true">*</span> }</label>
-            <input
+            <div class="password-control"><input
               id="c-pass"
-              type="password"
-              autocomplete="off"
+              [type]="showPassword() ? 'text' : 'password'"
+              autocomplete="new-password"
               inputmode="text"
               maxlength="72"
               formControlName="loginPassword"
               placeholder="Choose a strong password"
               [attr.aria-invalid]="form.controls.loginPassword.touched && form.controls.loginPassword.invalid"
               [attr.aria-describedby]="form.controls.loginPassword.touched && form.controls.loginPassword.invalid ? 'c-pass-error' : null"
-            />
+            /><button type="button" class="password-toggle" (click)="showPassword.set(!showPassword())" [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'" [attr.aria-pressed]="showPassword()">{{ showPassword() ? 'Hide' : 'Show' }}</button></div>
             <span class="help">
               @if (editing()) { Leave blank to keep the current password. }
               @else { Use 8+ characters with uppercase, lowercase, number, and symbol. }
