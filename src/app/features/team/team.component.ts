@@ -30,6 +30,7 @@ export class TeamComponent implements OnInit, OnDestroy {
   private readonly host = inject(ElementRef<HTMLElement>);
   private menuRequest?: Subscription;
   private roleChanges?: Subscription;
+  private staffRequest?: Subscription;
 
   readonly staff = signal<Staff[]>([]);
   readonly menuOptions = signal<RegistrationMenuOption[]>([]);
@@ -38,6 +39,9 @@ export class TeamComponent implements OnInit, OnDestroy {
   readonly unmatchedPermissions = signal<string[]>([]);
   readonly permissionsCanBeReplaced = signal(false);
   readonly loading = signal(true);
+  readonly loadingMore = signal(false);
+  readonly hasMore = signal(true);
+  readonly pageError = signal(false);
   readonly loadingMenus = signal(false);
   readonly menuError = signal<string | null>(null);
   readonly saving = signal(false);
@@ -90,18 +94,43 @@ export class TeamComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy(): void { this.menuRequest?.unsubscribe(); this.roleChanges?.unsubscribe(); }
+  ngOnDestroy(): void { this.menuRequest?.unsubscribe(); this.roleChanges?.unsubscribe(); this.staffRequest?.unsubscribe(); }
 
   loadStaff(): void {
+    this.staffRequest?.unsubscribe();
+    this.staffPage.set(0);
+    this.hasMore.set(true);
+    this.pageError.set(false);
     this.loading.set(true);
     this.error.set(null);
-    this.data.getStaff().pipe(finalize(() => this.loading.set(false))).subscribe({
-      next: (staff) => this.staff.set(staff),
+    this.staffRequest = this.data.getStaffPage(0, 20).pipe(finalize(() => this.loading.set(false))).subscribe({
+      next: (result) => { this.staff.set(result.content); this.hasMore.set(!result.last); },
       error: (error: unknown) => {
         const message = this.errorMessage(error, 'Could not load staff accounts.');
         this.error.set(message);
         this.toast.error(message);
       },
+    });
+  }
+
+  nextStaffPage(page: number): void {
+    if (page <= this.staffPage() || this.loadingMore() || !this.hasMore()) return;
+    this.loadStaffPage(page);
+  }
+
+  retryStaffPage(): void { this.loadStaffPage(this.staffPage() + 1); }
+
+  private loadStaffPage(page: number): void {
+    if (this.loadingMore() || !this.hasMore()) return;
+    this.loadingMore.set(true);
+    this.pageError.set(false);
+    this.staffRequest = this.data.getStaffPage(page, 20).pipe(finalize(() => this.loadingMore.set(false))).subscribe({
+      next: (result) => {
+        this.staff.update((rows) => { const ids = new Set(rows.map((row) => row.id)); return [...rows, ...result.content.filter((row) => !ids.has(row.id))]; });
+        this.staffPage.set(page);
+        this.hasMore.set(!result.last);
+      },
+      error: () => this.pageError.set(true),
     });
   }
 

@@ -30,7 +30,11 @@ export class CataloguesComponent implements OnInit {
   readonly includeMrp = signal(true);
   readonly includeSizes = signal(true);
   readonly includePrice = signal(false);
-  readonly previewGenerated = signal(false);
+  readonly previewGenerated = signal(true);
+  readonly previewPage = signal(1);
+  readonly previewZoom = signal(100);
+  readonly previewView = signal<'page' | 'grid'>('page');
+  readonly previewExpanded = signal(false);
 
   readonly brandOptions = computed(() => ['All', ...this.brandService.activeBrands().map((b) => b.name)]);
   readonly customerOptions = this.catalog.activeCustomers;
@@ -51,15 +55,17 @@ export class CataloguesComponent implements OnInit {
       );
   });
 
-  /** V15 lays out sixteen products on each printed A4 page. */
+  /** Leave room for product details and avoid splitting the last row on A4. */
   readonly pages = computed(() => {
     const products = this.items();
-    const pageCount = Math.max(1, Math.ceil(products.length / 16));
+    const pageCount = Math.max(1, Math.ceil(products.length / 12));
     return Array.from({ length: pageCount }, (_, index) => ({
       number: index + 1,
-      products: products.slice(index * 16, (index + 1) * 16),
+      products: products.slice(index * 12, (index + 1) * 12),
+      rows: Array.from({ length: 3 }, (_, row) => products.slice(index * 12 + row * 4, index * 12 + (row + 1) * 4)).filter((row) => row.length),
     }));
   });
+  readonly currentPreviewPage = computed(() => Math.min(this.previewPage(), this.pages().length));
 
   ngOnInit(): void {
     this.catalog.load();
@@ -102,7 +108,12 @@ export class CataloguesComponent implements OnInit {
   }
 
   generatePreview(): void {
+    this.previewPage.set(1);
     this.previewGenerated.set(true);
+  }
+
+  changeZoom(amount: number): void {
+    this.previewZoom.update((zoom) => Math.max(70, Math.min(150, zoom + amount)));
   }
 
   print(): void {

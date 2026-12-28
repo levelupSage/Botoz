@@ -18,7 +18,7 @@
             routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: false }"
           >
-            <span class="ico">{{ item.icon }}</span>{{ item.label }}
+            <span class="ico" aria-hidden="true">{{ item.icon }}</span>{{ item.label }}
           </a>
         }
       </nav>
@@ -65,7 +65,7 @@
       </div>
     </header>
 
-    <section class="content">
+    <section class="content" [style.--page-icon]="pageIcon()">
       <router-outlet />
     </section>
 

@@ -26,6 +26,7 @@
     <small>Assigned workload</small>
   </article>
 </section>
+@if (hasMore() && !loading()) { <p class="muted">Counts show loaded accounts.</p> }
 
 <section class="card staff-panel">
   <header class="panel-head">
@@ -54,7 +55,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (account of pageItems(staff(), staffPage()); track account.id) {
+        @for (account of pageItems(staff(), staffPage(), 20); track account.id) {
         <tr class="staff-row">
           <td class="staff-person" data-label="Name / email">
             <strong>{{ account.name }}</strong>
@@ -111,7 +112,9 @@
       </tbody>
     </table>
   </div>
-  <app-pagination [total]="staff().length" [(page)]="staffPage" label="Staff pagination" />
+  @if (pageError()) { <div class="notice error" role="alert">Could not load more staff. <button class="btn small" type="button" (click)="retryStaffPage()">Retry</button></div> }
+  @else if (hasMore()) { <app-pagination [total]="(staffPage() + 2) * 20" [size]="20" [showCount]="false" [loading]="loadingMore()" [page]="staffPage()" (pageChange)="nextStaffPage($event)" label="Staff pagination" /> }
+  @else { <app-pagination [total]="staff().length" [size]="20" [(page)]="staffPage" label="Staff pagination" /> }
   }
 </section>
 

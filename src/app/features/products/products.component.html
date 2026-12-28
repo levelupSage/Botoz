@@ -186,8 +186,8 @@
       <span class="status-dot"></span> Deactivated <span>{{ counts().deactivated }}</span>
     </button>
   </div>
-  <div class="status-help muted">Change active status in Edit product; Archive / Restore is on each product card.</div>
-  <div class="result-count muted" aria-live="polite">{{ results().length }} products found</div>
+  <div class="status-help muted">Change active status in Edit product; Archive / Restore is on each product card.@if (productsHasMore()) { Counts show loaded products. }</div>
+  <div class="result-count muted" aria-live="polite">{{ results().length }} products {{ productsHasMore() ? 'loaded' : 'found' }}</div>
 }
 
 @if (loading()) {
@@ -241,7 +241,13 @@
       <div class="card empty">No products match this filter.</div>
     }
   </div>
-  <app-pagination [total]="results().length" [size]="20" [(page)]="productPage" label="Products pagination" />
+  @if (productsPageError()) {
+    <div class="notice error" role="alert">Could not load more products. <button type="button" class="btn small" (click)="retryProductPage()">Retry</button></div>
+  } @else if (productsHasMore()) {
+    <app-pagination [total]="(productPage() + 2) * 20" [size]="20" [showCount]="false" [loading]="productsLoadingMore()" [page]="productPage()" (pageChange)="nextProductPage($event)" label="Products pagination" />
+  } @else {
+    <app-pagination [total]="results().length" [size]="20" [(page)]="productPage" label="Products pagination" />
+  }
 }
 
 @if (deactivateProduct(); as product) {

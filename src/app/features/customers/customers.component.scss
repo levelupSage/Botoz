@@ -10,12 +10,23 @@
   margin-bottom: 18px;
 }
 
+@media (min-width: 1000px) {
+  .page-head { flex-wrap: nowrap; }
+  .page-head > div:first-child { flex: 1 1 auto; min-width: 0; }
+  .page-head > .action-btn { flex: none; }
+}
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;
   gap: 9px;
   margin-bottom: 16px;
 }
+
+.password-control { position: relative; }
+.password-control input { width: 100%; padding-right: 68px; }
+.password-toggle { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: 0; border-radius: 5px; padding: 6px 8px; background: transparent; color: var(--gold); font-size: 12px; font-weight: 700; cursor: pointer; }
+.password-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 .status-tabs {
   display: flex;
@@ -98,12 +109,14 @@
 }
 
 .table-wrap {
-  overflow: auto;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 table {
   width: 100%;
-  min-width: 1200px;
+  min-width: 720px;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: 12px;
 }
@@ -116,8 +129,15 @@ th {
   letter-spacing: 0.3px;
   padding: 11px 9px;
   background: var(--panel2);
-  white-space: nowrap;
+  white-space: normal;
 }
+
+th:nth-child(1) { width: 18%; }
+th:nth-child(2) { width: 20%; }
+th:nth-child(3) { width: 22%; }
+th:nth-child(4) { width: 20%; }
+th:nth-child(5) { width: 11%; }
+th:nth-child(6) { width: 100px; }
 
 /* Keep the status heading directly above its centred status pill. */
 th:nth-child(5),
@@ -130,6 +150,7 @@ td {
   border-bottom: 1px solid var(--line);
   vertical-align: middle;
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 tr:last-child td {

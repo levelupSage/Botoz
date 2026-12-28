@@ -13,16 +13,17 @@ interface NavEntry {
   icon: string;
 }
 
-const ICONS: Record<string, string> = {
+/** Shared by desktop navigation, mobile navigation and the active page heading. */
+const ICONS: Readonly<Record<string, string>> = {
   Dashboard: '◫',
   Products: '▧',
-  Packaging: '▤',
+  Packaging: '📦︎',
   Orders: '≡',
   'New Orders': '≡',
-  'Photo Order': '📷',
+  'Photo Order': '📷︎',
   Customers: '♙',
   Brands: '◇',
-  Catalogues: '▣',
+  Catalogues: '📖︎',
   Home: '⌂',
   Basket: '🧺',
   Account: '◎',
@@ -101,7 +102,7 @@ export class ShellComponent {
     this.appState.navItems().map((label) => ({
       label,
       path: '/app/' + toSlug(label),
-      icon: ICONS[label] ?? '•',
+      icon: ICONS[label] ?? '◇',
     })),
   );
 
@@ -132,6 +133,9 @@ export class ShellComponent {
       .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
       .join(' ');
   });
+
+  // CSS content requires a quoted string; use the same icon as the navigation.
+  readonly pageIcon = computed(() => JSON.stringify(ICONS[this.pageLabel()] ?? '◇'));
 
   logout(): void {
     this.profileOpen.set(false);

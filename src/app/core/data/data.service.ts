@@ -40,6 +40,8 @@ export interface DailyOrderCounts {
 }
 
 export interface RequestOptions { silent?: boolean; }
+export interface ProductPage { content: Product[]; last: boolean; }
+export interface DataPage<T> { content: T[]; last: boolean; }
 
 export interface OrderPageRequest {
   page: number;
@@ -114,6 +116,7 @@ export abstract class DataService {
   // ---- Products -------------------------------------------------------
   abstract getProductCategories(): Observable<string[]>;
   abstract getProducts(): Observable<Product[]>;
+  abstract getProductPage(page: number, size: number): Observable<ProductPage>;
   abstract getProduct(id: number): Observable<Product>;
   abstract getPackingGroups(): Observable<ProductSizeGroup[]>;
   abstract createPackingGroup(name: string, sizes: number[]): Observable<ProductSizeGroup>;
@@ -128,6 +131,7 @@ export abstract class DataService {
 
   // ---- Customers ------------------------------------------------------
   abstract getCustomers(): Observable<Customer[]>;
+  abstract getCustomerPage(page: number, size: number): Observable<DataPage<Customer>>;
   abstract getCustomerProfileCandidates(): Observable<Customer[]>;
   abstract getCustomerStations(): Observable<Station[]>;
   abstract updateCustomerProfile(customer: Customer, contact: { phone: string; whatsapp: string; email: string; address: string }): Observable<Customer>;
@@ -140,6 +144,7 @@ export abstract class DataService {
 
   // ---- Staff ----------------------------------------------------------
   abstract getStaff(): Observable<Staff[]>;
+  abstract getStaffPage(page: number, size: number): Observable<DataPage<Staff>>;
   abstract updateStaffAccount(staff: Staff, password: string): Observable<Staff>;
   abstract setStaffActive(id: number, active: boolean): Observable<void>;
   abstract setStaffAttendance(id: number, isPresent: boolean): Observable<void>;
@@ -151,6 +156,7 @@ export abstract class DataService {
   abstract getOrderPage(request: OrderPageRequest, options?: RequestOptions): Observable<OrderPage>;
   abstract getOrderTabCounts(options?: RequestOptions): Observable<OrderTabCounts>;
   abstract getOrderHistory(year: number, month: number): Observable<Order[]>;
+  abstract getOrderHistoryPage(year: number, month: number, page: number, size: number): Observable<DataPage<Order>>;
   abstract getAssignedOrders(options?: RequestOptions): Observable<Order[]>;
   abstract updateOrderWorkStatus(id: number, status: 'NOT_BILLED' | 'BILLED' | 'DISPATCHED' | 'CONFIRM' | 'DONE'): Observable<Order>;
   abstract getOrder(id: number): Observable<Order>;
