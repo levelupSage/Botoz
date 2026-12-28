@@ -17,7 +17,7 @@
     <div class="group-form">
       <label class="field">
         <span>Saved groups</span>
-        <select [value]="selectedGroupId() ?? 0" (change)="selectGroup($any($event.target).value)">
+        <select appSearchSelect [value]="selectedGroupId() ?? 0" (change)="selectGroup($any($event.target).value)">
           <option value="0">+ New size group</option>
           @for (group of savedGroups(); track group.id) {
             <option [value]="group.id">{{ group.name }} · {{ group.sizes.join(', ') }}</option>
@@ -57,7 +57,7 @@
     }
     <label class="field product-select">
       <span>Choose a product</span>
-      <select [value]="selectedProductId() ?? 0" (change)="selectProduct($any($event.target).value)">
+      <select appSearchSelect [value]="selectedProductId() ?? 0" (change)="selectProduct($any($event.target).value)">
         <option value="0">Select a product...</option>
         @for (product of products(); track product.id) {
           <option [value]="product.id">{{ product.code }} · {{ product.name }}</option>
@@ -68,7 +68,7 @@
       <label class="field">
         <span>Assign a saved group to this product</span>
         <span class="assign-row">
-          <select [value]="selectedGroupId() ?? 0" (change)="selectGroup($any($event.target).value)">
+          <select appSearchSelect [value]="selectedGroupId() ?? 0" (change)="selectGroup($any($event.target).value)">
             <option value="0">Choose a size group...</option>
             @for (group of savedGroups(); track group.id) {
               <option [value]="group.id">{{ group.name }} · {{ group.sizes.join(', ') }}</option>

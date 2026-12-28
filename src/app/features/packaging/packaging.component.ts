@@ -1,3 +1,4 @@
+import { SearchSelectDirective } from '../../shared/search-select.directive';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { forkJoin, of } from 'rxjs';
 import { Packing, PackingRow, Product, ProductSizeGroup } from '../../core/models';
@@ -12,7 +13,7 @@ interface EditableRow {
 
 @Component({
   selector: 'app-packaging',
-  imports: [],
+  imports: [SearchSelectDirective, ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './packaging.component.html',
   styleUrl: './packaging.component.scss',

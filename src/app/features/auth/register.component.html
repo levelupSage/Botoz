@@ -33,7 +33,7 @@
         </label>
         <label class="field">
           <span>Account role <b>*</b></span>
-          <select formControlName="role">
+          <select appSearchSelect formControlName="role">
             @for (role of roles(); track role.value) { <option [value]="role.value">{{ role.label }}</option> }
           </select>
         </label>

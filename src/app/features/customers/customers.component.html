@@ -18,7 +18,7 @@
     [value]="search()"
     (input)="search.set($any($event.target).value)"
   />
-  <select
+  <select appSearchSelect
     class="cat-select"
     aria-label="Filter by category"
     [value]="categoryFilter()"
@@ -214,7 +214,7 @@
           <div class="field">
             <label for="c-station">Station <span class="required" aria-hidden="true">*</span></label>
             <div class="station-row">
-              <select id="c-station" formControlName="station"
+              <select appSearchSelect id="c-station" formControlName="station"
                 [attr.aria-invalid]="form.controls.station.touched && form.controls.station.invalid">
                 <option value="">Select station...</option>
                 @for (s of stations(); track s) {
@@ -251,7 +251,7 @@
           </div>
           <div class="field">
             <label for="c-cat">Price category <span class="required" aria-hidden="true">*</span></label>
-            <select id="c-cat" formControlName="category"
+            <select appSearchSelect id="c-cat" formControlName="category"
               [attr.aria-invalid]="form.controls.category.touched && form.controls.category.invalid">
               <option value="" disabled>Select price category...</option>
               @for (t of tiers; track t) {
@@ -328,7 +328,7 @@
 
           <div class="field ">
             <label for="c-reminder">Weekly payment reminder day</label>
-            <select id="c-reminder" formControlName="reminderDay"
+            <select appSearchSelect id="c-reminder" formControlName="reminderDay"
               [attr.aria-invalid]="form.controls.reminderDay.touched && form.controls.reminderDay.invalid">
               <option value="" disabled>Select reminder day...</option>
               @for (d of weekdays; track d) {
@@ -342,7 +342,7 @@
           </div>
           <div class="field">
             <label for="c-status">Status <span class="required" aria-hidden="true">*</span></label>
-            <select id="c-status" formControlName="active"
+            <select appSearchSelect id="c-status" formControlName="active"
               [attr.aria-invalid]="form.controls.active.touched && form.controls.active.invalid">
               <option value="" disabled>Select status...</option>
               <option value="ACTIVE">Active</option>
@@ -370,7 +370,7 @@
             <div class="discount-editor">
               <div class="discount-field">
                 <label for="discount-brand">Brand</label>
-                <select
+                <select appSearchSelect
                   id="discount-brand"
                   [value]="selectedDiscountBrand()"
                   (change)="selectDiscountBrand($any($event.target).value)"

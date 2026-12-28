@@ -1,3 +1,4 @@
+import { SearchSelectDirective } from '../../shared/search-select.directive';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -40,7 +41,7 @@ const phoneNumberValidator: ValidatorFn = (control: AbstractControl): Validation
  */
 @Component({
   selector: 'app-customers',
-  imports: [ReactiveFormsModule, PaginationComponent],
+  imports: [SearchSelectDirective, ReactiveFormsModule, PaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './customers.component.html',
   styleUrl: './customers.component.scss',

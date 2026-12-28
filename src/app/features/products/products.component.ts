@@ -1,3 +1,4 @@
+import { SearchSelectDirective } from '../../shared/search-select.directive';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PaginationComponent, pageItems } from '../../shared/pagination.component';
@@ -17,6 +18,7 @@ import { OrderModalComponent } from './order-modal.component';
 import { ProductModalComponent } from './product-modal.component';
 import { BasketReviewModalComponent } from '../basket/basket-review-modal.component';
 import { BasketService } from '../../core/services/basket.service';
+import { DataService } from '../../core/data/data.service';
 
 type StatusFilter = 'All' | 'Active' | 'Archived' | 'Deactivated';
 type ProductSort = 'Relevance' | 'A–Z' | 'MRP: low to high' | 'MRP: high to low';
@@ -30,20 +32,21 @@ interface PhotoDraft { name: string; caption: string; src: string; file: File; }
  */
 @Component({
   selector: 'app-products',
-  imports: [OrderModalComponent, ProductModalComponent, BasketReviewModalComponent, PaginationComponent],
+  imports: [SearchSelectDirective, OrderModalComponent, ProductModalComponent, BasketReviewModalComponent, PaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './products.component.html',
-  styleUrl: './products.component.scss',
+  styleUrls: ['./products.component.scss', './products-dialogs.component.scss'],
 })
 export class ProductsComponent implements OnInit {
   readonly pageItems = pageItems;
   readonly productPage = signal(0);
   private readonly resetProductPage = effect(() => {
-    this.search(); this.brandFilter(); this.productCategoryFilter(); this.sizeFilter(); this.minMrp(); this.maxMrp(); this.sort(); this.statusFilter();
+    this.search(); this.brandFilter(); this.productCategoryFilter(); this.sizeFilter(); this.sort(); this.statusFilter();
     this.productPage.set(0);
   });
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly catalog = inject(CatalogService);
+  private readonly data = inject(DataService);
   private readonly basket = inject(BasketService);
   private readonly packingGroups = inject(PackingGroupsService);
   private readonly brandService = inject(BrandService);
@@ -66,15 +69,14 @@ export class ProductsComponent implements OnInit {
   readonly productCategoryFilter = signal('All');
   readonly productCategories = ['All', 'MEN', 'WOMEN', 'KIDS'];
   readonly sizeFilter = signal('All');
-  readonly minMrp = signal('');
-  readonly maxMrp = signal('');
+  readonly categoryOptions = signal<string[]>([]);
+  readonly categoriesLoading = signal(false);
+  readonly categoriesError = signal(false);
   readonly sort = signal<ProductSort>('Relevance');
   readonly draftBrandFilter = signal('All');
   readonly draftSizeFilter = signal('All');
-  readonly draftMinMrp = signal('');
-  readonly draftMaxMrp = signal('');
+  readonly draftCategoryFilter = signal('All');
   readonly draftSort = signal<ProductSort>('Relevance');
-  readonly filterError = signal('');
   readonly advancedOpen = signal(false);
   readonly imageSearchPreview = signal('');
   readonly imageSearchMessage = signal('');
@@ -148,7 +150,7 @@ export class ProductsComponent implements OnInit {
   readonly photoDraftImages = signal<ProductImage[]>([]);
   readonly photosSaving = signal(false);
   readonly photosLoading = signal(false);
-  readonly photoPreview = signal<{ src: string; name: string } | null>(null);
+  readonly photoPreview = signal<{ images: ProductImage[]; index: number; name: string } | null>(null);
   readonly photosLoadError = signal(false);
 
   readonly pickerResults = computed(() => {
@@ -230,8 +232,7 @@ export class ProductsComponent implements OnInit {
     const all = this.catalog.products().filter((p) =>
       (this.brandFilter() === 'All' || p.brand === this.brandFilter()) &&
       (this.sizeFilter() === 'All' || (p.sizes ?? []).includes(Number(this.sizeFilter()))) &&
-      (this.minMrp() === '' || p.mrp >= Number(this.minMrp())) &&
-      (this.maxMrp() === '' || p.mrp <= Number(this.maxMrp())) &&
+      (this.productCategoryFilter() === 'All' || p.category?.trim().toUpperCase() === this.productCategoryFilter().trim().toUpperCase()) &&
       `${p.name} ${p.code} ${p.brand}`.toLowerCase().includes(term),
     );
     return {
@@ -249,8 +250,6 @@ export class ProductsComponent implements OnInit {
     const ordering = this.orderingMode();
     const customer = this.activeCustomer();
     const size = this.sizeFilter();
-    const minimum = Number(this.minMrp());
-    const maximum = Number(this.maxMrp());
 
     return this.catalog.products().filter((p) => {
       // Ordering views only ever show orderable products.
@@ -277,10 +276,8 @@ export class ProductsComponent implements OnInit {
       if (brand !== 'All' && p.brand !== brand) {
         return false;
       }
-      if (this.isCustomer() && this.productCategoryFilter() !== 'All' && p.category?.trim().toUpperCase() !== this.productCategoryFilter()) return false;
+      if (this.productCategoryFilter() !== 'All' && p.category?.trim().toUpperCase() !== this.productCategoryFilter().trim().toUpperCase()) return false;
       if (size !== 'All' && !(p.sizes ?? []).includes(Number(size))) return false;
-      if (this.minMrp() !== '' && p.mrp < minimum) return false;
-      if (this.maxMrp() !== '' && p.mrp > maximum) return false;
       const haystack = `${p.name} ${p.code} ${p.brand}`.toLowerCase();
       return haystack.includes(term);
     });
@@ -308,6 +305,7 @@ export class ProductsComponent implements OnInit {
 
   ngOnInit(): void {
     this.catalog.loadProducts();
+    if (this.canManage()) this.loadFilterCategories();
     if (this.isCustomer()) this.catalog.loadCustomers();
     // Admin/Super Admin can open the photo-order modal directly from this page.
     // Load its customer picker here as well, rather than relying on a prior route.
@@ -359,23 +357,23 @@ export class ProductsComponent implements OnInit {
   }
 
   applyAdvancedSearch(): void {
-    const min = this.draftMinMrp().trim();
-    const max = this.draftMaxMrp().trim();
-    if ((min && (!Number.isFinite(Number(min)) || Number(min) < 0)) ||
-        (max && (!Number.isFinite(Number(max)) || Number(max) < 0))) {
-      this.filterError.set('Enter valid non-negative MRP values.');
-      return;
-    }
-    if (min && max && Number(min) > Number(max)) {
-      this.filterError.set('Minimum MRP cannot be greater than maximum MRP.');
-      return;
-    }
-    this.filterError.set('');
     this.brandFilter.set(this.draftBrandFilter());
     this.sizeFilter.set(this.draftSizeFilter());
-    this.minMrp.set(this.draftMinMrp());
-    this.maxMrp.set(this.draftMaxMrp());
+    this.productCategoryFilter.set(this.draftCategoryFilter());
     this.sort.set(this.draftSort());
+  }
+
+  loadFilterCategories(): void {
+    if (this.categoriesLoading()) return;
+    this.categoriesLoading.set(true);
+    this.categoriesError.set(false);
+    this.data.getProductCategories().pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.categoriesLoading.set(false)),
+    ).subscribe({
+      next: (categories) => this.categoryOptions.set([...new Set(categories.map((category) => category.trim()).filter(Boolean))]),
+      error: () => this.categoriesError.set(true),
+    });
   }
 
   openShowcase(): void {
@@ -585,6 +583,28 @@ export class ProductsComponent implements OnInit {
 
   imageSrc(product: Product): string | null {
     return activeImageSrc(product);
+  }
+
+  openProductGallery(product: Product): void {
+    this.catalog.getProduct(product.id).subscribe({
+      next: (details) => {
+        const images = (details.images ?? []).filter((image) => image.active && !!image.src);
+        if (!images.length) {
+          this.toast.show('No active product photos are available.');
+          return;
+        }
+        this.photoPreview.set({ images, index: 0, name: product.name });
+      },
+      error: () => this.toast.error('Could not load product photos.'),
+    });
+  }
+
+  movePhotoPreview(step: number): void {
+    this.photoPreview.update((preview) => {
+      if (!preview || preview.images.length < 2) return preview;
+      const index = (preview.index + step + preview.images.length) % preview.images.length;
+      return { ...preview, index };
+    });
   }
 
   statusLabel(product: Product): string {
@@ -812,10 +832,8 @@ export class ProductsComponent implements OnInit {
         this.statusFilter.set('All');
         this.sizeFilter.set('All');
         this.draftSizeFilter.set('All');
-        this.minMrp.set('');
-        this.draftMinMrp.set('');
-        this.maxMrp.set('');
-        this.draftMaxMrp.set('');
+        this.productCategoryFilter.set('All');
+        this.draftCategoryFilter.set('All');
         this.imageSearchMessage.set(`Closest visual match: ${best.product.name} · ${best.product.code}. Check the result before editing.`);
       } else {
         this.search.set('');
@@ -824,10 +842,8 @@ export class ProductsComponent implements OnInit {
         this.statusFilter.set('All');
         this.sizeFilter.set('All');
         this.draftSizeFilter.set('All');
-        this.minMrp.set('');
-        this.draftMinMrp.set('');
-        this.maxMrp.set('');
-        this.draftMaxMrp.set('');
+        this.productCategoryFilter.set('All');
+        this.draftCategoryFilter.set('All');
         this.imageSearchMessage.set(best
           ? 'No reliable visual match. Compare the products shown below.'
           : 'No saved product photos are available for visual matching yet.');
@@ -839,10 +855,8 @@ export class ProductsComponent implements OnInit {
       this.statusFilter.set('All');
       this.sizeFilter.set('All');
       this.draftSizeFilter.set('All');
-      this.minMrp.set('');
-      this.draftMinMrp.set('');
-      this.maxMrp.set('');
-      this.draftMaxMrp.set('');
+      this.productCategoryFilter.set('All');
+      this.draftCategoryFilter.set('All');
       this.imageSearchMessage.set('Photo selected. Visual matching was unavailable; compare the catalogue manually.');
     } finally {
       this.imageSearching.set(false);
@@ -851,15 +865,12 @@ export class ProductsComponent implements OnInit {
   }
 
   resetAdvancedSearch(): void {
-    this.filterError.set('');
     this.brandFilter.set('All');
     this.draftBrandFilter.set('All');
     this.sizeFilter.set('All');
     this.draftSizeFilter.set('All');
-    this.minMrp.set('');
-    this.draftMinMrp.set('');
-    this.maxMrp.set('');
-    this.draftMaxMrp.set('');
+    this.productCategoryFilter.set('All');
+    this.draftCategoryFilter.set('All');
     this.sort.set('Relevance');
     this.draftSort.set('Relevance');
     this.search.set('');

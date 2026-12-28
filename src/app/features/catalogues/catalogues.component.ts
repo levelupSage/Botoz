@@ -1,3 +1,4 @@
+import { SearchSelectDirective } from '../../shared/search-select.directive';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Customer, Product } from '../../core/models';
 import { BrandService } from '../../core/services/brand.service';
@@ -10,7 +11,7 @@ import { activeImageSrc, hasActiveImage, money, priceFor } from '../../core/util
  */
 @Component({
   selector: 'app-catalogues',
-  imports: [],
+  imports: [SearchSelectDirective, ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './catalogues.component.html',
   styleUrl: './catalogues.component.scss',

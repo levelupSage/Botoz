@@ -85,6 +85,18 @@ form {
   gap: 10px;
 }
 
+.discount-toggle { margin: 8px 0 12px; }
+.price-grid.prices-disabled label { color: var(--muted); opacity: .65; }
+.price-grid input:disabled {
+  opacity: 1;
+  color: var(--muted);
+  -webkit-text-fill-color: var(--muted);
+  background: var(--panel2);
+  border-color: var(--line);
+  cursor: not-allowed;
+}
+.discount-disabled-hint { margin-top: 8px; color: var(--muted); }
+
 .help {
   font-size: 11px;
   color: var(--muted);
@@ -144,8 +156,10 @@ form {
 }
 
 .photo-thumb {
-  width: 60px;
-  height: 48px;
+  position: relative;
+  width: 112px;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
   background: var(--panel2);
   border-radius: 8px;
   display: grid;
@@ -155,9 +169,13 @@ form {
 }
 
 .photo-thumb img {
+  position: absolute;
+  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
+  object-position: center;
 }
 
 .photo-meta {

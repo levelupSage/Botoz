@@ -29,7 +29,7 @@
         </div>
         <div class="field">
           <label for="p-brand">Brand <span class="required" aria-hidden="true">*</span></label>
-          <select id="p-brand" formControlName="brand" [attr.aria-invalid]="form.controls.brand.touched && form.controls.brand.invalid"
+          <select appSearchSelect id="p-brand" formControlName="brand" [attr.aria-invalid]="form.controls.brand.touched && form.controls.brand.invalid"
             [attr.aria-describedby]="form.controls.brand.touched && form.controls.brand.invalid ? 'p-brand-error' : null">
             <option value="" disabled>Select brand</option>
             @for (b of brands(); track b.id) {
@@ -44,7 +44,7 @@
         </div>
         <div class="field">
           <label for="p-category">Product category <span class="required" aria-hidden="true">*</span></label>
-          <select id="p-category" formControlName="category" [attr.aria-invalid]="form.controls.category.touched && form.controls.category.invalid" [attr.aria-describedby]="form.controls.category.touched && form.controls.category.invalid && !categoriesError() ? 'p-category-error' : null">
+          <select appSearchSelect id="p-category" formControlName="category" [attr.aria-invalid]="form.controls.category.touched && form.controls.category.invalid" [attr.aria-describedby]="form.controls.category.touched && form.controls.category.invalid && !categoriesError() ? 'p-category-error' : null">
             <option value="" disabled>{{ categoriesLoading() ? 'Loading categories…' : 'Select category' }}</option>
             @for (category of categories(); track category) {
               <option [value]="category">{{ category }}</option>
@@ -90,7 +90,11 @@
 
         <div class="field full">
           <label>Category-wise display prices (₹)</label>
-          <div class="price-grid">
+          <label class="checkline discount-toggle">
+            <input type="checkbox" formControlName="flatDiscount" (change)="updatePriceFields()" />
+            Enable category-wise discount
+          </label>
+          <div class="price-grid" [class.prices-disabled]="!form.controls.flatDiscount.value">
             <div class="field">
               <label for="p-a">Category A</label>
               <input id="p-a" type="number" min="0" max="10000000" step="1" inputmode="numeric" formControlName="priceA"
@@ -107,7 +111,11 @@
                 [attr.aria-invalid]="categoryPriceInvalid('priceC')" />
             </div>
           </div>
-          <span class="help">Use 0 when a category cannot order this product. Individual customer override takes priority.</span>
+          @if (!form.controls.flatDiscount.value) {
+            <span class="help discount-disabled-hint">Enable category-wise discount to enter prices.</span>
+          } @else {
+            <span class="help">Use 0 when a category cannot order this product. Individual customer override takes priority.</span>
+          }
           @if (form.touched && form.hasError('categoryPriceExceedsMrp')) {
             <small class="err">A category display price cannot exceed the MRP.</small>
           }
@@ -117,6 +125,7 @@
           <label for="p-photo">Product photos</label>
           <input id="p-photo" type="file" accept="image/jpeg,image/png,image/webp" multiple (change)="onFiles($event)" />
           <span class="help">JPG, PNG, or WebP only; maximum 8 MB each and {{ images().length }}/12 photos. Selected images upload when you save.</span>
+          <span class="help">Recommended: 1600 × 900 px (16:9). Other proportions also work: the full photo fits inside a 16:9 frame without cropping or stretching.</span>
           @if (images().length) {
             <div class="photo-list">
               @for (img of images(); track $index) {

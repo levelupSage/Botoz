@@ -36,6 +36,7 @@ export interface Product {
   mrp: number;
   /** Display price per wholesale tier (A/B/C). */
   categoryPrices: Record<PriceTier, number>;
+  flatDiscount?: boolean;
   active: boolean;
   /** True when the product is archived and unavailable for ordering. */
   archived?: boolean;

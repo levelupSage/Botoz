@@ -1,3 +1,4 @@
+import { SearchSelectDirective } from '../../shared/search-select.directive';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, OnInit, signal } from '@angular/core';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -26,7 +27,7 @@ type SizeDisposition = 'ready' | 'pending';
  */
 @Component({
   selector: 'app-orders',
-  imports: [NgTemplateOutlet, PaginationComponent, AssignmentPickerComponent, WorkStatusPickerComponent],
+  imports: [SearchSelectDirective, NgTemplateOutlet, PaginationComponent, AssignmentPickerComponent, WorkStatusPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './orders.component.html',
   styleUrls: ['./orders.component.scss', './orders-modal.component.scss', './orders-detail.component.scss'],

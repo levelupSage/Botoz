@@ -1,3 +1,4 @@
+import { SearchSelectDirective } from '../../shared/search-select.directive';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { DailyOrderCounts, DataService } from '../../core/data/data.service';
 import { Order } from '../../core/models';
@@ -18,7 +19,7 @@ interface StatCard {
  */
 @Component({
   selector: 'app-dashboard',
-  imports: [],
+  imports: [SearchSelectDirective, ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',

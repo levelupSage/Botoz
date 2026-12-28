@@ -59,7 +59,7 @@
           @if (canManage()) {
             <td class="pending-assignment">
               <div class="pending-assignment-controls">
-                <select [attr.aria-label]="'Backend User for picture order ' + request.id" [value]="pendingAssignees()[request.id] ?? 0" [disabled]="usersLoading() || usersError() || saving()" (change)="selectPendingAssignee(request.id, +$any($event.target).value); openAssignment(request)">
+                <select appSearchSelect [attr.aria-label]="'Backend User for picture order ' + request.id" [value]="pendingAssignees()[request.id] ?? 0" [disabled]="usersLoading() || usersError() || saving()" (change)="selectPendingAssignee(request.id, +$any($event.target).value); openAssignment(request)">
                   <option value="0">{{ usersLoading() ? 'Loading Backend Users...' : 'Choose Backend User...' }}</option>
                   @for (user of backendUsers(); track user.id) { <option [value]="user.id">{{ user.fullName }} · {{ user.loginId }}</option> }
                 </select>
@@ -232,7 +232,7 @@
               <div class="composer-sizes">@for (size of composerVisibleSizes(); track size) { <label>Size {{ size }}<input type="number" min="0" step="1" [attr.aria-label]="'Pairs for size ' + size" [value]="composerQuantities()[size] ?? 0" (input)="setComposerQuantity(size, $any($event.target).value)" /></label> }</div>
             } @else { <p class="muted">No sizes are assigned to this product. Assign a size group in Packaging before ordering.</p> }
           } @else {
-            <div class="composer-cartons"><label> Packing template <select [value]="composerPackingId()" (change)="composerPackingId.set(+$any($event.target).value)">@for (packing of composerPackings(); track packing.id) { <option [value]="packing.id">{{ packing.name }}</option> }</select></label><label>Number of cartons <input type="number" min="1" max="100000" step="1" [value]="composerCartons()" (input)="composerCartons.set(+$any($event.target).value)" /></label></div>
+            <div class="composer-cartons"><label> Packing template <select appSearchSelect [value]="composerPackingId()" (change)="composerPackingId.set(+$any($event.target).value)">@for (packing of composerPackings(); track packing.id) { <option [value]="packing.id">{{ packing.name }}</option> }</select></label><label>Number of cartons <input type="number" min="1" max="100000" step="1" [value]="composerCartons()" (input)="composerCartons.set(+$any($event.target).value)" /></label></div>
             @if (composerPacking(); as packing) { <p class="muted">@for (row of packing.rows; track row.size) { Size {{ row.size }}: {{ row.pairs }} pairs/carton · } </p> }
           }
           <div class="notice composer-quantity-notice">Choose actual quantities. There is no monetary subtotal in customer order review.</div>
@@ -270,7 +270,7 @@
   <div class="modal-backdrop" (click)="!saving() && assignRequest.set(null)"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="release-picture-title" (click)="$event.stopPropagation()">
     <header class="modal-head"><div><h2 id="release-picture-title">Release Picture Order #{{ request.id }}</h2><div class="muted">{{ request.customerName }} · {{ request.customerCode }}</div></div><button class="icon-btn" [disabled]="saving()" (click)="assignRequest.set(null)" aria-label="Close">×</button></header>
     <div class="notice">Release sends this request to the selected Backend User. The API must create/link the final regular order using the same normal-order transaction, so the photo request and order cannot become inconsistent.</div>
-    <label class="field"><span>Backend User *</span><select [disabled]="usersLoading() || saving()" (change)="assigneeId.set(+$any($event.target).value)"><option value="0" [selected]="!assigneeId()">{{ usersLoading() ? 'Loading Backend Users...' : 'Choose active Backend User' }}</option>@for (user of backendUsers(); track user.id) { <option [value]="user.id" [selected]="user.id === assigneeId()">{{ user.fullName }} · {{ user.loginId }}</option> }</select></label>
+    <label class="field"><span>Backend User *</span><select appSearchSelect [disabled]="usersLoading() || saving()" (change)="assigneeId.set(+$any($event.target).value)"><option value="0" [selected]="!assigneeId()">{{ usersLoading() ? 'Loading Backend Users...' : 'Choose active Backend User' }}</option>@for (user of backendUsers(); track user.id) { <option [value]="user.id" [selected]="user.id === assigneeId()">{{ user.fullName }} · {{ user.loginId }}</option> }</select></label>
     @if (usersError()) { <small class="validation">Could not load Backend Users. <button type="button" class="btn small" (click)="loadBackendUsers()">Retry</button></small> } @else if (assignmentSubmitted() && !assigneeId()) { <small class="validation">Choose a Backend User.</small> }
     @if (productsLoading()) { <p class="muted" role="status">Loading products…</p> }
     @else if (productsError()) { <p class="validation" role="alert">Could not load products. <button type="button" class="btn small" (click)="retryComposerProducts()">Retry</button></p> }
@@ -281,8 +281,8 @@
           <div>
             <strong>{{ photo.caption || 'No caption' }}</strong>
             <div class="line-editor">
-              <select [value]="lineDrafts()[photo.id]?.productId ?? 0" [disabled]="productsLoading() || !!productsError()" (change)="setLineProduct(photo.id, +$any($event.target).value)"><option value="0">{{ productsLoading() ? 'Loading products…' : 'Choose product' }}</option>@for (product of products(); track product.id) { <option [value]="product.id">{{ product.name }} · {{ product.code }}</option> }</select>
-              <select [value]="lineDrafts()[photo.id]?.size ?? 0" (change)="setLineValue(photo.id, 'size', +$any($event.target).value)" [disabled]="!lineDrafts()[photo.id]?.productId"><option value="0">Size</option>@for (size of sizesForPhoto(photo.id); track size) { <option [value]="size">{{ size }}</option> }</select>
+              <select appSearchSelect [value]="lineDrafts()[photo.id]?.productId ?? 0" [disabled]="productsLoading() || !!productsError()" (change)="setLineProduct(photo.id, +$any($event.target).value)"><option value="0">{{ productsLoading() ? 'Loading products…' : 'Choose product' }}</option>@for (product of products(); track product.id) { <option [value]="product.id">{{ product.name }} · {{ product.code }}</option> }</select>
+              <select appSearchSelect [value]="lineDrafts()[photo.id]?.size ?? 0" (change)="setLineValue(photo.id, 'size', +$any($event.target).value)" [disabled]="!lineDrafts()[photo.id]?.productId"><option value="0">Size</option>@for (size of sizesForPhoto(photo.id); track size) { <option [value]="size">{{ size }}</option> }</select>
               <input type="number" min="1" step="1" placeholder="Pairs" [value]="lineDrafts()[photo.id]?.qty ?? 1" (input)="setLineValue(photo.id, 'qty', +$any($event.target).value)" />
             </div>
             @if (assignmentSubmitted() && !lineIsComplete(photo.id)) { <small class="validation">Complete the product, valid size and pair quantity before release.</small> }
