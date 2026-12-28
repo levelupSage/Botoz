@@ -197,7 +197,7 @@
         </label>
         <label class="field">
           <span>Role <b aria-hidden="true">*</b></span>
-          <select formControlName="role">
+          <select appSearchSelect formControlName="role">
             @for (role of roleOptions(); track role.value) {
             <option [value]="role.value" [disabled]="role.value === 'SUPER_ADMIN'">{{ role.value === 'SUPER_ADMIN' ? '🔒
               Super Admin (unavailable)' : role.label }}</option>
@@ -208,7 +208,7 @@
         </label>
         <label class="field">
           <span>Status <b aria-hidden="true">*</b></span>
-          <select [value]="form.controls.active.value ? 'ACTIVE' : 'INACTIVE'"
+          <select appSearchSelect [value]="form.controls.active.value ? 'ACTIVE' : 'INACTIVE'"
             (change)="setStatus($any($event.target).value)">
             <option value="ACTIVE">Active</option>
             <option value="INACTIVE">Inactive</option>

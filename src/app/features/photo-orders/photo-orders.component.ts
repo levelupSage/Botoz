@@ -1,3 +1,4 @@
+import { SearchSelectDirective } from '../../shared/search-select.directive';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { finalize, forkJoin, Subscription } from 'rxjs';
@@ -11,7 +12,7 @@ import { activeImageSrc, isOrderableFor, money, priceFor } from '../../core/util
 import { PaginationComponent, pageItems } from '../../shared/pagination.component';
 
 @Component({
-  selector: 'app-photo-orders', imports: [PaginationComponent], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'app-photo-orders', imports: [SearchSelectDirective, PaginationComponent], changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './photo-orders.component.html', styleUrl: './photo-orders.component.scss',
 })
 export class PhotoOrdersComponent {

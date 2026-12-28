@@ -1,6 +1,6 @@
 <div class="dashboard-head">
   <div><h1>Dashboard</h1><p>{{ isAdmin() ? 'Track your orders and fulfilment at a glance.' : 'Overview of orders assigned to you.' }}</p></div>
-  @if (isAdmin()) { <label class="range-control"><span>Date range</span><select aria-label="Date range"><option>Last 3 days</option></select></label> }
+  @if (isAdmin()) { <label class="range-control"><span>Date range</span><select appSearchSelect aria-label="Date range"><option>Last 3 days</option></select></label> }
 </div>
 
 @if (loading()) {

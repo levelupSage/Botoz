@@ -11,7 +11,7 @@
       @if (editing()) {
         <div class="field station-field">
           <div class="station-heading"><label for="profile-station">Station</label>@if (!addingStation()) { <button type="button" class="station-add" [disabled]="stationsLoading() || saving()" (click)="startAddingStation()">＋ Add station</button> }</div>
-          <select id="profile-station" formControlName="stationId" [attr.aria-invalid]="form.controls.stationId.touched && form.controls.stationId.invalid"><option [ngValue]="0" disabled>{{ stationsLoading() ? 'Loading stations…' : 'Select your station' }}</option>@if (customer.stationId && !hasStation(customer.stationId)) { <option [ngValue]="customer.stationId">{{ customer.station || 'Current station' }}</option> } @for (station of stations(); track station.id) { <option [ngValue]="station.id">{{ station.name }}</option> }</select>
+          <select appSearchSelect id="profile-station" formControlName="stationId" [attr.aria-invalid]="form.controls.stationId.touched && form.controls.stationId.invalid"><option [ngValue]="0" disabled>{{ stationsLoading() ? 'Loading stations…' : 'Select your station' }}</option>@if (customer.stationId && !hasStation(customer.stationId)) { <option [ngValue]="customer.stationId">{{ customer.station || 'Current station' }}</option> } @for (station of stations(); track station.id) { <option [ngValue]="station.id">{{ station.name }}</option> }</select>
           <small class="help" [hidden]="!form.controls.stationId.touched || form.controls.stationId.valid">Select your station.</small>
           @if (stationsError()) { <small class="help">Station list unavailable. <button type="button" class="btn small" (click)="loadStations()">Retry</button></small> }
           @if (addingStation()) {

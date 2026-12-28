@@ -1,3 +1,4 @@
+import { SearchSelectDirective } from '../../shared/search-select.directive';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -38,7 +39,7 @@ function categoryPricesWithinMrp(control: AbstractControl): ValidationErrors | n
  */
 @Component({
   selector: 'app-product-modal',
-  imports: [ReactiveFormsModule],
+  imports: [SearchSelectDirective, ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './product-modal.component.html',
   styleUrl: './product-modal.component.scss',
@@ -75,9 +76,10 @@ export class ProductModalComponent {
     brand: ['', [Validators.required]],
     category: ['', [Validators.required]],
     mrp: [0, [Validators.required, Validators.min(1), Validators.max(MAX_PRICE), Validators.pattern(/^\d+$/)]],
-    priceA: [0, [Validators.min(0), Validators.max(MAX_PRICE), Validators.pattern(/^\d+$/)]],
-    priceB: [0, [Validators.min(0), Validators.max(MAX_PRICE), Validators.pattern(/^\d+$/)]],
-    priceC: [0, [Validators.min(0), Validators.max(MAX_PRICE), Validators.pattern(/^\d+$/)]],
+    flatDiscount: [false],
+    priceA: this.fb.control<number | null>({ value: null, disabled: true }, [Validators.min(0), Validators.max(MAX_PRICE), Validators.pattern(/^\d+$/)]),
+    priceB: this.fb.control<number | null>({ value: null, disabled: true }, [Validators.min(0), Validators.max(MAX_PRICE), Validators.pattern(/^\d+$/)]),
+    priceC: this.fb.control<number | null>({ value: null, disabled: true }, [Validators.min(0), Validators.max(MAX_PRICE), Validators.pattern(/^\d+$/)]),
     active: [true],
   }, { validators: categoryPricesWithinMrp });
 
@@ -110,6 +112,7 @@ export class ProductModalComponent {
         brand: p.brand || '',
         category: p.category || '',
         mrp: p.mrp,
+        flatDiscount: p.flatDiscount ?? Object.values(p.categoryPrices).some((price) => price > 0),
         priceA: p.categoryPrices.A ?? 0,
         priceB: p.categoryPrices.B ?? 0,
         priceC: p.categoryPrices.C ?? 0,
@@ -124,14 +127,28 @@ export class ProductModalComponent {
         brand: '',
         category: '',
         mrp: 0,
-        priceA: 0,
-        priceB: 0,
-        priceC: 0,
+        flatDiscount: false,
+        priceA: null,
+        priceB: null,
+        priceC: null,
         active: true,
       });
       this.images.set([]);
       this.packingGroups.set([]);
     }
+    this.updatePriceFields();
+  }
+
+  updatePriceFields(): void {
+    const enabled = this.form.controls.flatDiscount.value;
+    for (const key of ['priceA', 'priceB', 'priceC'] as const) {
+      if (enabled) this.form.controls[key].enable({ emitEvent: false });
+      else {
+        this.form.controls[key].setValue(null, { emitEvent: false });
+        this.form.controls[key].disable({ emitEvent: false });
+      }
+    }
+    this.form.updateValueAndValidity({ emitEvent: false });
   }
 
   loadCategories(): void {
@@ -184,6 +201,13 @@ export class ProductModalComponent {
       }
       try {
         const src = await this.readFile(file);
+        const preview = new Image();
+        preview.src = src;
+        await preview.decode();
+        if (!preview.naturalWidth || !preview.naturalHeight) {
+          rejected++;
+          continue;
+        }
         this.images.update((list) => [...list, { name: file.name, active: true, src }]);
       } catch {
         rejected++;
@@ -191,7 +215,7 @@ export class ProductModalComponent {
     }
     input.value = '';
     if (rejected) {
-      this.toast.error(`Some photos were skipped. Use up to ${MAX_PRODUCT_IMAGES} JPG, PNG, or WebP images, maximum 8 MB each.`);
+      this.toast.error(`Some photos could not be added. Use valid JPG, PNG, or WebP images, maximum 8 MB each and ${MAX_PRODUCT_IMAGES} photos total. Damaged image files are not supported.`);
     }
   }
 
@@ -215,6 +239,7 @@ export class ProductModalComponent {
 
   categoryPriceInvalid(tier: 'priceA' | 'priceB' | 'priceC'): boolean {
     const control = this.form.controls[tier];
+    if (control.disabled) return false;
     if (control.touched && control.invalid) return true;
     const mrp = Number(this.form.controls.mrp.value);
     return (control.touched || this.form.touched)
@@ -243,9 +268,9 @@ export class ProductModalComponent {
     const raw = this.form.getRawValue();
     const existing = this.product();
     const categoryPrices: Product['categoryPrices'] = { A: 0, B: 0, C: 0 };
-    if (raw.priceA > 0) categoryPrices.A = raw.priceA;
-    if (raw.priceB > 0) categoryPrices.B = raw.priceB;
-    if (raw.priceC > 0) categoryPrices.C = raw.priceC;
+    if (raw.priceA != null && raw.priceA > 0) categoryPrices.A = raw.priceA;
+    if (raw.priceB != null && raw.priceB > 0) categoryPrices.B = raw.priceB;
+    if (raw.priceC != null && raw.priceC > 0) categoryPrices.C = raw.priceC;
 
     const images = this.images();
 
@@ -257,6 +282,7 @@ export class ProductModalComponent {
       mrp: raw.mrp,
       category: raw.category,
       categoryPrices,
+      flatDiscount: raw.flatDiscount,
       active: raw.active,
       archived: existing?.archived,
       images,

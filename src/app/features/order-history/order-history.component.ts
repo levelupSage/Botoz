@@ -1,3 +1,4 @@
+import { SearchSelectDirective } from '../../shared/search-select.directive';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { forkJoin, Subscription } from 'rxjs';
@@ -43,7 +44,7 @@ const MONTHS = [
  */
 @Component({
   selector: 'app-order-history',
-  imports: [NgTemplateOutlet, PaginationComponent],
+  imports: [SearchSelectDirective, NgTemplateOutlet, PaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './order-history.component.html',
   styleUrl: './order-history.component.scss',

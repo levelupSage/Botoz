@@ -238,7 +238,7 @@ export class ApiDataService extends DataService {
   }
 
   getProducts(): Observable<Product[]> {
-    return this.paged<Json>('/api/admin/products', { status: 'ALL' }).pipe(
+    return this.paged<Json>('/api/admin/products', { status: 'ALL' }, [], undefined, false, 20).pipe(
       map((rows) => rows.map((row) => this.toProduct(row))),
     );
   }
@@ -695,8 +695,7 @@ export class ApiDataService extends DataService {
     return (Object.prototype.hasOwnProperty.call(record, 'data') ? record['data'] : response) as T;
   }
 
-  private paged<T>(path: string, filters: Record<string, string> = {}, nestedKeys: string[] = [], options?: RequestOptions, requireContent = false): Observable<T[]> {
-    const pageSize = 100;
+  private paged<T>(path: string, filters: Record<string, string> = {}, nestedKeys: string[] = [], options?: RequestOptions, requireContent = false, pageSize = 100): Observable<T[]> {
     const loadPage = (page: number): Observable<ApiPage<T>> => {
       let params = new HttpParams().set('page', page).set('size', pageSize);
       for (const [key, value] of Object.entries(filters)) params = params.set(key, value);
@@ -807,9 +806,10 @@ export class ApiDataService extends DataService {
       category: product.category,
       brandId,
       mrp: product.mrp,
-      priceA: product.categoryPrices.A || undefined,
-      priceB: product.categoryPrices.B || undefined,
-      priceC: product.categoryPrices.C || undefined,
+      priceA: product.categoryPrices.A,
+      priceB: product.categoryPrices.B,
+      priceC: product.categoryPrices.C,
+      flatDiscount: product.flatDiscount,
       active: product.active,
       packingGroupIds: [...new Set([...(product.packingGroupIds ?? []).filter((id) => id > 0), ...packings.map((packing) => packing.id)])],
       enabledPackingGroupIds: [...new Set([
@@ -1016,10 +1016,11 @@ export class ApiDataService extends DataService {
       category: this.text(row['category']) || fallback?.category || '',
       mrp: this.number(row['mrp']) || fallback?.mrp || 0,
       categoryPrices: {
-        A: this.number(row['priceA']) || fallback?.categoryPrices.A || 0,
-        B: this.number(row['priceB']) || fallback?.categoryPrices.B || 0,
-        C: this.number(row['priceC']) || fallback?.categoryPrices.C || 0,
+        A: row['priceA'] == null ? fallback?.categoryPrices.A ?? 0 : this.number(row['priceA']),
+        B: row['priceB'] == null ? fallback?.categoryPrices.B ?? 0 : this.number(row['priceB']),
+        C: row['priceC'] == null ? fallback?.categoryPrices.C ?? 0 : this.number(row['priceC']),
       },
+      flatDiscount: typeof row['flatDiscount'] === 'boolean' ? row['flatDiscount'] : fallback?.flatDiscount,
       active: typeof row['active'] === 'boolean' ? row['active'] : fallback?.active ?? true,
       archived: typeof row['archived'] === 'boolean' ? row['archived'] : fallback?.archived ?? false,
       images,

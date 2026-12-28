@@ -15,7 +15,7 @@
   <div class="selector-row">
     <div class="field">
       <label for="year">Year</label>
-      <select id="year" [value]="selYear()" (change)="onYear($any($event.target).value)">
+      <select appSearchSelect id="year" [value]="selYear()" (change)="onYear($any($event.target).value)">
         @for (y of years(); track y) {
           <option [value]="y">{{ y }}</option>
         }
@@ -23,7 +23,7 @@
     </div>
     <div class="field">
       <label for="month">Month</label>
-      <select id="month" [value]="selMonth()" (change)="onMonth($any($event.target).value)">
+      <select appSearchSelect id="month" [value]="selMonth()" (change)="onMonth($any($event.target).value)">
         @for (m of months; track m; let i = $index) {
           <option [value]="i">{{ m }}</option>
         }

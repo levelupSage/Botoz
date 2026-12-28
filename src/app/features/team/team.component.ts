@@ -1,3 +1,4 @@
+import { SearchSelectDirective } from '../../shared/search-select.directive';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize, Subscription } from 'rxjs';
@@ -13,7 +14,7 @@ const LOGIN_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{2,99}$/;
 
 @Component({
   selector: 'app-team',
-  imports: [ReactiveFormsModule, PaginationComponent],
+  imports: [SearchSelectDirective, ReactiveFormsModule, PaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './team.component.html',
   styleUrl: './team.component.scss',

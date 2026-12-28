@@ -1,3 +1,4 @@
+import { SearchSelectDirective } from '../../shared/search-select.directive';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { AuthService } from '../../core/services/auth.service';
 import { DataService } from '../../core/data/data.service';
@@ -5,7 +6,7 @@ import { Customer, Station } from '../../core/models';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 
-@Component({ selector: 'app-account', imports: [ReactiveFormsModule], changeDetection: ChangeDetectionStrategy.OnPush, templateUrl: './account.component.html', styleUrl: './account.component.scss' })
+@Component({ selector: 'app-account', imports: [SearchSelectDirective, ReactiveFormsModule], changeDetection: ChangeDetectionStrategy.OnPush, templateUrl: './account.component.html', styleUrl: './account.component.scss' })
 export class AccountComponent {
   readonly user = inject(AuthService).user;
   private readonly data = inject(DataService);
